@@ -1,0 +1,27 @@
+{
+  "recording": {
+    "resolution": "4k",
+    "fps": 60,
+    "browser_frame": "chrome",
+    "os": "mac",
+    "theme": "dark",
+    "cursor_speed": 0.5,
+    "browser_padding": "6%",
+    "captions": true,
+    "qa": true,
+    "caption_align": "auto",
+    "caption_font": "inter",
+    "caption_transparency": 0.50,
+    "caption_text_transparency": 0.12,
+    "caption_blur": 2.5,
+    "caption_fade": 0.18,
+    "badge_color": "#3A8EEE",
+    "camera": "smart",
+    "pace": "natural",
+    "workers": 2,
+    "render_profile": "fast"
+  },
+  "audience": "Python beginners",
+  "tone": "Concise, friendly, explain one idea per scene",
+  "auto_correct": true
+}

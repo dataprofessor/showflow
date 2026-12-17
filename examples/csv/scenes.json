@@ -1,0 +1,57 @@
+[
+  {
+    "surface": "editor",
+    "action": "hover",
+    "target": ".monaco-editor .view-line:has-text('pd.read_csv')",
+    "contains": "visits.csv",
+    "caption": "Load the five days of visits with `pd.read_csv`.",
+    "sources": [
+      "read"
+    ],
+    "adaptation": "The app imports pandas as pd and reads the local visits.csv file."
+  },
+  {
+    "surface": "editor",
+    "action": "hover",
+    "target": ".monaco-editor .view-line:has-text('st.bar_chart')",
+    "caption": "Use `st.bar_chart` with Day on the x-axis and Visits on the y-axis.",
+    "sources": [
+      "chart",
+      "x",
+      "y",
+      "title"
+    ],
+    "adaptation": "The verified app maps the two CSV columns to x and y."
+  },
+  {
+    "surface": "terminal",
+    "action": "show",
+    "target": ".xterm-screen",
+    "launch": true,
+    "caption": "Start the app with `streamlit run app.py`.",
+    "sources": [
+      "run",
+      "cli",
+      "term"
+    ],
+    "adaptation": "app.py is the verified entrypoint in the terminal's working directory."
+  },
+  {
+    "surface": "app",
+    "action": "hover",
+    "target": ".mark-rect.role-mark path >> nth=3",
+    "count_selector": ".mark-rect.role-mark path",
+    "count": 5,
+    "caption": "Thursday leads with 242 visits, matching the CSV.",
+    "sources": [
+      "chart",
+      "sort",
+      "read"
+    ],
+    "adaptation": "The fourth bar represents Thursday because sort=False preserves the input order.",
+    "tooltip": [
+      "Thursday",
+      "242"
+    ]
+  }
+]

@@ -1,0 +1,7 @@
+include LICENSE THIRD_PARTY.md PYPI.md README.md GUIDE.md requirements.txt
+include examples/quickstart.py examples/visits.html
+recursive-include examples/live *.py *.csv
+exclude dock.png tide.png
+prune keys
+prune docs/media
+global-exclude *.pyc .env *.wav *.onnx *.safetensors

@@ -1,0 +1,24 @@
+{
+  "url": "https://docs.streamlit.io/",
+  "ready": "h1",
+  "hide": "#onetrust-consent-sdk, #onetrust-banner-sdk, .onetrust-pc-dark-filter",
+  "steps": [
+    {
+      "action": "click",
+      "target": "a[href='/get-started/installation']:visible >> nth=-1",
+      "caption": "Open Setup and installation to find the local install commands.",
+      "expect": "h1:has-text('Install Streamlit')",
+      "path": "/get-started/installation"
+    },
+    {
+      "action": "scroll",
+      "target": "pre:has-text('pip install streamlit')",
+      "caption": "Run `pip install streamlit`, then `streamlit hello` to test it.",
+      "hold": 4.7,
+      "camera": 1.23
+    }
+  ],
+  "zoom": "105%",
+  "theme": "light",
+  "resolution": "4k"
+}

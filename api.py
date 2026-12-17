@@ -1,0 +1,227 @@
+"""Public API for editable projects, voice auditions and offline re-export."""
+from dataclasses import dataclass, field
+import json
+import math
+from pathlib import Path
+import tempfile
+import wave
+
+from . import credentials as secrets, narration as speech, stock_voice, keysound
+from .export import export as render_project
+from .captions import DEFAULT_TRANSPARENCY, transparency as _fraction
+
+
+@dataclass(frozen=True)
+class Browser:
+    name: str = 'chrome'
+    os: str = 'macos'
+    theme: str = 'light'
+    zoom: float = 1.0
+
+
+@dataclass(frozen=True)
+class Cursor:
+    style: str = 'auto'
+    speed: float = .5
+    movement: str = 'natural'
+
+
+@dataclass(frozen=True)
+class Camera:
+    mode: str = 'smart'
+    max_zoom: float = 1.4
+    smooth: bool = True
+
+
+@dataclass(frozen=True)
+class Caption:
+    enabled: bool = False
+    position: str = 'bottom-center'
+    transparency: float = DEFAULT_TRANSPARENCY
+    font: str = 'Inter'
+    badge_color: str = '#308AFF'
+    opacity: float | str | None = None
+
+    def options(self):
+        return dict(captions=self.enabled,caption_align=self.position,caption_font=self.font.lower(),
+                    caption_transparency=self.transparency if self.opacity is None else 1-_fraction(self.opacity),
+                    badge_color=self.badge_color)
+
+
+@dataclass(frozen=True)
+class Audio:
+    keyboard: bool = True
+    keyboard_volume: float = .65
+    clicks: bool = False
+
+
+@dataclass(frozen=True)
+class Narration:
+    provider: str = 'kokoro'
+    voice: str | None = None
+    model: str | Path | None = None
+    speed: float = 1.0
+    volume: float = 1.0
+    cache: bool = True
+    persistent: bool = False
+    credentials: Path | None = None
+    pronunciation: dict[str,str] = field(default_factory=dict)
+    script: Path | None = None
+
+    def __post_init__(self):
+        if not isinstance(self.cache,bool) or not isinstance(self.persistent,bool):
+            raise ValueError('Use booleans for cache and persistent')
+        if self.provider not in speech.PROVIDERS:
+            raise ValueError('Unknown narration provider')
+        if not .5<=self.speed<=2 or not 0<=self.volume<=1:
+            raise ValueError('Choose speed 0.5–2 and volume 0–1')
+        if self.provider=='piper' and (not self.model or self.voice):
+            raise ValueError('Provide a Piper ONNX model instead of a voice ID')
+        if self.provider=='kokoro' and self.voice is None:
+            object.__setattr__(self,'voice',stock_voice.DEFAULT)
+        if self.provider=='kokoro' and self.model:
+            raise ValueError('Kokoro uses its stock model')
+        if self.persistent and (not self.cache or self.provider not in secrets.KEYS):
+            raise ValueError('Persistent caching requires a hosted provider and cache=True')
+        if any(not isinstance(k,str) or not k or not isinstance(v,str) or not v.strip() for k,v in self.pronunciation.items()):
+            raise ValueError('Provide nonempty pronunciation pairs')
+
+    def _settings(self):
+        return dict(tts=self.provider,voice=self.voice,tts_model=None if self.provider=='piper' else self.model,
+                    credentials=self.credentials,cache=self.cache,persistent=self.persistent,
+                    pronunciation=self.pronunciation)
+
+    @classmethod
+    def from_config(cls, path=None, **overrides):
+        """Explicitly opt into user preferences. No project config discovery."""
+        import tomllib
+        source=Path(path).expanduser() if path else secrets.home()/'config.toml'
+        settings=tomllib.loads(source.read_text())['tts']
+        allowed={'provider','voice','speed','volume','model','cache','persistent','pronunciation'}
+        if settings.keys()-allowed:
+            raise ValueError('Use only speech preferences in [tts]. Keep credentials separate.')
+        return cls(**{**settings,**overrides})
+
+    def validate(self):
+        """Check local assets or credential presence without billing a request."""
+        if self.provider in secrets.KEYS:
+            speech.hosted_voice.validate(self.provider,self.voice,self.model,self.credentials)
+        elif self.provider=='kokoro':
+            if (self.voice or stock_voice.DEFAULT) not in self.voices():
+                raise ValueError('Unknown Kokoro voice')
+        else:
+            from importlib.util import find_spec
+            if not Path(self.model).is_file() or not Path(str(self.model)+'.json').is_file() or not find_spec('piper'):
+                raise ValueError('Install Piper and provide the model and adjacent .onnx.json file')
+        return True
+
+    @staticmethod
+    def voices():
+        return stock_voice.voices(stock_voice.load())
+
+    @staticmethod
+    def clear_cache():
+        stock_voice._engine.cache_clear()
+        folder=secrets.home()/'speech-cache'
+        if folder.exists():
+            secrets.check(secrets.home(),directory=True)
+            secrets.check(folder,directory=True)
+            for item in folder.glob('*.wav'):
+                if len(item.stem)==64 and all(c in '0123456789abcdef' for c in item.stem):
+                    item.unlink()
+
+    def preview(self,text,output='preview.wav'):
+        """Write a standalone WAV. A hosted preview uses the selected provider."""
+        path=Path(output)
+        if path.suffix.lower()!='.wav':
+            raise ValueError('Preview output must be a WAV')
+        path.parent.mkdir(parents=True,exist_ok=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            script=Path(tmp)/'script.json'
+            script.write_text(json.dumps({'1':{'text':text}}))
+            clips=speech.prepare(script,[{'scene':1}],1,tmp,self.model if self.provider=='piper' else None,
+                                 self.speed,**self._settings())
+            with wave.open(str(path),'wb') as wav:
+                wav.setparams((1,2,keysound.RATE,0,'NONE',''))
+                with clips[1][1].open('rb') as f:
+                    while data:=f.read(65536):
+                        if self.volume!=1:
+                            from array import array
+                            data=array('h',(round(x*self.volume) for x in array('h',data))).tobytes()
+                        wav.writeframesraw(data)
+        return path
+
+    @classmethod
+    def compare(cls,text,voices,output='voice-previews',**options):
+        import re
+        result={}
+        for i,name in enumerate(voices,1):
+            label=re.sub('[^a-zA-Z0-9_-]','_',name)
+            result[name]=cls(voice=name,**options).preview(text,Path(output)/f'{i:02}-{label}.wav')
+        return result
+
+    def estimate(self,project,*,price_per_thousand=None):
+        result=export(project,None,narration=self,preflight=True)
+        if price_per_thousand is not None:
+            if not math.isfinite(price_per_thousand) or price_per_thousand<0:
+                raise ValueError('Invalid price')
+            result['estimated_cost']=result['max_characters']*price_per_thousand/1000
+        return result
+
+
+@dataclass(frozen=True)
+class Project:
+    root: Path
+
+    @classmethod
+    def load(cls,path):
+        if isinstance(path,cls):
+            return path
+        p=Path(path).expanduser()
+        if not (p/'project.json').exists() and p.suffix!='.project':
+            p=Path(str(p)+'.project')
+        if not all((p/n).is_file() for n in ('project.json','timeline.json')):
+            raise FileNotFoundError(f'No saved project at {p}')
+        return cls(p.resolve())
+
+    def export(self,output,**kwargs):
+        return export(self,output,**kwargs)
+
+
+def export(project,output,*,narration=False,quality='balanced',resolution='source',
+           fps=None,captions=None,caption_opacity=None,preflight=False,**options):
+    """Re-render a capture without speech unless narration=True or a Narration is supplied."""
+    root=Project.load(project).root
+    info=json.loads((root/'project.json').read_text())
+    if resolution=='4k':
+        if info['scale']!=2:
+            raise ValueError('Record in 4K to export in 4K')
+        resolution='source'
+    if quality=='draft':
+        options['draft']=True
+        quality='fast'
+    if isinstance(captions,Caption):
+        options.update(captions.options())
+    elif captions is not None:
+        options['captions']=captions
+    if caption_opacity is not None:
+        options['caption_transparency']=1-_fraction(caption_opacity)
+    if narration is True:
+        narration=Narration()
+    if isinstance(narration,Narration):
+        script=options.pop('voice_script',None) or narration.script or root/'narration.json'
+        if not Path(script).is_file() and (narration.script or Path(script)!=root/'narration.json'):
+            raise FileNotFoundError(script)
+        settings=narration._settings()
+        extra={key:settings.pop(key) for key in ('credentials','cache','persistent','pronunciation')}
+        options.update(voice_script=script if Path(script).is_file() else None,
+                       voice_model=narration.model if narration.provider=='piper' else None,
+                       voice_rate=narration.speed,voice_volume=narration.volume,
+                       speech_options=extra,
+                       **settings)
+    elif narration is False or narration is None:
+        options.update(voice_volume=0)
+    else:
+        raise TypeError('Use a Narration instance or a boolean')
+    return render_project(root,Path('check.mp4') if preflight else Path(output),profile=quality,
+                          resolution=resolution,output_fps=fps,preflight=preflight,**options)

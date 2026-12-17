@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><title>Weekly visits</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f2f4fc;display:grid;place-items:center;height:100vh;font:30px Arial,sans-serif;color:#1e2446}
+main {width:1440px;border:1px solid #dce0ef;border-radius:40px;padding:66px 80px;background:white;box-shadow:0 24px 64px #19244d10}
+header,section,footer {display:flex;align-items:center;justify-content:space-between}
+h1 {font-size:62px;letter-spacing:-2px;margin:0}
+nav {padding:8px;border-radius:21px;background:#f1f2fa}
+button {border:none;color:#515774;background:transparent;font:600 28px Arial;padding:20px 28px;border-radius:15px;cursor:pointer}
+button:hover {background:#e2e5f9}
+button.on {background:#4a44d7;color:white}
+section {margin:40px 0 30px;justify-content:flex-start;gap:26px}
+strong {font-size:75px;letter-spacing:-3px}
+span {font-size:30px;font-weight:bold;background:#d8f6ee;color:#106650;padding:12px 20px;border-radius:50px}
+#plot {display:flex;height:318px;background:repeating-linear-gradient(to top,#e1e4f3 0 2px, transparent 2px 79px)}
+#plot div {flex:1;display:flex;justify-content:center;align-items:end;gap:8px}
+i {width:85px;border-radius:14px 14px 0 0;background:#5a54e9}
+i.alt {background:#66cfc4}
+.double i {width:56px}
+footer {margin-top:22px;color:#59617f}
+footer b {flex:1;text-align:center;font-size:28px}
+</style>
+<main><header><h1>Weekly visits</h1><nav><button>Last week</button><button>This week</button><button>Compare</button></nav></header>
+<section><strong></strong><span></span></section><div id="plot"></div><footer></footer></main>
+<script>
+const last=[132,185,147,219,162,96,130],week=[167,206,243,193,279,180,140];
+const buttons=document.querySelectorAll('button');
+function select(n){
+ buttons.forEach((b,i)=>b.classList.toggle('on',i===n));
+ document.querySelector('strong').textContent=['1,071','1,408','+337 visits'][n];
+ document.querySelector('span').textContent=['Last week','↑ 31.5%','↑ 31.5%'][n];
+ plot.className=n===2?'double':'';
+ plot.innerHTML=week.map((v,i)=>'<div>'+(n!==1?'<i class="alt" style="height:'+last[i]+'px"></i>':'')+(n?'<i style="height:'+v+'px"></i>':'')+'</div>').join('');
+}
+buttons.forEach((b,i)=>b.onclick=()=>select(i));
+document.querySelector('footer').innerHTML='Mon Tue Wed Thu Fri Sat Sun'.split(' ').map(d=>'<b>'+d+'</b>').join('');
+select(0);
+</script>
