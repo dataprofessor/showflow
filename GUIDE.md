@@ -9,8 +9,10 @@ Moving from v0.1.5? Change Python imports from `recorder` to `showflow` and CLI 
 Use Python 3.11–3.13 with FFmpeg and FFprobe on PATH. Install the downloaded wheel and Chromium for the default recording workflow.
 
 ```sh
-python -m pip install showflow-0.1.7-py3-none-any.whl
+python -m pip install showflow-0.1.8-py3-none-any.whl
 python -m playwright install chromium
+showflow --version
+showflow doctor
 ```
 
 For optional Kokoro narration, download the local voice files.

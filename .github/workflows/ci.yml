@@ -41,6 +41,9 @@ jobs:
           python -m pip check
           cd "$RUNNER_TEMP"
           showflow --version
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg
+          showflow doctor
           python -c 'import showflow, kokoro_onnx'
       - uses: actions/upload-artifact@v4
         with:
