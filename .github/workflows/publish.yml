@@ -1,0 +1,73 @@
+name: Publish Showflow
+on:
+  workflow_dispatch:
+    inputs:
+      production:
+        description: Also publish these verified artifacts to production PyPI
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+  staging:
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+  verify:
+    needs: staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist
+      - name: Check TestPyPI files and install verified wheel
+        run: |
+          wheel=$(basename dist/*.whl)
+          version=$(cut -d- -f2 <<< "$wheel")
+          for attempt in {1..12}; do
+            if python -m pip download --no-cache-dir --no-deps --only-binary=:all: --index-url https://test.pypi.org/simple/ -d fetched "showflow==$version"; then
+              break
+            fi
+            sleep 10
+          done
+          cmp "dist/$wheel" "fetched/$wheel"
+          curl --fail --retry 5 --retry-all-errors "https://test.pypi.org/pypi/showflow/$version/json" |
+            jq -er '.urls[] | "\(.digests.sha256)  dist/\(.filename)"' > checksums
+          test "$(wc -l < checksums)" -eq 2
+          sha256sum --check checksums
+          python -m venv clean
+          clean/bin/pip install "fetched/$wheel"
+          clean/bin/pip check
+          clean/bin/python -c 'import showflow, kokoro_onnx'
+          clean/bin/showflow --version
+  production:
+    needs: verify
+    if: inputs.production
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

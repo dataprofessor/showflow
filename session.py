@@ -1,0 +1,276 @@
+"""Synchronous scene capture on the existing layered video clock."""
+from contextlib import contextmanager, ExitStack, nullcontext
+from pathlib import Path
+import json
+import math
+import shutil
+import tempfile
+import uuid
+from playwright.sync_api import sync_playwright, Locator
+
+from .api import Browser, Camera, Caption, Cursor, Audio, Project, export
+from .capture import Capture
+from .toolbar import Toolbar
+from .record import POINTER, ready, run_step, cursor_speed, trajectory
+from .pipeline import sprites
+from .project import Project as Writer
+from .credentials import child_env
+from .preferences import zoom_factor
+from . import keysound
+
+
+class Recorder:
+    def __init__(self, project=None, *, page=None, resolution='4k', fps=60, browser=Browser(),
+                 camera=Camera(), cursor=Cursor(), captions=Caption(), audio=Audio(), **options):
+        if resolution not in ('4k','1080p') or fps not in (30,60):
+            raise ValueError('Choose 4k or 1080p and 30 or 60 fps')
+        if camera.mode not in ('smart','off','fixed') or not 1<=camera.max_zoom<=3:
+            raise ValueError('Choose smart, fixed or off and max_zoom between 1 and 3')
+        if browser.theme not in ('light','dark','system'):
+            raise ValueError('Choose a light, dark or system theme')
+        if cursor.movement not in ('natural','direct'):
+            raise ValueError('Choose natural or direct movement')
+        if isinstance(captions,bool):
+            captions=Caption(enabled=captions)
+        name=Path(project or f'recording-{uuid.uuid4().hex[:8]}').expanduser().resolve()
+        self.project=Project(name if name.suffix=='.project' else Path(str(name)+'.project'))
+        self.page=page
+        self.external=page is not None
+        self.fps=fps
+        self.scale=2 if resolution=='4k' else 1
+        self.camera=camera
+        os_name='mac' if browser.os=='macos' else browser.os
+        style=os_name if cursor.style=='auto' else ('mac' if cursor.style=='macos' else cursor.style)
+        if style not in ('mac','ubuntu') or browser.name not in ('chrome','safari','none'):
+            raise ValueError('Unknown cursor or browser')
+        self.plan=dict(options,**captions.options(),cursor_style=style,cursor_speed=cursor_speed(cursor.speed),
+                       os=os_name,browser_frame=browser.name,theme=browser.theme,zoom=zoom_factor(browser.zoom),
+                       keyboard_volume=keysound.volume(audio.keyboard_volume) if audio.keyboard else 0,
+                       click_sounds=audio.clicks,pace='natural',optional_captions=True)
+        if cursor.movement=='direct':
+            self.plan['motion']=dict(curve=0,overshoot=0,vary_clicks=False,approach=0)
+        self.script={}
+        self.active=False
+        self.inside=False
+
+    def __enter__(self):
+        root=self.project.root
+        if root.exists():
+            raise FileExistsError(f'Choose a new project or use Project.load({str(root)!r})')
+        root.parent.mkdir(parents=True,exist_ok=True)
+        with ExitStack() as stack:
+            tmp=stack.enter_context(tempfile.TemporaryDirectory())
+            c=self.cap=Capture(tmp,self.scale,self.fps)
+            stack.callback(c.close)
+            c.cursor_samples={}
+            c.cursor_overrides={}
+            c.toolbar=Toolbar(c,self.plan)
+            if self.external:
+                b=self.page.context.browser
+                if not b or not self.page.viewport_size:
+                    raise ValueError('Use a Playwright page with a browser and a fixed viewport')
+            else:
+                pw=stack.enter_context(sync_playwright())
+                b=pw.chromium.launch(executable_path=shutil.which('chromium'),env=child_env())
+                stack.callback(b.close)
+                self.page=b.new_page(viewport=c.viewport,color_scheme=None if c.toolbar.theme=='system' else c.toolbar.theme)
+            p=self.page
+            original=p.viewport_size
+            if self.external:
+                stack.callback(self._restore,original,{k:v for k,v in vars(p).items() if k in self._attrs})
+                if original!=c.viewport:
+                    p.set_viewport_size(c.viewport)
+            c.toolbar.setup(b)
+            if c.toolbar.top:
+                stack.callback(c.toolbar.tab.close)
+            style=self.plan['cursor_style']
+            atlas=sprites(b,POINTER,self.scale,style)
+            self.writer=Writer(root,c,self.plan,True)
+            self.writer.atlas(style,atlas)
+            p._recorder_restore=self.external
+            p._accelerated=False
+            p._layered=True
+            p._scale=self.scale
+            self.stack=stack.pop_all()
+            self.active=True
+        return self
+
+    _attrs=('_recorder_restore','_scale','_accelerated','_layered','_zoom','_tour_xy')
+
+    def _restore(self,viewport,attrs):
+        p=self.page
+        for k in self._attrs:
+            vars(p).pop(k,None)
+        vars(p).update(attrs)
+        if not p.is_closed():
+            p.evaluate("""()=>{window.__tourCursor?.dispose?.();
+              const z=window.__recorderZoom;
+              if(z){document.documentElement.style.setProperty('zoom',...z);delete window.__recorderZoom}}""")
+            if p.viewport_size!=viewport:
+                p.set_viewport_size(viewport)
+
+    def _ready(self):
+        ready(self.page,self.plan)
+
+    def _save(self,action,caption,narration,geometry):
+        w=self.writer
+        w.actions.append(action)
+        w.captions.append(caption)
+        mode=self.camera.mode
+        shot=dict(geometry=geometry,camera={'smart':'smart','fixed':self.camera.max_zoom,'off':1}[mode],
+                  max_zoom=self.camera.max_zoom,smooth=self.camera.smooth)
+        if self.plan['click_sounds'] and action=='click':
+            shot['click_sound']=geometry['event']
+        if self.cap.keystrokes:
+            shot['keystrokes']=sorted(self.cap.keystrokes)
+        w.shots.append(shot)
+        if narration:
+            self.script[str(len(w.shots))]=dict(text=narration) if isinstance(narration,str) else narration
+
+    def _finish(self):
+        if self.active:
+            if self.inside or not self.writer.shots:
+                raise ValueError('Finish at least one complete scene before exporting')
+            self.cap.close()
+            self.writer.finish()
+            (self.project.root/'narration.json').write_text(json.dumps(self.script,indent=2))
+            self.active=False
+
+    def __exit__(self,kind,error,tb):
+        try:
+            if kind is None:
+                self._finish()
+        finally:
+            self.active=False
+            self.stack.close()
+
+    def export(self,output,**options):
+        self._finish()
+        return export(self.project,output,**options)
+
+    def _check(self):
+        if not self.active or self.inside:
+            raise RuntimeError('Use an active Recorder outside nested scenes')
+
+    def open(self,url,**scene):
+        self._check()
+        self.page.goto(url,wait_until='domcontentloaded')
+        self.page.locator('body').wait_for(state='attached')
+        return self._act('show','body',overview=True,park_after=False,hold=scene.pop('hold',1.6),**scene)
+
+    def _act(self,action,target,*,caption='',narration=None,**options):
+        self._check()
+        if not isinstance(caption,str) or '\n' in caption:
+            raise ValueError('Use a single-line caption')
+        p=self.page
+        self._ready()
+        if isinstance(target,str):
+            target=p.locator(target) if target=='body' or target.startswith(('css=','#','[','.','xpath=')) else p.get_by_text(target,exact=True)
+        if action in ('fill','type') and not isinstance(target,Locator):
+            from .record import locate
+            target=locate(p,target)
+        if action in ('fill','type') and target.evaluate("el=>el.type==='password'"):
+            raise ValueError('Do not record password fields')
+        step=dict(options,action=action,target=target,caption=caption)
+        cast=p.screencast.start(on_frame=self.cap.receive,size=self.cap.viewport,quality=93) if action=='type' else nullcontext()
+        with cast:
+            stat=run_step(p,self.plan,step,self.cap)
+        self._save(action,caption,narration,stat['geometry'])
+        return stat
+
+    def click(self,target,**kw):
+        return self._act('click',target,**kw)
+
+    def hover(self,target,**kw):
+        return self._act('hover',target,**kw)
+
+    def show(self,target,**kw):
+        return self._act('show',target,**kw)
+
+    def fill(self,target,value,**kw):
+        return self._act('fill',target,value=value,**kw)
+
+    def type(self,target,value,**kw):
+        return self._act('type',target,value=value,**kw)
+
+    def press(self,target,key,**kw):
+        return self._act('press',target,key=key,**kw)
+
+    def scroll(self,direction='down',amount=500,*,target=None,**kw):
+        if direction not in ('down','up') or not math.isfinite(amount) or amount<=0:
+            raise ValueError('Scroll up or down by a positive amount')
+        if target is not None:
+            return self._act('scroll',target,**kw)
+        return self._act('scroll','body',delta=amount*self.scale*(1 if direction=='down' else -1),
+                         park_after=False,**kw)
+
+    def highlight(self,text,*,target=None,**kw):
+        self._check()
+        self._ready()
+        loc=target if target is not None else self.page.get_by_text(text,exact=False).first
+        if isinstance(loc,str):
+            loc=self.page.locator(loc)
+        loc.scroll_into_view_if_needed()
+        coords=loc.evaluate("""(el, text)=>{
+          const tree=document.createTreeWalker(el,NodeFilter.SHOW_TEXT), nodes=[];
+          let n,full='';
+          while(n=tree.nextNode()){nodes.push([n,full.length]);full+=n.data}
+          const at=full.indexOf(text);
+          if(at<0 || !text)throw Error('Text not found');
+          const range=document.createRange();
+          for(const [node,start] of nodes){
+            if(start<=at && at<start+node.length)range.setStart(node,at-start);
+            if(start<at+text.length && at+text.length<=start+node.length)range.setEnd(node,at+text.length-start);
+          }
+          const rects=Array.from(range.getClientRects()).filter(r=>r.width);
+          const a=rects[0], b=rects.at(-1), r=el.getBoundingClientRect();
+          const pos=(x,y)=>[(x-r.left-el.clientLeft)/(r.width-2*el.clientLeft),
+                             (y-r.top-el.clientTop)/(r.height-2*el.clientTop)];
+          return [pos(a.left+1,a.top+a.height/2),pos(b.right-1,b.top+b.height/2)];
+        }""",text)
+        result=self._act('select',loc,position=coords[0],end_position=coords[1],selected_text=text,**kw)
+        box=self.page.evaluate('''()=>{const r=getSelection().getRangeAt(0).getBoundingClientRect();
+            return [r.left/innerWidth,r.top/innerHeight,r.width/innerWidth,r.height/innerHeight]}''')
+        geometry=result['geometry']
+        geometry.update(action='code_selection',context=geometry['box'],box=box,role='code')
+        return result
+
+    @contextmanager
+    def scene(self,*,caption='',narration=None,hold=None):
+        """Capture native sync Playwright calls once, including intervening screen changes."""
+        self._check()
+        p,c=self.page,self.cap
+        self._ready()
+        if hold is not None and not .05<=hold<=60:
+            raise ValueError('Hold must be between 0.05 and 60 seconds')
+        self.inside=True
+        c.keystrokes=[]
+        start=c.elapsed
+        c.toolbar.sync(p)
+        def snap():
+            idx=c.add(p.screenshot(type='jpeg',quality=94,scale='css'))
+            c.cursor_samples[idx]=p.evaluate('()=>{let s=window.__tourCursor;return s&&!s.hidden?[s.x,s.y,s.kind]:null}')
+            return idx
+        try:
+            first=snap()
+            with p.screencast.start(on_frame=c.receive,size=c.viewport,quality=93):
+                yield p
+            self._ready()
+            last=snap()
+            a,b=c.cursor_samples[first],c.cursor_samples[last]
+            if a and b and a[:2]!=b[:2]:
+                path=list(trajectory(*a[:2],*b[:2],self.scale,self.plan['cursor_speed'],self.fps))
+                for x,y in path:
+                    c.cursor_overrides[len(c.timeline)]=(round(x),round(y),a[2])
+                    c.hold(first,1/self.fps)
+                p._tour_xy=b[:2]
+            if b:
+                c.cursor_samples[first]=b
+            c.motion(first,last)
+            c.toolbar.sync(p)
+            delay=hold if hold is not None else max(.65,.35+len(caption.split())/3)
+            c.hold(last,delay)
+            c.chapters.append((start,c.elapsed,caption))
+            self._save('show',caption,narration,{'action':'show'})
+        finally:
+            self.inside=False

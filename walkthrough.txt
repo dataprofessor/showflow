@@ -1,0 +1,7 @@
+Open https://docs.streamlit.io/
+Expect heading "Streamlit documentation"
+Click "Setup and installation"
+Expect heading "Install Streamlit"
+Caption Open the installation guide.
+Scroll to heading "Summary for experienced Python developers"
+Caption Run `pip install streamlit`, then `streamlit hello` to test it.

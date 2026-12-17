@@ -1,0 +1,27 @@
+"""Validate both distributions before granting a job publishing credentials."""
+from pathlib import Path
+import re
+import tarfile
+import tomllib
+import zipfile
+
+project = tomllib.loads(Path("pyproject.toml").read_text())["project"]
+version = project["version"]
+if not re.fullmatch(r"0\.1\.(0|[1-9][0-9]*)", version):
+    raise SystemExit("Only 0.1.x releases are enabled")
+prefix = f"showflow-{version}"
+wheel = Path("dist", f"{prefix}-py3-none-any.whl")
+source = Path("dist", f"{prefix}.tar.gz")
+if set(Path("dist").iterdir()) != {wheel, source}:
+    raise SystemExit("Unexpected distribution files")
+
+with zipfile.ZipFile(wheel) as whl, tarfile.open(source) as sdist:
+    for names in (whl.namelist(), sdist.getnames()):
+        for name in names:
+            if Path(name).name in {"dock.png", "tide.png", ".pypirc"} or name.endswith(
+                (".wav", ".mp4", ".gif", ".onnx", ".safetensors", ".bin", ".pem", ".key")
+            ) or Path(name).name.startswith(".env"):
+                raise SystemExit(f"Unexpected asset or secret file {name}")
+        for expected in ("LICENSE", "THIRD_PARTY.md", "Inter-LICENSE.txt", "Ubuntu-LICENSE.txt"):
+            if not any(Path(name).name == expected for name in names):
+                raise SystemExit(f"Missing {expected}")

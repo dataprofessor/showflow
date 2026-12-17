@@ -1,0 +1,14 @@
+{
+  "url":"https://docs.streamlit.io/",
+  "ready":"h1",
+  "hide":"#onetrust-consent-sdk, #onetrust-banner-sdk, .onetrust-pc-dark-filter",
+  "steps":[
+    {"action":"click","target":"a[href='/get-started/installation']:visible >> nth=-1","caption":"Open Setup and installation to find the local install commands.","expect":"h1:has-text('Install Streamlit')","path":"/get-started/installation"},
+    {"action":"scroll","target":"pre:has-text('pip install streamlit')","caption":"Run `pip install streamlit`, then `streamlit hello` to test it.","hold":3.5},
+    {"action":"click","target":"a[href='/develop/api-reference']:visible >> nth=0","caption":"Use the API reference to look up a command by category.","expect":"h1:has-text('API reference')","path":"/develop/api-reference"},
+    {"action":"click","target":"a[href='/develop/api-reference/widgets']:visible >> nth=0","caption":"Open Input widgets to see the available controls.","expect":"h1:has-text('Input widgets')","path":"/develop/api-reference/widgets"},
+    {"action":"scroll","target":"a[href='/develop/api-reference/widgets/st.slider']:visible >> nth=-1","caption":"Find `st.slider` under Numeric input elements."},
+    {"action":"click","target":"a[href='/develop/api-reference/widgets/st.slider']:visible >> nth=-1","caption":"Open Slider to check which data types it accepts.","expect":"text=Display a slider widget.","path":"/develop/api-reference/widgets/st.slider"},
+    {"action":"scroll","target":"pre:has-text('How old are you') >> nth=0","caption":"Pass one value for a single handle or a pair of values for a range.","hold":4.5}
+  ]
+}

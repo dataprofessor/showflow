@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "showflow"
+version = "0.1.7"
+readme = "PYPI.md"
+description = "Editable browser walkthroughs and synchronized narration"
+requires-python = ">=3.11,<3.14"
+authors = [{name = "Showflow contributors"}]
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY.md", "fonts/*LICENSE.txt"]
+keywords = ["playwright", "screencast", "tutorial", "narration", "video"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Topic :: Multimedia :: Video :: Capture",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = ["playwright>=1.62,<2", "Pillow>=11", "kokoro-onnx==0.6.1"]
+
+[project.optional-dependencies]
+piper = ["piper-tts==1.4.2"]
+
+[project.scripts]
+showflow = "showflow.cli:main"
+
+[tool.setuptools]
+packages = ["showflow"]
+package-dir = {showflow = "."}
+include-package-data = false
+
+[tool.setuptools.package-data]
+showflow = ["cursor.js", "editor.html", "toolbar.html", "recorder-profile.json", "fonts/*", "examples/csv/*.py", "examples/csv/*.csv", "examples/csv/*.json", "examples/csv/requirements.txt"]
+
+[project.urls]
+Repository = "https://github.com/dataprofessor/showflow"
+Documentation = "https://github.com/dataprofessor/showflow/blob/main/GUIDE.md"
+Issues = "https://github.com/dataprofessor/showflow/issues"

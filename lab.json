@@ -1,0 +1,16 @@
+[
+{"action":"click","target":"input","caption":"Click the field to place the caret."},
+{"action":"type","target":"input","value":"Pacific coast","result":"Pacific coast","caption":"The pointer disappears while you type."},
+{"action":"double_click","target":"p","position":[0.15,0.5],"selected_text":"Afternoon","caption":"Double-click to select a word."},
+{"action":"triple_click","target":"p","caption":"Triple-click to select the paragraph."},
+{"action":"drag","target":"figure","to":"aside","expect":"aside.done","caption":"Drag the photo into the collection."},
+{"action":"right_click","target":"aside","expect":"menu:visible","caption":"Right-click to open the page’s menu."},
+{"action":"click","target":"button:has-text('Close')","caption":"Close the menu."},
+{"action":"hover","target":"span:nth-of-type(1)","caption":"The resize arrows follow the active axis."},
+{"action":"hover","target":"span:nth-of-type(2)","caption":"Move to the vertical resize handle."},
+{"action":"hover","target":"span:nth-of-type(3)","caption":"The crop tool uses a crosshair."},
+{"action":"hover","target":"span:nth-of-type(4)","caption":"The magnifier shows the zoom direction."},
+{"action":"hover","target":"span:nth-of-type(5)","caption":"Switch from zooming in to zooming out."},
+{"action":"hover","target":"span:nth-of-type(6)","caption":"A blocked pointer marks a locked tool."},
+{"action":"shake","target":"header","caption":"Shake to locate the pointer."}
+]

@@ -1,0 +1,44 @@
+<!doctype html><meta charset=utf-8><title>Recording timeline</title>
+<style>
+*{box-sizing:border-box}body{background:#11151d;color:#e8edf6;font:15px system-ui;margin:4vw auto;width:min(1040px,92%)}h1{letter-spacing:-1px}p,label{color:#b6c5d8}section{padding:20px;background:#1e2632;margin:16px 0;border-radius:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}input,select,button{font:inherit;border-radius:7px;padding:8px;border:1px solid #49566a;background:#11151d;color:inherit}button{cursor:pointer}button:hover{border-color:#68dbbc}input[type=number]{width:80px}input[type=text]{width:100%}#save{background:#8aefd2;color:#132720;font-weight:600}video{width:100%;max-height:44vh;background:#090b0e}b{margin-right:auto}small{color:#8aefd2}
+</style>
+<small>WALKTHROUGH RECORDER</small><h1>Recording timeline</h1>
+<p>Open timeline.json and optionally load the original MP4 for reference. Wrap code in backticks, for example <code>`st.slider`</code>. Changes appear after export.</p>
+<label>Timeline <input id=file type=file accept=".json"></label>
+<label>Reference <input id=clip type=file accept="video/mp4"></label>
+<video controls hidden></video><main></main>
+<button id=save disabled>Download edited timeline</button>
+<p>Save the download in the project folder. Run export.py with --timeline followed by the edited file path.</p>
+<script>
+const $=s=>document.querySelector(s);let scenes;
+$('#clip').onchange=e=>{const v=$('video');v.hidden=false;v.src=URL.createObjectURL(e.target.files[0])};
+$('#file').onchange=async e=>{
+ try{scenes=JSON.parse(await e.target.files[0].text());if(!Array.isArray(scenes))throw Error();draw();$('#save').disabled=false}
+ catch{$('#save').disabled=true;alert('Choose a recorder timeline.json file.')}
+};
+function draw(){
+ $('main').replaceChildren();
+ scenes.forEach((s,i)=>{
+ const card=document.createElement('section');
+ card.innerHTML='<b></b><button title="Move earlier">↑</button><button title="Move later">↓</button>';
+ card.querySelector('b').textContent='Scene '+s.scene+' · '+s.action;
+ card.querySelectorAll('button').forEach((b,j)=>{const n=i+(j?1:-1);b.disabled=!scenes[n];b.onclick=()=>{[scenes[i],scenes[n]]=[scenes[n],scenes[i]];draw()}});
+ for(const [key,label,min,max] of [['enabled','Include'],['speed','Speed ×',.25,4],['hold','Extra seconds',0,60],['camera','Zoom ×',1,3],['camera_delay','Zoom delay (s)',0,60],['caption','Caption']]){
+ const f=document.createElement('input'),l=document.createElement('label');l.textContent=label+' ';
+ f.type=key==='enabled'?'checkbox':key==='caption'?'text':'number';
+ if(min!==undefined)Object.assign(f,{min,max,step:.05});
+ f.checked=s[key]===true;f.value=s[key]??.2;f.onchange=()=>{s[key]=f.type==='checkbox'?f.checked:f.type==='text'?f.value:Math.min(max,Math.max(min,+f.value));f.value=s[key]};
+ if(key==='caption')l.style.width='100%';l.append(f);card.append(l)
+ }
+ const font=document.createElement('select'),label=document.createElement('label');
+ label.textContent='Caption font ';
+ for(const [value,name] of Object.entries({'':'Project default',dejavu:'DejaVu Sans',inter:'Inter',ubuntu:'Ubuntu Sans',serif:'DejaVu Serif',mono:'DejaVu Sans Mono',bold:'DejaVu Sans Bold'})){
+   font.add(new Option(name,value));
+ }
+ font.value=s.caption_font||'';
+ font.onchange=()=>{if(font.value)s.caption_font=font.value;else delete s.caption_font};
+ label.append(font);card.append(label);
+ $('main').append(card)
+ })}
+$('#save').onclick=()=>{const a=document.createElement('a');a.download='edited.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(scenes,null,2)],{type:'application/json'}));a.click()};
+</script>

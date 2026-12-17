@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8"><title>Fieldwork | Contact sheet</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:grid;place-items:center;background:#e9eeec;color:#172e2c;font:24px Arial,sans-serif}
+main{width:1380px;background:white;padding:54px 72px;border-radius:32px;box-shadow:0 18px 60px #18363313}
+header,section,nav{display:flex;align-items:center;justify-content:space-between}
+header{padding-bottom:30px;border-bottom:1px solid #e6ece9}
+strong{font-size:32px;letter-spacing:-1px}
+strong:before{content:"";display:inline-block;vertical-align:middle;width:32px;height:32px;background:repeating-linear-gradient(115deg,#137260 0 6px,transparent 6px 10px);border-radius:50%;margin-right:12px}
+small,label{font:700 16px Arial;letter-spacing:2px;color:#57716a}
+label{display:block;margin:36px 0 12px}
+input{font:600 36px Arial;color:inherit;width:100%;padding:16px 22px;border:1px solid #bed0c9;border-radius:14px}
+input:focus{outline:2px solid #17715d}
+p{font-size:26px;width:max-content;cursor:text}
+section{gap:32px; margin:32px 0}
+figure,aside{position:relative;margin:0;flex:1;height:238px;border-radius:18px;overflow:hidden}
+figure{cursor:grab;background:#ffc690}
+figure:active{cursor:grabbing}
+figcaption{color:white;position:absolute;bottom:22px;left:26px;font-weight:bold}
+aside{display:grid;place-items:center;cursor:copy;background:#f4f8f6;color:#186651;border:2px dashed #a9c9bc}
+aside.done{background:#d6f3e8;border:2px solid #17715d;cursor:default}
+nav{border-top:1px solid #dfe9e3;padding-top:30px}
+span{padding:18px 25px;border-radius:14px;font-size:21px;background:#f2f5f4}
+span:hover{color:white;background:#176552}
+menu{position:fixed;background:#fffefbef;padding:10px;border-radius:13px;box-shadow:0 6px 24px #142c2950;margin:0;z-index:9;font-size:20px;min-width:205px}
+button{font:inherit;color:inherit;background:none;text-align:left;border:0;width:100%;padding:10px 14px;border-radius:8px;display:block;cursor:pointer}
+button:hover{background:#2477ec;color:white}
+@media(prefers-color-scheme:dark){
+ body{background:#101918;color:#edf6f3}
+ main{background:#1d2b29}
+ header,nav{border-color:#3d514c}
+ header b,label,small,footer{color:#a5bdb8}
+ input,span,footer button:disabled{background:#293c38;color:#f4fbfa;border-color:#57766d}
+ input::placeholder{color:#b3c8c3}
+ input:focus{border-color:#65cdb1;outline-color:#65cdb1}
+ aside,aside.done{background:#223e37;color:#b3f2dc}
+ menu{background:#29403a}
+}
+</style>
+<main><header><strong>Fieldwork</strong><small>PHOTO EDITOR</small></header>
+<label for="title">COLLECTION NAME</label><input id="title" placeholder="Name this collection" autocomplete="off">
+<p>Afternoon light on the Pacific coast.</p>
+<section><figure draggable="true" aria-label="Coast.jpg">
+<svg viewBox="0 0 600 238"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e99887"/><stop offset="1" stop-color="#ffe7b4"/></linearGradient></defs>
+<rect width="600" height="238" fill="url(#sky)"/><circle cx="396" cy="77" r="42" fill="#fff0c4"/>
+<path d="M0 120L75 76 94 92 109 89 181 140 226 119 276 138 340 90 443 147 600 101V238H0" fill="#b36965"/>
+<path d="M0 137H600V238H0" fill="#de9180"/><path d="M330 145h120m-88 8h64m-36 9h29m-42 9h60m-49 8h41" stroke="#ffe6b4" stroke-width="3"/>
+<path d="M0 90Q62 109 149 155T350 218T600 144V238H0" fill="#39364d"/></svg>
+<figcaption>Coast.jpg</figcaption></figure><aside>+ &nbsp; Add to collection</aside></section>
+<nav><small>TOOL PREVIEW</small><span style="cursor:ew-resize">Width</span><span style="cursor:ns-resize">Height</span><span style="cursor:crosshair">Crop</span><span style="cursor:zoom-in">Zoom in</span><span style="cursor:zoom-out">Zoom out</span><span style="cursor:not-allowed">Locked</span></nav>
+<menu hidden><button>View details</button><button>Close</button></menu></main>
+<script>
+const photo=document.querySelector('figure'),dest=document.querySelector('aside'),menu=document.querySelector('menu');
+photo.ondragstart=e=>{e.dataTransfer.setData('text/plain','Coast.jpg'); e.dataTransfer.effectAllowed='copy'};
+dest.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'};
+dest.ondrop=e=>{e.preventDefault();dest.textContent='✓   '+e.dataTransfer.getData('text/plain')+' added';dest.className='done'};
+dest.oncontextmenu=e=>{e.preventDefault();menu.hidden=false;menu.style.left=e.clientX/document.documentElement.currentCSSZoom+'px';menu.style.top=e.clientY/document.documentElement.currentCSSZoom+'px'};
+menu.onclick=()=>menu.hidden=true;
+</script>

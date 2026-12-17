@@ -1,0 +1,131 @@
+<!doctype html><html class="{{OS}}"><meta charset=utf-8>
+<style>
+@font-face{
+  font-family:RecorderUI;
+  src:url("{{FONT}}");
+  font-weight:100 900;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;overflow:hidden;user-select:none;
+  font:400 14px/20px -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro",RecorderUI,system-ui,sans-serif;
+  font-optical-sizing:auto;letter-spacing:-.012em;
+  -webkit-font-smoothing:antialiased;
+}
+div,section,header{display:flex;align-items:center;flex-shrink:0}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.lights{gap:8px;width:78px;padding-left:14px}
+.lights i{border:1px solid #0001;border-radius:50%;width:12px;height:12px;background:#ff5f57}
+.lights i+i{background:#febc2e}.lights i+i+i{background:#28c840}
+.off{opacity:.39}
+#chrome{zoom:{{UI_SCALE}};background:#263135;color:#f3f6f7;height:88px;border-bottom:1px solid #20292e}
+header{height:40px}
+.tab{height:34px;margin-top:6px;width:234px;background:#3b4b54;position:relative;border-radius:12px 12px 0 0;padding:0 10px 0 11px;gap:8px;font-size:13px}
+.tab:before,.tab:after{content:'';width:10px;height:10px;position:absolute;bottom:0;background:radial-gradient(circle at 0 0,transparent 9.6px,#3b4b54 10px);left:-10px}
+.tab:after{left:auto;right:-10px;transform:scaleX(-1)}
+#title{font-weight:500;line-height:18px;letter-spacing:-.01em;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#favicon img{width:16px;height:16px;object-fit:contain}
+#chrome section{height:47px;background:#3b4b54;padding:0 12px 0 8px;gap:10px}
+.tools{gap:18px;padding:0 6px}
+.address{background:#303c42;border-radius:20px;height:34px;flex:1;gap:8px;padding:0 12px 0 5px}
+#site{background:#3b4b54;border-radius:50%;width:24px;height:24px;justify-content:center}
+#site svg{width:16px;height:16px}
+#location{flex:1;overflow:hidden;white-space:nowrap}
+#location span{color:#bdc5c9}
+#star{color:#c2c9ce}
+#profile{width:22px;height:22px;border-radius:50%;background:#c3d9ec;color:#355778;justify-content:center;overflow:hidden}
+#profile svg{width:23px;height:23px;fill:currentColor;stroke:none;margin-top:3px}
+#safari{height:52px;background:linear-gradient(white,#f7f7f7);border-bottom:1px solid #c5c6c8;display:flex;align-items:center;color:#353638}
+.pill{background:white;border-radius:25px;box-shadow:0 .5px 2px #0002,0 0 0 .6px #0000000c;height:34px;padding:0 12px;gap:17px;margin-left:10px}
+#safari svg{stroke-width:1.65;width:19px;height:19px}
+#smart{position:absolute;left:50%;transform:translateX(-50%);width:38%;height:36px;justify-content:space-between;margin:0;gap:12px;font-size:13px;letter-spacing:-.01em}
+#smart span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#shield{position:absolute;right:calc(69% + 8px);padding:0 8px}
+#safari .right{margin:0 14px 0 auto}
+@media(prefers-color-scheme:light){
+ #chrome{background:#dce4f1;color:#202124;border-color:#c5c8cf}
+ .tab,#chrome section{background:#fff}
+ .tab:before,.tab:after{background:radial-gradient(circle at 0 0,transparent 9.6px,#fff 10px)}
+ .address{background:#edf2f9}
+ #site{background:#fff}
+ #location span,#star{color:#5f6368}
+ #chrome section .tools>div:first-of-type{background:#ccd0d6!important}
+}
+@media(prefers-color-scheme:dark){
+ #safari{color:#f2f2f3;background:linear-gradient(#333436,#28292b);border-color:#101113}
+ .pill{background:#434448;box-shadow:0 1px 2px #0004,inset 0 1px #ffffff12}
+ #smart{background:#48494c}
+}
+.ubuntu body{font-family:RecorderUI,"Ubuntu Sans",Ubuntu,system-ui,sans-serif;letter-spacing:normal}
+.ubuntu #title{font-weight:400;letter-spacing:normal;font-size:14px}
+.ubuntu #chrome{background:#deddda;color:#282828;border-color:#c8c8c8}
+.ubuntu .address{background:#f2f2f2}
+.ubuntu header{padding:0 10px 0 8px}
+.ubuntu .tab-search{width:28px;height:28px;justify-content:center;background:#0001;border-radius:9px;margin:0 10px 0 0!important}
+.window-controls{margin-left:auto;gap:10px}
+.window-controls div{width:24px;height:24px;border-radius:50%;background:#0001;justify-content:center}
+.window-controls svg{width:18px;height:18px;stroke-width:1.65;stroke-linecap:square}
+@media(prefers-color-scheme:dark){
+ .ubuntu #chrome{background:#242424;color:#fafafa;border-color:#171717}
+ .ubuntu .tab,.ubuntu #chrome section,.ubuntu #site{background:#363636}
+ .ubuntu .tab:before,.ubuntu .tab:after{background:radial-gradient(circle at 0 0,transparent 9.6px,#363636 10px)}
+ .ubuntu .address{background:#282828}
+ .ubuntu .window-controls div,.ubuntu .tab-search{background:#ffffff15}
+}
+</style>
+<body>
+<script>
+const paths={
+ minimize:'M6 18h12',maximize:'M6 6h12v12H6Z',
+ back:'M20 12H4M11 5l-7 7 7 7',forward:'M4 12H20M13 5l7 7-7 7',
+ stop:'M6 6L18 18M18 6L6 18',
+ reload:'M20 10a8 8 0 1 0-.9 6M20 4v6h-6',
+ site:'M3 7h3m7 0h8M3 17h8m7 0h3M13 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M18 17a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+ plus:'M4 12h16M12 4v16',close:'M6 6l12 12M18 6L6 18',down:'M6 9l6 6 6-6',
+ star:'M12 2l3.1 6.5 7.2 1-5.2 5.1 1.2 7.1L12 18.3l-6.3 3.4 1.2-7.1-5.2-5.1 7.2-1Z',
+ extension:'M3 4h6a3 3 0 1 1 6 0h5v6a3 3 0 1 1 0 6v5H3v-5a3 3 0 1 0 0-6Z',
+ globe:'M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
+ menu:'M12 5v.1M12 12v.1M12 19v.1',
+ person:'M12 3a4.3 4.3 0 1 0 .01 0M2 23v-4c0-8 20-8 20 0v4Z',
+ sidebar:'M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM9 3v18M5 8h1M5 12h1',
+ prev:'M15 4l-8 8 8 8',next:'M9 4l8 8-8 8',
+ shield:'M12 2l8 3v7q0 6-8 10-8-4-8-10V5Z M12 3v18',
+ page:'M4 4h16v9H4zM5 17h14M5 21h14',
+ refresh:'M15 6a8 8 0 1 1-3-1h4M12 2l4 3-4 4',
+ share:'M8 9H5q-2 0-2 2v9q0 2 2 2h14q2 0 2-2v-9q0-2-2-2h-3M12 15V1M7.5 5.5 12 1l4.5 4.5',
+ tabs:'M7 16H4q-2 0-2-2V4q0-2 2-2h10q2 0 2 2v3M9 8h11q2 0 2 2v10q0 2-2 2H9q-2 0-2-2V10q0-2 2-2Z'
+};
+const icon=(name,style='')=>'<svg viewBox="0 0 24 24" style="'+style+'"><path d="'+paths[name]+'"/></svg>';
+const ubuntu=document.documentElement.classList.contains('ubuntu');
+const controls='<div class="window-controls">'+['minimize','maximize','close'].map(name=>'<div>'+icon(name)+'</div>').join('')+'</div>';
+const lights='<div class="lights"><i></i><i></i><i></i></div>';
+window.draw=async m=>{
+const back=m.back?'':'opacity:.39';
+if(m.style==='chrome'){
+document.body.innerHTML=`<main id="chrome"><header>${ubuntu?'':lights}
+<div class="tab-search" style="margin:0 15px 0 4px">${icon('down','width:15px')}</div>
+<div class="tab"><div id="favicon">${icon('globe','width:16px')}</div><span id="title"></span>${icon('close','width:14px')}</div>
+<div style="margin-left:15px">${icon('plus','width:16px')}</div>${ubuntu?controls:''}</header>
+<section><div class="tools">${icon('back',back)}${icon('forward','opacity:.39')}${icon(m.loading?'stop':'reload')}</div>
+<div class="address"><div id="site">${icon('site')}</div><div id="location"></div><div id="star">${icon('star')}</div></div>
+<div class="tools">${icon('extension')}<div style="height:17px;width:1px;background:#263135"></div><div id="profile">${icon('person')}</div>${icon('menu','stroke-width:3.6')}</div></section></main>`;
+document.querySelector('#title').textContent=m.title;
+const loc=document.querySelector('#location'),tail=document.createElement('span');
+tail.textContent=m.path;loc.append(m.host,tail);
+if(m.loading){
+ document.querySelector('#favicon').innerHTML='<svg viewBox="0 0 24 24" style="width:16px;stroke:#4389ed;stroke-width:3;transform:rotate('+m.angle+'deg)"><path d="M12 3a9 9 0 1 1-9 9"/></svg>';
+}else if(m.icon){
+ const img=new Image();img.src=m.icon;
+ try{await img.decode();document.querySelector('#favicon').replaceChildren(img)}catch{}
+}
+}else{
+document.body.innerHTML=`<main id="safari">${lights}
+<div class="pill" style="gap:10px">${icon('sidebar')}${icon('down','width:13px')}</div>
+<div class="pill">${icon('prev',back)}${icon('next','opacity:.32')}</div>
+<div class="pill" id="shield">${icon('shield')}</div>
+<div class="pill" id="smart">${icon('page','width:17px')}<span></span>${icon('refresh','width:16px')}</div>
+<div class="pill right">${icon('share')}${icon('plus')}${icon('tabs')}</div></main>`;
+document.querySelector('#smart span').textContent=m.host;
+}
+};
+</script>

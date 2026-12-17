@@ -1,0 +1,110 @@
+{
+  "chart": {
+    "component": "Streamlit",
+    "title": "st.bar_chart - Streamlit Docs",
+    "url": "https://docs.streamlit.io/1.51.0/develop/api-reference/charts/st.bar_chart",
+    "query": "st.bar_chart(data",
+    "excerpt": "Function signature\n[source]\n\nst.bar_chart(data=None, *, x=None, y=None, x_label=None, y_label=None, color=None, horizontal=False, sort=True, stack=None, width=\"stretch\", height=\"content\", use_container_width=None)",
+    "version": null,
+    "checked": "2026-12-16T02:24:00+00:00"
+  },
+  "cli": {
+    "component": "Streamlit CLI",
+    "title": "streamlit run - Streamlit Docs",
+    "url": "https://docs.streamlit.io/develop/api-reference/cli/run",
+    "query": "streamlit run [<entrypoint file or directory>]",
+    "excerpt": "Syntax\nPYTHON\nstreamlit run [<entrypoint file or directory>] [-- config options] [script args]\nCopy\nArguments",
+    "version": null,
+    "checked": "2026-12-16T02:24:50+00:00"
+  },
+  "nb": {
+    "component": "Jupyter",
+    "title": "Executing notebooks \u2014 nbclient",
+    "url": "https://nbclient.readthedocs.io/en/latest/client.html",
+    "query": "client.execute()",
+    "excerpt": "Execute/Run: To actually run the notebook we call the method execute:\n\nclient.execute()",
+    "version": null,
+    "checked": "2026-12-16T02:19:37+00:00"
+  },
+  "read": {
+    "component": "pandas",
+    "title": "pandas.read_csv \u2014 pandas 2.3.3 documentation",
+    "url": "https://pandas.pydata.org/pandas-docs/version/2.3/reference/api/pandas.read_csv.html",
+    "query": "Read a comma-separated values",
+    "excerpt": "memory_map=False, float_precision=None, storage_options=None, dtype_backend=<no_default>)\n[source]\n\nRead a comma-separated values (csv) file into DataFrame.",
+    "version": null,
+    "checked": "2026-12-16T02:18:42+00:00"
+  },
+  "run": {
+    "component": "Streamlit CLI",
+    "title": "streamlit run - Streamlit Docs",
+    "url": "https://docs.streamlit.io/develop/api-reference/cli/run",
+    "query": "This command starts your Streamlit app.",
+    "excerpt": "FAQ\nInstalling dependencies\nDeployment issues\nHome/\nDevelop/\nAPI reference/\nCommand line/\nstreamlit run\n$ streamlit run\n\nThis command starts your Streamlit app.",
+    "version": null,
+    "checked": "2026-12-16T02:23:59+00:00"
+  },
+  "sort": {
+    "component": "Streamlit",
+    "title": "st.bar_chart - Streamlit Docs",
+    "url": "https://docs.streamlit.io/1.51.0/develop/api-reference/charts/st.bar_chart",
+    "query": "The bars are shown in data order without sorting.",
+    "excerpt": "r's default sorting. This also correctly sorts ordered categorical columns (pd.Categorical).\nFalse: The bars are shown in data order without sorting.\nThe name of a column (e.g. \"col1\"): The bars are sorted by that column in ascending order.\nThe name of a column with a minus-sign prefix (e.g. \"-col1",
+    "version": null,
+    "checked": "2026-12-16T02:24:49+00:00"
+  },
+  "term": {
+    "url": "https://code.visualstudio.com/docs/terminal/basics",
+    "component": "VS Code",
+    "query": "integrated terminal",
+    "checked": "2026-12-16T02:43:24.043480+00:00",
+    "version": null,
+    "excerpt": "udio Code includes a full-featured integrated terminal that starts at the root of your workspace. It provides integration with the editor to support features like links and error detection . The integrated terminal can run commands such as mkdir and git just like a standalone terminal. Note Opening a terminal is blocked when a workspace is in ",
+    "title": "Terminal Basics"
+  },
+  "title": {
+    "component": "Streamlit",
+    "title": "st.title - Streamlit Docs",
+    "url": "https://docs.streamlit.io/1.51.0/develop/api-reference/text/st.title",
+    "query": "st.title(body",
+    "excerpt": "Function signature\n[source]\n\nst.title(body, anchor=None, *, help=None, width=\"stretch\")",
+    "version": null,
+    "checked": "2026-12-16T02:19:36+00:00"
+  },
+  "x": {
+    "component": "Streamlit",
+    "title": "st.bar_chart - Streamlit Docs",
+    "url": "https://docs.streamlit.io/1.51.0/develop/api-reference/charts/st.bar_chart",
+    "query": "Column name or key associated to the x-axis data.",
+    "excerpt": "x (str or None)\n\nColumn name or key associated to the x-axis data. If x is None (default), Streamlit uses the data index for the x-axis values.",
+    "version": null,
+    "checked": "2026-12-16T02:24:47+00:00"
+  },
+  "y": {
+    "component": "Streamlit",
+    "title": "st.bar_chart - Streamlit Docs",
+    "url": "https://docs.streamlit.io/1.51.0/develop/api-reference/charts/st.bar_chart",
+    "query": "Column name(s) or key(s) associated to the y-axis data.",
+    "excerpt": "y (str, Sequence of str, or None)\n\nColumn name(s) or key(s) associated to the y-axis data. If this is None (default), Streamlit draws the data of all remaining columns as data series. If this is a Sequence of strings, Streamlit draws severa",
+    "version": null,
+    "checked": "2026-12-16T02:24:48+00:00"
+  },
+  "shell": {
+    "url": "https://code.visualstudio.com/docs/terminal/profiles",
+    "component": "VS Code",
+    "query": "terminal.integrated.profiles.linux",
+    "checked": "2026-12-16T02:43:31.398997+00:00",
+    "version": null,
+    "excerpt": " , \"args\" : [ \"-NoProfile\" ] } }, \"terminal.integrated.profiles.linux\" : { \"zsh (login)\" : { \"path\" : \"zsh\" , \"args\" : [ \"-l\" ] } } } Other arguments supported in profiles include: overrideName : A boolean indicating whether or not to replace the dynamic terminal title that detects what program is running with the static profile name. env : A ",
+    "title": "Terminal Profiles"
+  },
+  "editor": {
+    "url": "https://code.visualstudio.com/docs/editor/codebasics",
+    "component": "VS Code",
+    "query": "Visual Studio Code is an editor",
+    "checked": "2026-12-16T02:43:30.812131+00:00",
+    "version": null,
+    "excerpt": "in VS Code Insiders Ask in VS Code Visual Studio Code is an editor first and foremost, and includes the features you need for highly productive source code editing. This topic takes you through the basics of the editor and helps you get moving with your code. Keyboard shortcuts Being able to keep your hands on the keyboard when writing code is",
+    "title": "Basic editing"
+  }
+}

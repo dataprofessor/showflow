@@ -1,0 +1,5 @@
+streamlit==1.51.0
+pandas==2.3.3
+jupyterlab==4.7.0
+ipykernel==7.4.0
+nbclient==0.11.0
