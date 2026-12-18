@@ -1,0 +1,299 @@
+"""Render a saved project locally. Hosted speech requires an explicit provider."""
+if __package__:
+    from . import keysound
+    from . import narration
+    from . import polish
+else:
+    import keysound
+    import narration
+    import polish
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+if __package__:
+    from .credentials import child_env
+else:
+    from credentials import child_env
+import tempfile
+from pathlib import Path
+from types import SimpleNamespace
+from io import BytesIO
+from time import monotonic
+
+from PIL import Image
+if __package__:
+    from .pipeline import Pipeline
+    from .camera import plan_shots, tracking_edit
+else:
+    from pipeline import Pipeline
+    from camera import plan_shots, tracking_edit
+if __package__:
+    from .layout import add_layout_flags
+    from .captions import check_fonts, DEFAULT_FONT, font_name, DEFAULT_ALIGN, DEFAULT_TRANSPARENCY, add_caption_flags
+else:
+    from layout import add_layout_flags
+    from captions import check_fonts, DEFAULT_FONT, font_name, DEFAULT_ALIGN, DEFAULT_TRANSPARENCY, add_caption_flags
+
+
+def retime(scene, edit, fps):
+    speed=float(edit.get('speed',1))
+    hold=float(edit.get('hold',0))
+    if not .25<=speed<=4 or not 0<=hold<=60:
+        raise ValueError('Use speed 0.25–4 and hold 0–60 seconds')
+    frames=[]
+    for count,key,cursor in scene['runs']:
+        frames.extend([(bytes.fromhex(key),tuple(cursor) if cursor else None)]*count)
+    duration=max(1,round(len(frames)/speed))
+    out=[frames[min(len(frames)-1,int(i*speed))] for i in range(duration)]
+    out.extend([frames[-1]]*round(hold*fps))
+    bars=[(round(at/speed),key) for at,key in scene['bars'] if round(at/speed)<duration]
+    return out,bars
+
+
+def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,voice_script=None,voice_model=None,voice_rate=1,voice_volume=1,keyboard_volume=None,timeline=None,app_transition=None,qa=None,background_image=None,clicks=None,spotlight=None,shortcuts=None,watermark=None,intro=None,outro=None,cursor_size=None,draft=False,workers=1,captions=None,caption_text_transparency=None,caption_transparency=None,caption_blur=None,caption_fade=None,badge_color=None,caption_font=None,caption_align=None,cursor=None,frame=True,camera=None,
+           browser_padding=None,background=None,caption_position=None,
+           resolution='source',pacing='original',encoder='auto',profile='balanced',speech_options=None,preflight=False,output_fps=None):
+    start=monotonic()
+    info=json.loads((root/'project.json').read_text())
+    if qa is None:
+        qa=info.get('qa',False)
+    if info['version']!=1:
+        raise ValueError('Unsupported capture version')
+    edits=json.loads((timeline or root/'timeline.json').read_text())
+    edits=[e for e in edits if e.get('enabled',True)]
+    if not edits:
+        raise ValueError('No enabled scenes')
+    if __package__:
+        from .mission import configure
+    else:
+        from mission import configure
+    for idx,edit in enumerate(edits):
+        if edit.get('surface') and (app_transition or 'app_transition' in edit):
+            configure(edit,edits,idx,app_transition or edit['app_transition'])
+    def load(key,ext):
+        if not re.fullmatch('[0-9a-f]{64}',key):
+            raise ValueError('Invalid asset name')
+        data=(root/'capture'/(key+ext)).read_bytes()
+        if hashlib.sha256(data).hexdigest()!=key:
+            raise ValueError('Corrupt capture asset')
+        return data
+
+    fps,k=info['fps'],info['scale']
+    divisor=1
+    stride=1
+    if draft:
+        divisor=k
+        stride=fps//30
+        k,fps,resolution,profile=1,30,'720p','fast'
+    elif resolution in ('1080p','720p'):
+        divisor,k=k,1
+    if pacing not in narration.PACING:
+        raise ValueError('Choose original, adaptive, compact or reading pacing')
+    cursor=cursor or info['cursor']
+    if not info['layered'] and cursor!=info['cursor']:
+        raise ValueError('Classic capture has a baked-in cursor')
+    if target.suffix.lower()!='.mp4':
+        raise ValueError('Output must be an MP4')
+    if resolution not in ('source','720p','1080p','vertical') or profile not in ('balanced','quality','fast'):
+        raise ValueError('Invalid export resolution or profile')
+    if output_fps not in (None,30,60):
+        raise ValueError('Choose 30 or 60 fps')
+    for edit in edits:
+        if type(edit['scene']) is not int or not 1<=edit['scene']<=len(info['scenes']):
+            raise ValueError('Scene outside project')
+        if not .25<=float(edit.get('speed',1))<=4 or not 0<=float(edit.get('hold',0))<=60:
+            raise ValueError('Invalid scene timing')
+        if 'caption_font' in edit:
+            font_name(edit['caption_font'])
+    if (captions if captions is not None else info.get("captions")):
+        check_fonts({caption_font or e.get('caption_font',info.get('caption_font',DEFAULT_FONT))
+                     for e in edits if e.get('caption')})
+    if not preflight:
+        target.parent.mkdir(parents=True,exist_ok=True)
+    speech=dict(requests=0,characters=0,max_requests=0,max_characters=0)
+    with tempfile.TemporaryDirectory() as tmp:
+        level=keysound.volume(voice_volume)
+        clips=narration.prepare(voice_script,edits,len(info['scenes']),tmp,voice_model,voice_rate,tts=tts,voice=voice,tts_model=tts_model,kokoro_voice=kokoro_voice,stats=speech,dry_run=preflight,**(speech_options or {})) if level and voice_script else {}
+        if preflight:
+            speech['pacing'] = pacing
+            speech['captured_holds_s'] = [
+                e.get('geometry',{}).get('auto_hold') for e in edits]
+            return speech
+        speech['seconds']=round(monotonic()-start,3)
+        plan=dict(draft=resolution=='720p',workers=workers,steps=edits,cache_dir=root/'cache',encoder=encoder,render_profile=profile,
+                  caption_font=info.get('caption_font',DEFAULT_FONT) if caption_font is None else caption_font,
+                  caption_align=info.get('caption_align',DEFAULT_ALIGN) if caption_align is None else caption_align,
+                  caption_transparency=(info.get('caption_transparency',DEFAULT_TRANSPARENCY)
+                                        if caption_transparency is None else caption_transparency),
+                  captions=info['captions'] if captions is None else captions)
+        for key,value in dict(caption_text_transparency=caption_text_transparency,caption_blur=caption_blur,caption_fade=caption_fade,badge_color=badge_color,browser_padding=browser_padding,background=background,
+                              caption_position=caption_position).items():
+            if value is not None or key in info:
+                plan[key]=info[key] if value is None else value
+        overrides=dict(clicks=clicks,spotlight=spotlight,shortcuts=shortcuts,watermark=watermark,
+                       intro=intro,outro=outro,cursor_size=cursor_size)
+        for key,value in overrides.items():
+            plan[key]=info.get('style',{}).get(key) if value is None else value
+        if not background_image and background is None and info.get('art'):
+            if __package__:
+                from .layout import register
+            else:
+                from layout import register
+            plan['background']=register(load(info['art'],'.png'))
+        if background_image:
+            plan['background_image']=background_image
+        cap=Pipeline(tmp,k,fps,plan,False)
+        try:
+            top=info['top']//divisor if frame else 0
+            cap.toolbar=SimpleNamespace(top=top)
+            cap.viewport['height']=info['height']//divisor
+            height=1080*k-top
+            if height!=cap.viewport['height']:
+                cap.output_height=height
+            cap.icons={}
+            if info['layered'] and cursor!='none':
+                for name,key in info['sprites'][cursor].items():
+                    with Image.open(BytesIO(load(key,'.png'))) as im:
+                        sprite=im.convert('RGBA')
+                        if divisor==2:
+                            sprite=sprite.resize((72,72),Image.Resampling.LANCZOS)
+                            canvas=Image.new('RGBA',(144,144))
+                            canvas.paste(sprite,(30,30))
+                            sprite=canvas
+                        cap.icons[name]=sprite.tobytes()
+            scenes=[]
+            elapsed=0
+            timing=[]
+            for edit in edits:
+                n=edit['scene']
+                if not 1<=n<=len(info['scenes']):
+                    raise ValueError('Scene outside project')
+                frames,bars=retime(info['scenes'][n-1],edit,info['fps'])
+                clip=clips.get(len(scenes)+1)
+                before=len(frames)
+                narration.trim_pause(frames,bars,edit,info['fps'],pacing,bool(clip))
+                narration.extend(frames,clip,info['fps'])
+                timing.append(dict(scene=n, original_s=before/info['fps'], final_s=len(frames)/info['fps']))
+                if draft or divisor==2:
+                    # Carry fractional output frames across cuts to avoid timing drift.
+                    offset=(-elapsed)%stride
+                    elapsed+=len(frames)
+                    selected=frames[offset::stride] or frames[-1:]
+                    frames=[(key,(round(pos[0]/divisor),round(pos[1]/divisor),pos[2]) if pos else None)
+                            for key,pos in selected]
+                    bars=[((at-offset+stride-1)//stride,key) for at,key in bars
+                          if at<=offset+(len(frames)-1)*stride]
+                scenes.append((frames,bars))
+            if camera=='smart' or (camera is None and any(e.get('camera')=='smart' for e in edits)):
+                prior=None
+                for i,(frames,_) in enumerate(scenes):
+                    if camera is None and edits[i].get('camera')!='smart':
+                        prior=None
+                        continue
+                    viewport=dict(cap.viewport,height=1080*k) if edits[i].get('native') else cap.viewport
+                    edits[i]=tracking_edit(edits[i],frames,fps,viewport,prior)
+                    edits[i]['camera']=min(edits[i]['camera'],edits[i].get('max_zoom',3))
+                    prior=SimpleNamespace(focus=edits[i].get('focus',(.5,.4)),target=edits[i]['camera'])
+                camera=None
+            cap.camera=plan_shots(edits,[len(frames) for frames,_ in scenes],fps,camera)
+            fonts=[font_name(e.get('caption_font',cap.caption_font) if caption_font is None else caption_font)
+                   for e in edits]
+            tick=0
+            for index,(edit,(frames,bars)) in enumerate(zip(edits,scenes),1):
+                if cursor=='none':
+                    frames=[(key,None) for key,_ in frames]
+                for i,(_,pos) in enumerate(frames):
+                    if pos:
+                        cap.trace.append((tick+i,*pos))
+                tick+=len(frames)
+                data={key:load(key.hex(),'.jpg') for key in {k for k,_ in frames}}
+                bars=[(at,load(key,'.png')) for at,key in bars] if top else []
+                if divisor==2:
+                    def shrink(data,fmt):
+                        with Image.open(BytesIO(data)) as im:
+                            size=(im.width//2,im.height//2)
+                            im.draft('RGB',size)
+                            buf=BytesIO()
+                            im.resize(size).save(buf,fmt,quality=93)
+                            return buf.getvalue()
+                    data={key:shrink(img,'JPEG') for key,img in data.items()}
+                    bars=[(at,shrink(img,'PNG')) for at,img in bars]
+                cap.prepare(index,edit,len(frames))
+                cap.parts.append(cap.pool.submit(cap.encode,index,edit.get('caption',''),frames,data,bars,fonts[index-1]))
+                if len(cap.parts)>=workers:
+                    cap.parts[-workers].result()
+            if (not output_fps or output_fps==fps) and resolution!='vertical':
+                cap.render(target)
+            else:
+                master=Path(tmp)/'source.mp4'
+                cap.render(master)
+                size={'source':f'{1920*k}:{1080*k}','720p':'1280:720','1080p':'1920:1080','vertical':'1080:1920'}[resolution]
+                filt=f'scale={size}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={size}:(ow-iw)/2:(oh-ih)/2:color=0x111b30'
+                if output_fps:
+                    filt+=f',fps={output_fps}'
+                subprocess.run(['ffmpeg','-v','error','-y','-i',str(master),'-vf',filt,'-c:v','libx264',
+                                '-preset','veryfast','-crf','16','-threads','4','-movflags','+faststart',str(target.resolve())],check=True,env=child_env())
+            keyboard=info.get('keyboard_volume',keysound.DEFAULT) if keyboard_volume is None else keyboard_volume
+            voice=list(narration.place(clips,keysound.scene_starts(cap)))
+            keysound.mux(target,cap,keyboard,voice,level)
+            stats=dict(pacing=pacing,scene_timing=timing,narration=speech,positions=cap.positions,draft=draft,workers=workers,encoder=cap.args[1],**vars(cap.layout),caption_fonts=fonts,scenes=len(edits),**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_align=cap.caption_align,cache_hits=cap.hits,switches=cap.switches,frames=tick+cap.title_frames()+sum(cap.switches.values()),fps=fps,seconds=round(monotonic()-start,3))
+            if output_fps and output_fps!=fps:
+                stats.update(frames=round(stats['frames']*output_fps/fps),fps=output_fps)
+            if qa:
+                if __package__:
+                    from .review import inspect
+                else:
+                    from review import inspect
+                stats['qa_flags']=inspect(cap,target)
+            if __package__:
+                from .sources import save_sources
+            else:
+                from sources import save_sources
+            stats['sourced_scenes']=save_sources(target,edits)
+            target.with_suffix('.export.json').write_text(json.dumps(stats,indent=2))
+            return stats
+        finally:
+            cap.close()
+            cap.abort()
+
+
+def main(argv=None):
+    p=argparse.ArgumentParser(prog="showflow export", description=__doc__)
+    p.add_argument('root',type=Path)
+    p.add_argument('target',type=Path)
+    p.add_argument('--draft',action='store_true',help='Render directly to 720p 30fps for review')
+    p.add_argument('--workers',choices=(1,2),type=int,default=1)
+    if __package__:
+        from .mission import modes
+    else:
+        from mission import modes
+    p.add_argument('--app-transition',choices=modes)
+    p.add_argument('--timeline',type=Path)
+    p.add_argument('--narration',dest='voice_script',type=Path,help='Scene-to-voice JSON file')
+    p.add_argument('--kokoro-voice',help='Stock English voice for text narration (default af_heart)')
+    p.add_argument('--tts',choices=narration.PROVIDERS,help='Text narration provider (default kokoro)')
+    p.add_argument('--voice',help='Kokoro name or hosted provider voice ID')
+    p.add_argument('--tts-model',help='Optional hosted speech model ID')
+    p.add_argument('--voice-model',type=Path,help='Local Piper ONNX model for text entries')
+    p.add_argument('--voice-rate',type=float,default=1,help='Synthesized speech rate (0.5 to 2)')
+    p.add_argument('--voice-volume',type=float,default=1,help='Speech volume from 0 to 1')
+    keysound.flag(p)
+    polish.flags(p)
+    add_caption_flags(p)
+    add_layout_flags(p)
+    p.add_argument('--captions',action=argparse.BooleanOptionalAction,default=None)
+    p.add_argument('--frame',action=argparse.BooleanOptionalAction,default=True)
+    p.add_argument('--camera',type=lambda v: v if v=='smart' else float(v))
+    p.add_argument('--cursor',choices=['mac','ubuntu','none'])
+    p.add_argument('--pacing',choices=narration.PACING,default='original')
+    p.add_argument('--resolution',choices=['source','1080p','720p','vertical'],default='source')
+    p.add_argument('--encoder',default='auto')
+    p.add_argument('--profile',choices=['fast','balanced','quality'],default='balanced')
+    p.add_argument('--preflight',action='store_true',help='Check script and estimate hosted usage without rendering')
+    print(json.dumps(export(**vars(p.parse_args(argv)))))
+
+
+if __name__ == '__main__':
+    main()

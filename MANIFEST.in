@@ -1,7 +1,7 @@
-include LICENSE THIRD_PARTY.md PYPI.md README.md GUIDE.md requirements.txt
-include examples/quickstart.py examples/visits.html
-recursive-include examples/live *.py *.csv
-exclude dock.png tide.png
-prune keys
-prune docs/media
+include LICENSE THIRD_PARTY.md README.md requirements.txt
+include docs/GUIDE.md docs/PYPI.md docs/RELEASING.md
+recursive-include examples *.py *.html *.csv *.json *.txt
+include src/showflow/examples/csv/explore.ipynb
+recursive-include tests *.py
+recursive-include scripts *.sh *.py
 global-exclude *.pyc .env *.wav *.onnx *.safetensors

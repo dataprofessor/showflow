@@ -1,0 +1,17 @@
+# Releasing Showflow
+
+Keep releases on 0.1.x until the owner changes the version policy. Increment the patch in `pyproject.toml` for each published release. Never reuse a version already on PyPI.
+
+## One-time setup
+
+1. Create the GitHub environment `pypi` under repository settings. Restrict deployments to the default branch and configure a required reviewer.
+2. On [PyPI](https://pypi.org/manage/account/publishing/), add a pending GitHub publisher for `showflow`. For an existing project use its Publishing settings.
+3. Set owner to `dataprofessor`, repository to `showflow`, workflow to `publish.yml` and environment to `pypi`. GitHub Actions uses short-lived credentials through Trusted Publishing.
+
+## Verify and publish
+
+Review [the PyPI description](PYPI.md), the license notices and the version before dispatching **Publish Showflow** on the default branch.
+
+- Leave **production** unchecked for a dry run. The reusable Checks workflow runs the tests, builds both distributions, validates their contents, and installs the wheel on Linux, Windows and macOS. Download the `distributions` artifact for local review.
+- For an authorized release, select **production**. The workflow repeats those checks and sends that run’s tested artifacts directly to PyPI after the environment approval. Pushes, tags and pull requests never publish.
+- Verify the version and description on PyPI. Install the exact version in a fresh virtual environment, install Chromium, then run `showflow doctor` and the [quickstart](../README.md#quickstart).

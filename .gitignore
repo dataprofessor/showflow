@@ -16,3 +16,6 @@ tide.png
 *.safetensors
 *.pem
 *.key
+.tools/
+.pytest_cache/
+.coverage

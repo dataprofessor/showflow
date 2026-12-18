@@ -10,11 +10,11 @@ Watch a change to `app.py` reach the browser. Saving the new `color` value trigg
 
 [Watch the 60 fps recording](docs/media/streamlit.mp4) · [Open app.py](examples/live/app.py) · [View the sample CSV](examples/live/visits.csv)
 
-FFmpeg recorded both windows together in one continuous Linux desktop capture. The pointer and keystrokes were automated. This preview uses direct desktop capture independently of Showflow’s browser renderer. See the [desktop lesson guide](GUIDE.md#planning-and-recording-a-coding-tutorial) for Showflow’s own recording workflow.
+FFmpeg recorded both windows together in one continuous Linux desktop capture. The pointer and keystrokes were automated. This preview uses direct desktop capture independently of Showflow’s browser renderer. See the [desktop lesson guide](docs/GUIDE.md#planning-and-recording-a-coding-tutorial) for Showflow’s own recording workflow.
 
 ## Installation
 
-Use **Python 3.11–3.13** in a fresh virtual environment. These steps cover browser recordings. Desktop tutorials have [additional Linux requirements](https://github.com/dataprofessor/showflow/blob/master/GUIDE.md#planning-and-recording-a-coding-tutorial).
+Use **Python 3.11–3.13** in a fresh virtual environment. These steps cover browser recordings. Desktop tutorials have [additional Linux requirements](https://github.com/dataprofessor/showflow/blob/master/docs/GUIDE.md#planning-and-recording-a-coding-tutorial).
 
 ### Install FFmpeg
 
@@ -164,4 +164,18 @@ Captions and speech are off by default. Keep project folders private if they con
 
 ## Guides
 
-[Full guide](GUIDE.md) · [Existing Playwright pages](GUIDE.md#bring-a-playwright-page) · [Narration and credentials](GUIDE.md#narration-and-credentials) · [Agent workflows](GUIDE.md#intent-and-agent-tools) · [Desktop tutorials](GUIDE.md#planning-and-recording-a-coding-tutorial)
+[Full guide](docs/GUIDE.md) · [Existing Playwright pages](docs/GUIDE.md#bring-a-playwright-page) · [Narration and credentials](docs/GUIDE.md#narration-and-credentials) · [Agent workflows](docs/GUIDE.md#intent-and-agent-tools) · [Desktop tutorials](docs/GUIDE.md#planning-and-recording-a-coding-tutorial)
+
+## Development
+
+The library and its bundled assets live in [src/showflow](src/showflow). See [examples](examples) for runnable demos and [tests](tests) for regression coverage.
+
+From the repository root, after installing FFmpeg and activating your virtual environment, run
+
+```sh
+python -m pip install -r requirements.txt -e .
+python -m playwright install chromium
+python -m unittest discover -s tests
+```
+
+Run the local cursor demo with `showflow demo`. See the [release guide](docs/RELEASING.md) for packaging and publication.
