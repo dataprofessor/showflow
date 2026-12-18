@@ -13,6 +13,7 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.request
@@ -503,12 +504,22 @@ class Studio:
         self.transcript.touch(mode=0o600)
 
     def _send(self, data):
+        if hasattr(self, "mac_input"):
+            self.mac_input.write(data)
+            return
         self.window.stdin.write(data)
         self.window.stdin.flush()
 
     def standalone(self, shell):
         if shell not in ("zsh", "bash"):
             raise ValueError("Choose zsh or bash")
+        if sys.platform == "darwin":
+            if self.environment != "macos":
+                raise ValueError("Apple Terminal requires environment='macos'")
+            from ._apple_terminal import capture
+            self.stack.enter_context(capture(self, shell))
+            self.state = "recording"
+            return
         self._screen("4096x2160")
         self.env.update(HOME=str(self.work), ZDOTDIR=str(self.tmp), SHELL="/bin/sh",
                         HISTFILE="/dev/null", GDK_BACKEND="x11", GDK_SCALE="1",

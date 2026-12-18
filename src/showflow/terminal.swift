@@ -1,0 +1,66 @@
+import AVFoundation
+import Foundation
+import ScreenCaptureKit
+import CoreGraphics
+
+@available(macOS 15.0, *)
+final class Recording: NSObject, SCRecordingOutputDelegate {
+    let started = DispatchSemaphore(value: 0)
+    let finished = DispatchSemaphore(value: 0)
+    func recordingOutputDidStartRecording(_ output: SCRecordingOutput) {
+        started.signal()
+    }
+    func recordingOutputDidFinishRecording(_ output: SCRecordingOutput) {
+        finished.signal()
+    }
+    func recordingOutput(_ output: SCRecordingOutput, didFailWithError error: Error) {
+        fail(error.localizedDescription)
+    }
+}
+
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+    exit(1)
+}
+
+@available(macOS 15.0, *)
+func capture() async throws {
+    let args = CommandLine.arguments
+    guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
+        fail("Allow Screen Recording for the launching app in System Settings, then retry.")
+    }
+    let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+    let matches = content.windows.filter {
+        $0.owningApplication?.bundleIdentifier == "com.apple.Terminal" &&
+        $0.title?.contains(args[1]) == true && $0.windowLayer == 0
+    }
+    guard matches.count == 1 else { fail("Expected one dedicated Terminal window, found \(matches.count)") }
+    let window = matches[0]
+    let filter = SCContentFilter(desktopIndependentWindow: window)
+    let config = SCStreamConfiguration()
+    config.width = Int(window.frame.width * 2)
+    config.height = Int(window.frame.height * 2)
+    config.ignoreShadowsSingleWindow = true
+    config.showsCursor = false
+    config.minimumFrameInterval = CMTime(value: 1, timescale: Int32(args[3])!)
+    let stream = SCStream(filter: filter, configuration: config, delegate: nil)
+    let options = SCRecordingOutputConfiguration()
+    options.outputURL = URL(fileURLWithPath: args[2])
+    options.outputFileType = .mp4
+    let delegate = Recording()
+    let output = SCRecordingOutput(configuration: options, delegate: delegate)
+    try stream.addRecordingOutput(output)
+    try await stream.startCapture()
+    guard delegate.started.wait(timeout: .now() + 10) == .success else { fail("Capture did not start") }
+    FileHandle.standardOutput.write(Data("ready\n".utf8))
+    _ = readLine()
+    try await stream.stopCapture()
+    guard delegate.finished.wait(timeout: .now() + 12) == .success else { fail("Capture did not finish") }
+}
+
+Task.detached {
+    if #available(macOS 15.0, *) {
+        do { try await capture(); exit(0) } catch { fail(error.localizedDescription) }
+    } else { fail("Apple Terminal recording requires macOS 15 or later") }
+}
+dispatchMain()
