@@ -18,6 +18,28 @@ pip install showflow
 
 For browser recordings, install Chromium with `python -m playwright install chromium`. Run `showflow doctor` to check your setup.
 
+### Record your first video
+
+Save this as `first_demo.py` in an empty folder and run `python first_demo.py`. It records the live Python tutorial page on macOS, Windows or Linux. You can skip Git for this example.
+
+```python
+"""Walk through the Python tutorial on the official documentation site."""
+from showflow import Browser, Recorder
+
+with Recorder("tutorial", resolution="1080p", fps=30, browser=Browser(name="none")) as rec:
+    rec.open("https://docs.python.org/3/tutorial/index.html")
+    rec.click(rec.page.locator('a[href="appetite.html"]:visible').first,
+              narration="Open the first chapter of the Python tutorial.")
+    rec.page.wait_for_url("**/tutorial/appetite.html")
+    rec.show(rec.page.locator("h1").first,
+             narration="The first chapter introduces what Python can do.")
+rec.export("tutorial.mp4")
+```
+
+Open `tutorial.mp4` and keep `tutorial.project` to [add narration without recording again](docs/GETTING_STARTED.md#add-local-narration). For another take, use a fresh folder.
+
+### Get the examples
+
 To get the example scripts and demo files, clone the repository with Git.
 
 ```sh
@@ -245,7 +267,7 @@ ScreenCaptureKit recorded the Apple Terminal window on macOS 26. We tinted the t
 ```sh
 sudo apt update
 sudo apt install gnome-terminal mutter yaru-theme-gtk yaru-theme-icon fonts-ubuntu \
-  ubuntu-wallpapers ubuntu-wallpapers-noble xvfb xauth dbus-x11 libgl1-mesa-dri
+  ubuntu-wallpapers ubuntu-wallpapers-noble librsvg2-common xvfb xauth dbus-x11 libgl1-mesa-dri
 python -m pip install python-xlib
 ```
 

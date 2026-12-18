@@ -53,9 +53,9 @@ Save the following as `first_demo.py` and run `python first_demo.py` in a writab
 
 ```python
 """Walk through the Python tutorial on the official documentation site."""
-from showflow import Recorder
+from showflow import Browser, Recorder
 
-with Recorder(resolution="1080p", fps=30) as rec:
+with Recorder("tutorial", resolution="1080p", fps=30, browser=Browser(name="none")) as rec:
     rec.open("https://docs.python.org/3/tutorial/index.html")
     rec.click(rec.page.locator('a[href="appetite.html"]:visible').first,
               narration="Open the first chapter of the Python tutorial.")
@@ -65,7 +65,7 @@ with Recorder(resolution="1080p", fps=30) as rec:
 rec.export("tutorial.mp4")
 ```
 
-Open **tutorial.mp4** to see the result. Showflow also saves an editable `.project` folder. Keep this folder if you want to change the timing, captions or speech later.
+Open **tutorial.mp4** to see the result. Showflow also saves the editable project in `tutorial.project`. Keep this folder if you want to change the timing, captions or speech later.
 
 ### Add local narration
 
@@ -76,12 +76,12 @@ showflow download
 showflow voices
 ```
 
-Append these lines to the script and run it again. The two exports share one capture. Choose any voice ID from the list or use `narration=True` for the default voice, `af_heart`.
+Run this Python snippet in the same directory to narrate the saved capture without visiting the site again. The default voice is `af_heart`. To choose another, import `Narration` from `showflow` and replace `True` with `Narration(voice="am_michael")`.
 
 ```python
-from showflow import Narration
+from showflow import Project
 
-rec.export("spoken.mp4", narration=Narration(voice="am_michael"))
+Project.load("tutorial").export("spoken.mp4", narration=True, pacing="adaptive")
 ```
 
 For narrated demos, pass `pacing="adaptive"` to shorten automatic pauses where the picture is still. The default `"original"` preserves reading time. Both allow extra time for the voice to finish.
@@ -94,6 +94,7 @@ For narrated demos, pass `pacing="adaptive"` to shorten automatic pauses where t
 | Shell cannot find `showflow` | Activate the environment where you installed it and check `python -m pip show showflow`. |
 | FFmpeg or FFprobe fails | Run `ffmpeg -version` and `ffprobe -version`. Check PATH and install a build with the encoder and filter listed above. |
 | Chromium fails to launch | Run `python -m playwright install chromium`. On supported Linux systems use `python -m playwright install --with-deps chromium` to install system libraries too. |
+| Chromium reports `ERR_CERT_AUTHORITY_INVALID` | Check the site in Chromium. On a managed network, ask your administrator to configure the trusted proxy certificate for the recording account. The blank page check in `showflow doctor` does not test site certificates. |
 | Project already exists | Choose a fresh name after an interrupted capture. Keep existing `.project` folders for later exports. |
 | Locator matches multiple elements | Pass a unique locator such as `rec.page.get_by_role("link", name="API reference", exact=True)`. |
 | Voice files missing or damaged | Run `showflow download` and repeat `showflow doctor`. |
