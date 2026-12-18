@@ -1,0 +1,29 @@
+name: Ubuntu GNOME capture
+on:
+  push:
+    branches: [demo/ubuntu-gnome]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare Ubuntu desktop packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gnome-terminal mutter yaru-theme-gtk yaru-theme-icon fonts-ubuntu ubuntu-wallpapers ubuntu-wallpapers-noble xvfb xauth dbus-x11 ffmpeg python3-xlib python3-pil libgl1-mesa-dri
+          cat /etc/os-release
+          dpkg-query -W gnome-terminal mutter ubuntu-wallpapers-noble
+          ls -l /usr/share/backgrounds
+          gsettings range org.gnome.Terminal.Legacy.Settings headerbar || true
+      - name: Record real Ubuntu session
+        run: PYTHONPATH="$PWD/src" /usr/bin/python3 examples/terminal/ubuntu.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-terminal
+          path: ubuntu-terminal.mp4
+          if-no-files-found: error
