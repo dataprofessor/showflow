@@ -1,4 +1,5 @@
 """Optional presentation layers. All user text is rasterized outside FFmpeg."""
+from pathlib import Path
 import argparse
 from PIL import Image,ImageDraw,ImageFilter,ImageFont
 
@@ -54,7 +55,7 @@ def layer(cmd,graph,root,png,x,y,fps,start=None,duration=None):
 
 
 def label(text,k):
-    font=ImageFont.truetype('DejaVuSans-Bold.ttf',22*k)
+    font=ImageFont.truetype(Path(__file__).with_name('fonts')/'DejaVuSans-Bold.ttf',22*k)
     if font.getlength(text)>1500*k:
         raise ValueError('Shorten watermark or shortcut')
     im=Image.new('RGBA',(int(font.getlength(text))+38*k,48*k))
@@ -115,7 +116,7 @@ def titles(cap,cmd,graph,work,first,last):
         im=Image.new('RGB',(w,h),'#0D172C')
         draw=ImageDraw.Draw(im)
         draw.rounded_rectangle((w//2-65*k,h//2-90*k,w//2+65*k,h//2-81*k),4*k,fill=cap.badge_color)
-        font=ImageFont.truetype('DejaVuSans-Bold.ttf',64*k)
+        font=ImageFont.truetype(Path(__file__).with_name('fonts')/'DejaVuSans-Bold.ttf',64*k)
         if font.getlength(title)>w*.9 or '\n' in title:
             raise ValueError('Please shorten the title card')
         draw.text((w//2,h//2),title,anchor='mm',font=font,fill='white')

@@ -1,0 +1,29 @@
+name: Streamlit example
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '31 8 * * 1'
+permissions:
+  contents: read
+jobs:
+  locator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install "playwright>=1.62,<2"
+          python -m playwright install --with-deps chromium
+          python - <<'PY'
+          import re
+          from playwright.sync_api import sync_playwright, expect
+          with sync_playwright() as pw:
+              with pw.chromium.launch() as browser:
+                  page = browser.new_page(viewport={"width": 1920, "height": 1080})
+                  page.goto("https://docs.streamlit.io", wait_until="domcontentloaded")
+                  link = page.get_by_role("link", name="API reference", exact=True)
+                  expect(link).to_be_visible()
+                  expect(link).to_have_attribute("href", re.compile(r"/develop/api-reference/?$"))
+          PY

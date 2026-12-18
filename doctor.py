@@ -1,10 +1,9 @@
 """Local, read-only checks for the browser recorder and optional voice data."""
-from pathlib import Path
-import shutil
 import subprocess
 import sys
 
 from . import stock_voice
+from .browser_runtime import launch_checked
 from .credentials import child_env
 
 
@@ -31,17 +30,17 @@ def chromium():
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as pw:
-        with pw.chromium.launch(executable_path=shutil.which("chromium"),
-                                timeout=15000, env=child_env()) as browser:
-            browser.new_page().screenshot()
-            return browser.version
+        browser, detail = launch_checked(pw)
+        browser.close()
+        return detail
 
 
 def pillow():
-    from PIL import Image, ImageFont
+    from PIL import Image
+    from .captions import FONTS, check_fonts
 
-    ImageFont.truetype(str(Path(__file__).with_name("fonts") / "UbuntuSans.ttf"), 12)
-    return Image.__version__
+    check_fonts(FONTS)
+    return f"{Image.__version__} including caption and code fonts"
 
 
 def kokoro():
@@ -57,7 +56,7 @@ def run():
         ("FFprobe", lambda: command("ffprobe", "-version").splitlines()[0],
          "Install FFprobe alongside FFmpeg on PATH."),
         ("Pillow", pillow, "Reinstall Showflow and Pillow."),
-        ("Chromium", chromium, "Run python -m playwright install chromium."),
+        ("Chromium", chromium, "Install Playwright and run python -m playwright install chromium."),
         ("Kokoro ONNX", kokoro, "Run python -m pip install kokoro-onnx==0.6.1."),
     ]
     for label, check, fix in checks:

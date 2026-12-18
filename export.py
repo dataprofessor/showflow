@@ -31,10 +31,10 @@ else:
     from camera import plan_shots, tracking_edit
 if __package__:
     from .layout import add_layout_flags
-    from .captions import DEFAULT_FONT, font_name, DEFAULT_ALIGN, DEFAULT_TRANSPARENCY, add_caption_flags
+    from .captions import check_fonts, DEFAULT_FONT, font_name, DEFAULT_ALIGN, DEFAULT_TRANSPARENCY, add_caption_flags
 else:
     from layout import add_layout_flags
-    from captions import DEFAULT_FONT, font_name, DEFAULT_ALIGN, DEFAULT_TRANSPARENCY, add_caption_flags
+    from captions import check_fonts, DEFAULT_FONT, font_name, DEFAULT_ALIGN, DEFAULT_TRANSPARENCY, add_caption_flags
 
 
 def retime(scene, edit, fps):
@@ -54,7 +54,7 @@ def retime(scene, edit, fps):
 
 def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,voice_script=None,voice_model=None,voice_rate=1,voice_volume=1,keyboard_volume=None,timeline=None,app_transition=None,qa=None,background_image=None,clicks=None,spotlight=None,shortcuts=None,watermark=None,intro=None,outro=None,cursor_size=None,draft=False,workers=1,captions=None,caption_text_transparency=None,caption_transparency=None,caption_blur=None,caption_fade=None,badge_color=None,caption_font=None,caption_align=None,cursor=None,frame=True,camera=None,
            browser_padding=None,background=None,caption_position=None,
-           resolution='source',encoder='auto',profile='balanced',speech_options=None,preflight=False,output_fps=None):
+           resolution='source',pacing='original',encoder='auto',profile='balanced',speech_options=None,preflight=False,output_fps=None):
     start=monotonic()
     info=json.loads((root/'project.json').read_text())
     if qa is None:
@@ -87,6 +87,10 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
         divisor=k
         stride=fps//30
         k,fps,resolution,profile=1,30,'720p','fast'
+    elif resolution in ('1080p','720p'):
+        divisor,k=k,1
+    if pacing not in narration.PACING:
+        raise ValueError('Choose original, adaptive, compact or reading pacing')
     cursor=cursor or info['cursor']
     if not info['layered'] and cursor!=info['cursor']:
         raise ValueError('Classic capture has a baked-in cursor')
@@ -103,6 +107,9 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
             raise ValueError('Invalid scene timing')
         if 'caption_font' in edit:
             font_name(edit['caption_font'])
+    if (captions if captions is not None else info.get("captions")):
+        check_fonts({caption_font or e.get('caption_font',info.get('caption_font',DEFAULT_FONT))
+                     for e in edits if e.get('caption')})
     if not preflight:
         target.parent.mkdir(parents=True,exist_ok=True)
     speech=dict(requests=0,characters=0,max_requests=0,max_characters=0)
@@ -110,9 +117,12 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
         level=keysound.volume(voice_volume)
         clips=narration.prepare(voice_script,edits,len(info['scenes']),tmp,voice_model,voice_rate,tts=tts,voice=voice,tts_model=tts_model,kokoro_voice=kokoro_voice,stats=speech,dry_run=preflight,**(speech_options or {})) if level and voice_script else {}
         if preflight:
+            speech['pacing'] = pacing
+            speech['captured_holds_s'] = [
+                e.get('geometry',{}).get('auto_hold') for e in edits]
             return speech
         speech['seconds']=round(monotonic()-start,3)
-        plan=dict(draft=draft,workers=workers,steps=edits,cache_dir=root/'cache',encoder=encoder,render_profile=profile,
+        plan=dict(draft=resolution=='720p',workers=workers,steps=edits,cache_dir=root/'cache',encoder=encoder,render_profile=profile,
                   caption_font=info.get('caption_font',DEFAULT_FONT) if caption_font is None else caption_font,
                   caption_align=info.get('caption_align',DEFAULT_ALIGN) if caption_align is None else caption_align,
                   caption_transparency=(info.get('caption_transparency',DEFAULT_TRANSPARENCY)
@@ -155,13 +165,18 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
                         cap.icons[name]=sprite.tobytes()
             scenes=[]
             elapsed=0
+            timing=[]
             for edit in edits:
                 n=edit['scene']
                 if not 1<=n<=len(info['scenes']):
                     raise ValueError('Scene outside project')
                 frames,bars=retime(info['scenes'][n-1],edit,info['fps'])
-                narration.extend(frames,clips.get(len(scenes)+1),info['fps'])
-                if draft:
+                clip=clips.get(len(scenes)+1)
+                before=len(frames)
+                narration.trim_pause(frames,bars,edit,info['fps'],pacing,bool(clip))
+                narration.extend(frames,clip,info['fps'])
+                timing.append(dict(scene=n, original_s=before/info['fps'], final_s=len(frames)/info['fps']))
+                if draft or divisor==2:
                     # Carry fractional output frames across cuts to avoid timing drift.
                     offset=(-elapsed)%stride
                     elapsed+=len(frames)
@@ -209,7 +224,7 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
                 cap.parts.append(cap.pool.submit(cap.encode,index,edit.get('caption',''),frames,data,bars,fonts[index-1]))
                 if len(cap.parts)>=workers:
                     cap.parts[-workers].result()
-            if (not output_fps or output_fps==fps) and (draft or resolution=='source' or (resolution=='1080p' and k==1)):
+            if (not output_fps or output_fps==fps) and resolution!='vertical':
                 cap.render(target)
             else:
                 master=Path(tmp)/'source.mp4'
@@ -223,7 +238,7 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
             keyboard=info.get('keyboard_volume',keysound.DEFAULT) if keyboard_volume is None else keyboard_volume
             voice=list(narration.place(clips,keysound.scene_starts(cap)))
             keysound.mux(target,cap,keyboard,voice,level)
-            stats=dict(narration=speech,positions=cap.positions,draft=draft,workers=workers,encoder=cap.args[1],**vars(cap.layout),caption_fonts=fonts,scenes=len(edits),**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_align=cap.caption_align,cache_hits=cap.hits,switches=cap.switches,frames=tick+cap.title_frames()+sum(cap.switches.values()),fps=fps,seconds=round(monotonic()-start,3))
+            stats=dict(pacing=pacing,scene_timing=timing,narration=speech,positions=cap.positions,draft=draft,workers=workers,encoder=cap.args[1],**vars(cap.layout),caption_fonts=fonts,scenes=len(edits),**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_align=cap.caption_align,cache_hits=cap.hits,switches=cap.switches,frames=tick+cap.title_frames()+sum(cap.switches.values()),fps=fps,seconds=round(monotonic()-start,3))
             if output_fps and output_fps!=fps:
                 stats.update(frames=round(stats['frames']*output_fps/fps),fps=output_fps)
             if qa:
@@ -272,6 +287,7 @@ if __name__=='__main__':
     p.add_argument('--frame',action=argparse.BooleanOptionalAction,default=True)
     p.add_argument('--camera',type=lambda v: v if v=='smart' else float(v))
     p.add_argument('--cursor',choices=['mac','ubuntu','none'])
+    p.add_argument('--pacing',choices=narration.PACING,default='original')
     p.add_argument('--resolution',choices=['source','1080p','720p','vertical'],default='source')
     p.add_argument('--encoder',default='auto')
     p.add_argument('--profile',choices=['fast','balanced','quality'],default='balanced')

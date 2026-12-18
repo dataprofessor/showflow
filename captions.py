@@ -23,13 +23,24 @@ def badge_color(value):
 DEFAULT_FONT = 'dejavu'
 FONT_DIR = Path(__file__).with_name('fonts')
 FONTS = {
-    'dejavu': 'DejaVuSans.ttf',
+    'dejavu': FONT_DIR / 'DejaVuSans.ttf',
     'inter': FONT_DIR / 'inter-latin.woff2',
     'ubuntu': FONT_DIR / 'UbuntuSans.ttf',
-    'serif': 'DejaVuSerif.ttf',
-    'mono': 'DejaVuSansMono.ttf',
-    'bold': 'DejaVuSans-Bold.ttf',
+    'serif': FONT_DIR / 'DejaVuSerif.ttf',
+    'mono': FONT_DIR / 'DejaVuSansMono.ttf',
+    'bold': FONT_DIR / 'DejaVuSans-Bold.ttf',
 }
+
+
+CODE_FONT = FONT_DIR / 'DejaVuSansMono-Bold.ttf'
+
+
+def check_fonts(names):
+    for path in {CODE_FONT, *(FONTS[font_name(name)] for name in names)}:
+        try:
+            ImageFont.truetype(path, 18)
+        except OSError as exc:
+            raise RuntimeError(f"Cannot load bundled font {path.name}. Reinstall Showflow.") from exc
 
 
 def font_name(value):
@@ -139,7 +150,7 @@ def subtitle(index, total, text, scale, samples, caption_transparency=DEFAULT_TR
     family = FONTS[font_name(caption_font)]
     font = ImageFont.truetype(family, 30*k)
     small = ImageFont.truetype(family, 22*k)
-    mono = ImageFont.truetype('DejaVuSansMono-Bold.ttf', 29*k) if '`' in text else None
+    mono = ImageFont.truetype(CODE_FONT, 29*k) if '`' in text else None
     runs = [(part, mono if code else font) for part,code in caption_runs(text)]
     length = sum(face.getlength(part) for part,face in runs)
     if len(text.splitlines()) > 1 or length > 1600*k:

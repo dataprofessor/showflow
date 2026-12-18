@@ -1,9 +1,8 @@
 """Synchronous scene capture on the existing layered video clock."""
-from contextlib import contextmanager, ExitStack, nullcontext
+from contextlib import contextmanager, ExitStack
 from pathlib import Path
 import json
 import math
-import shutil
 import tempfile
 import uuid
 from playwright.sync_api import sync_playwright, Locator
@@ -14,7 +13,7 @@ from .toolbar import Toolbar
 from .record import POINTER, ready, run_step, cursor_speed, trajectory
 from .pipeline import sprites
 from .project import Project as Writer
-from .credentials import child_env
+from .browser_runtime import launch_checked
 from .preferences import zoom_factor
 from . import keysound
 
@@ -71,7 +70,7 @@ class Recorder:
                     raise ValueError('Use a Playwright page with a browser and a fixed viewport')
             else:
                 pw=stack.enter_context(sync_playwright())
-                b=pw.chromium.launch(executable_path=shutil.which('chromium'),env=child_env())
+                b,self.browser_info=launch_checked(pw)
                 stack.callback(b.close)
                 self.page=b.new_page(viewport=c.viewport,color_scheme=None if c.toolbar.theme=='system' else c.toolbar.theme)
             p=self.page
@@ -166,15 +165,15 @@ class Recorder:
         self._ready()
         if isinstance(target,str):
             target=p.locator(target) if target=='body' or target.startswith(('css=','#','[','.','xpath=')) else p.get_by_text(target,exact=True)
+            if target.count() > 1:
+                raise ValueError("Multiple matches. Pass a unique Playwright locator, such as rec.page.get_by_role('link', name='API reference', exact=True).")
         if action in ('fill','type') and not isinstance(target,Locator):
             from .record import locate
             target=locate(p,target)
         if action in ('fill','type') and target.evaluate("el=>el.type==='password'"):
             raise ValueError('Do not record password fields')
         step=dict(options,action=action,target=target,caption=caption)
-        cast=p.screencast.start(on_frame=self.cap.receive,size=self.cap.viewport,quality=93) if action=='type' else nullcontext()
-        with cast:
-            stat=run_step(p,self.plan,step,self.cap)
+        stat=run_step(p,self.plan,step,self.cap)
         self._save(action,caption,narration,stat['geometry'])
         return stat
 

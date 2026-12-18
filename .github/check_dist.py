@@ -22,6 +22,6 @@ with zipfile.ZipFile(wheel) as whl, tarfile.open(source) as sdist:
                 (".wav", ".mp4", ".gif", ".onnx", ".safetensors", ".bin", ".pem", ".key")
             ) or Path(name).name.startswith(".env"):
                 raise SystemExit(f"Unexpected asset or secret file {name}")
-        for expected in ("LICENSE", "THIRD_PARTY.md", "Inter-LICENSE.txt", "Ubuntu-LICENSE.txt"):
+        for expected in ("LICENSE", "THIRD_PARTY.md", "Inter-LICENSE.txt", "Ubuntu-LICENSE.txt", "DejaVu-LICENSE.txt", "DejaVuSansMono-Bold.ttf"):
             if not any(Path(name).name == expected for name in names):
                 raise SystemExit(f"Missing {expected}")

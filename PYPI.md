@@ -18,11 +18,22 @@ Choose the command for your system. Showflow uses FFmpeg with `libx264` and `dra
 
 On macOS, run `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"` in your shell. On Windows, reopen the terminal after installation. For other systems, see the [FFmpeg downloads](https://ffmpeg.org/download.html).
 
+### Create a virtual environment
+
+Start in an empty working folder. Use an interpreter in the supported range.
+
+| System | Create | Activate |
+| --- | --- | --- |
+| macOS or Linux | `python3.12 -m venv .venv` | `source .venv/bin/activate` |
+| Windows PowerShell | `py -3.12 -m venv .venv` | `.\.venv\Scripts\Activate.ps1` |
+
 ### Install Showflow
 
 ```sh
 python -m pip install showflow
 ```
+
+The wheel includes fonts for captions and inline code. Kokoro ONNX and its Python dependencies are installed even for silent recordings. The voice data is a separate download.
 
 ### Set up Chromium and verify the installation
 
@@ -33,6 +44,8 @@ showflow doctor
 ```
 
 The doctor command checks Python, FFmpeg, FFprobe, Pillow and Kokoro ONNX, launches headless Chromium and captures a blank page. It verifies any local narration files without downloading them. A failed dependency check returns exit code 1. An optional voice file notice is safe to ignore for silent recordings.
+
+Showflow probes a blank screenshot before recording. In automatic mode it tries Chromium on PATH if present, then Playwright’s headless shell and full Chromium. The first working browser wins. Doctor reports the version and fallback details. To force full Chromium on a Mac, run `export SHOWFLOW_CHROMIUM=full` and repeat `showflow doctor` in the same terminal. In PowerShell use `$env:SHOWFLOW_CHROMIUM="full"`. Other choices are `auto`, `shell` and `system`. An existing Playwright page stays in its original browser.
 
 ## Quickstart
 
@@ -70,6 +83,8 @@ from showflow import Narration
 rec.export("spoken.mp4", narration=Narration(voice="am_michael"))
 ```
 
+For narrated demos, pass `pacing="adaptive"` to shorten automatic pauses where the picture is still. The default `"original"` preserves reading time. Both allow extra time for the voice to finish.
+
 ### Troubleshooting
 
 | Symptom | What to do |
@@ -78,6 +93,8 @@ rec.export("spoken.mp4", narration=Narration(voice="am_michael"))
 | Shell cannot find `showflow` | Activate the environment where you installed it and check `python -m pip show showflow`. |
 | FFmpeg or FFprobe fails | Run `ffmpeg -version` and `ffprobe -version`. Check PATH and install a build with the encoder and filter listed above. |
 | Chromium fails to launch | Run `python -m playwright install chromium`. On supported Linux systems use `python -m playwright install --with-deps chromium` to install system libraries too. |
+| Project already exists | Choose a fresh name after an interrupted capture. Keep existing `.project` folders for later exports. |
+| Locator matches multiple elements | Pass a unique locator such as `rec.page.get_by_role("link", name="API reference", exact=True)`. |
 | Voice files missing or damaged | Run `showflow download` and repeat `showflow doctor`. |
 
 Showflow code is MIT licensed. See the included THIRD_PARTY.md for font and runtime licensing details.

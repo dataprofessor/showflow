@@ -72,17 +72,20 @@ def cadence(text,speed,seed):
         yield delay
 
 
-def type_text(target, step, speed, index, marks=None):
+def type_text(target, step, speed, index, on_key=None):
     from time import monotonic
     if not 1 <= speed <= 400:
         raise ValueError('typing_speed must be 1 to 400 words per minute')
     target.focus()
     for ch,interval in zip(step['value'],cadence(step['value'],speed,index)):
         delay=step.get('delay_ms',1000*interval)
-        if marks is not None:
-            marks.append((monotonic(),keysound.family(ch)))
+        start = monotonic()
         target.press_sequentially(ch,delay=0)
-        target.page.wait_for_timeout(delay)
+        if on_key:
+            on_key(keysound.family(ch), delay / 1000)
+        remaining = delay - 1000 * (monotonic() - start)
+        if remaining > 0:
+            target.page.wait_for_timeout(remaining)
 
 
 # The first scrollable ancestor owns a nested scroll. Keep its motion in

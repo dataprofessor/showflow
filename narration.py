@@ -118,6 +118,33 @@ def prepare(manifest, edits, count, tmp, model=None, rate=1, *, kokoro_voice=Non
     return clips
 
 
+PACING = ("original", "adaptive", "compact", "reading")
+
+
+def trim_pause(frames, bars, edit, fps, mode, voiced):
+    """Remove only static tail frames, preserving explicit edits and events."""
+    if mode in ("original", "reading") or (mode == "adaptive" and not voiced):
+        return 0
+    if edit.get("hold") or edit.get("keystrokes") or edit.get("click_sound") is not None:
+        return 0
+    geometry = edit.get("geometry", {})
+    if "auto_hold" not in geometry and edit.get("action") not in ("show", "scroll"):
+        return 0
+    # Older projects have no hold metadata. Only consider their final static run.
+    speed = float(edit.get("speed", 1))
+    limit = round(geometry.get("auto_hold", len(frames) / fps * speed) * fps / speed)
+    keep = round((.35 if mode == "compact" else .85) * fps)
+    floor = max(1, len(frames) - limit, max((at for at, _ in bars), default=0),
+                round(geometry.get("event", 0) * fps / speed))
+    start = len(frames) - 1
+    while start > floor and frames[start - 1] == frames[-1]:
+        start -= 1
+    removed = max(0, len(frames) - start - keep)
+    if removed:
+        del frames[-removed:]
+    return removed
+
+
 def extend(frames, clip, fps):
     if clip:
         offset,pcm = clip

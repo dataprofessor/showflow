@@ -37,16 +37,64 @@ jobs:
           python -m build
           python -m twine check --strict dist/*
           python .github/check_dist.py
-          python -m pip install dist/*.whl
-          python -m pip check
-          cd "$RUNNER_TEMP"
-          showflow --version
-          python -m playwright install --with-deps chromium
-          sudo apt-get install -y ffmpeg
-          showflow doctor
-          python -c 'import showflow, kokoro_onnx'
       - uses: actions/upload-artifact@v4
         with:
           name: distributions
           path: dist/
           if-no-files-found: error
+  installed-wheel:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+        playwright: [latest]
+        include:
+          - os: macos-15
+            playwright: minimum
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - if: runner.os == 'macOS'
+        run: |
+          brew install ffmpeg-full
+          echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
+      - if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - name: Install wheel outside checkout
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            echo "$RUNNER_TEMP/venv/Scripts" >> "$GITHUB_PATH"
+          else
+            echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          fi
+          cp dist/*.whl .github/smoke.py PYPI.md "$RUNNER_TEMP/"
+      - name: Check a clean installation
+        working-directory: ${{ runner.temp }}
+        run: |
+          extra=()
+          if [[ "${{ matrix.playwright }}" == minimum ]]; then extra=(playwright==1.62.0); fi
+          python -m pip install *.whl "${extra[@]}"
+          python -m pip check
+          python -m playwright install --with-deps chromium
+          showflow --version
+          showflow doctor
+          showflow download
+          showflow doctor
+          python smoke.py

@@ -6,10 +6,9 @@ Moving from v0.1.5? Change Python imports from `recorder` to `showflow` and CLI 
 
 ## Install the Python API
 
-Use Python 3.11–3.13 with FFmpeg and FFprobe on PATH. Install the downloaded wheel and Chromium for the default recording workflow.
+Follow the [installation instructions](README.md#installation) for Python 3.11–3.13, FFmpeg and virtual environment setup. From a checkout, install with `python -m pip install .`. Alternatively download the distributions artifact from a successful GitHub Actions Checks run and install the extracted wheel with `python -m pip install showflow-0.1.9-py3-none-any.whl`.
 
 ```sh
-python -m pip install showflow-0.1.8-py3-none-any.whl
 python -m playwright install chromium
 showflow --version
 showflow doctor
@@ -22,7 +21,24 @@ showflow download
 showflow voices
 ```
 
-From an unpacked source folder containing pyproject.toml, use `python -m pip install .`. Skip the voice download for silent, hosted or WAV-only projects. Piper has a separate `piper` extra. Desktop recording has separate Linux requirements below. The Python API and legacy scripts share the same capture format.
+Skip the voice download for silent, hosted or WAV-only projects. Piper has a separate `piper` extra. Desktop recording has separate Linux requirements below. The Python API and legacy scripts share the same capture format.
+
+## Reuse an existing capture
+
+To render three versions from a saved project containing narration lines, run the following after `showflow download`. No site actions are replayed.
+
+```python
+from showflow import Project, Narration
+
+project = Project.load("streamlit")
+project.export("silent.mp4", resolution="1080p")
+for voice in ("af_heart", "am_michael"):
+    project.export(f"{voice}.mp4", narration=Narration(voice=voice), pacing="adaptive")
+```
+
+Use `pacing="original"` (the default) or `"reading"` to keep reading time. Adaptive mode trims the still end of narrated scenes to about 0.85 seconds before allowing time for speech. Compact mode trims automatic holds to about 0.35 seconds even without speech. Both preserve explicit holds recorded from 0.1.9, timeline holds, typing and click sounds. For older projects only static tails of show and scroll scenes are candidates. Check `scene_timing` in the export JSON for actual durations. Preflight reports recorded automatic holds in seconds without generating speech.
+
+Use `Caption(enabled=True, opacity=0.5, badge_color="#3A8EEE")` for a half-opaque background and Data Professor blue. Transparency is one minus opacity.
 
 ## Capture once and export twice
 
@@ -354,7 +370,7 @@ Agent sessions and line-based instructions default to `--pace natural`. Choose `
 
 ## Quick start
 
-Tested on Linux with Python 3.12, Chromium, FFmpeg with libx264 and drawtext, ffprobe and DejaVu Sans including DejaVu Sans Mono Bold. On Debian install the system packages ffmpeg and fonts-dejavu-core. If Chromium is already on PATH as chromium, skip the browser installation below.
+Tested on Linux with Python 3.12, Chromium, FFmpeg with libx264 and drawtext, ffprobe and the bundled DejaVu fonts. On Debian install the system packages ffmpeg and fonts-dejavu-core. If Chromium is already on PATH as chromium, skip the browser installation below.
 
 ```sh
 python -m venv .venv
@@ -473,8 +489,8 @@ To make an edit, load the original MP4 in the editor for reference. Change the s
 python export.py renders/guide/guide.project renders/guide/edited.mp4 --timeline edited.json --captions
 ```
 
-- Offline export requires Python, Pillow, FFmpeg and DejaVu Sans including DejaVu Sans Mono Bold. It never launches Chromium or repeats browser actions. The original fps is preserved except in draft mode. The output MP4 and matching reports can overwrite existing files.
-- Use `--resolution source` (default), `720p`, `1080p` or `vertical` (1080 × 1920, padded). Smaller versions use a final scaling pass on the source master. Repeated exports can reuse unchanged source scenes. The .export.json report includes timing and cache hits. For local cache reuse keep the same encoder and profile.
+- Offline export requires Python, Pillow, FFmpeg and the bundled DejaVu fonts. It never launches Chromium or repeats browser actions. The original fps is preserved except in draft mode. The output MP4 and matching reports can overwrite existing files.
+- Use `--resolution source` (default), `720p`, `1080p` or `vertical` (1080 × 1920, padded). At the captured frame rate, 1080p and 720p render without a source-resolution intermediate MP4. 720p uses an in-filter resize from the 1080p canvas. Vertical and frame-rate conversions still use an intermediate file. Repeated exports can reuse unchanged source scenes. The .export.json report includes timing and cache hits. For local cache reuse keep the same encoder and profile.
 - Use `--camera 1.25` for one continuous move over the whole export. It eases in once, stays at the selected scale across edits and eases out at the end. Omit this flag to follow the timeline. The focal point stays centered horizontally and 40% down the page. This magnifies the footage and can crop the edges. Page zoom during capture changes layout. Use `--no-frame` to remove the toolbar. Captions overlay the page at its original size. If a legacy capture reserved space for a caption strip, or the toolbar is removed during a captioned export, the image is enlarged and cropped at the sides to fill the available height.
 - Click, hover and scroll plans use separate pointer layers by default when saved with --project. Change the pointer at export with `--cursor mac`, `ubuntu` or `none`. New form, drag and streamed recordings also store a separate pointer when the plan enables smart or numeric camera movement. Older captures with a baked-in cursor and explicit shake demonstrations retain the original cursor. A different site theme, OS frame style, browser type or page layout needs a new recording.
 - `--cursor-style auto` follows the selected OS during capture. The Ubuntu-style arrow, hand and text cursor are custom SVG approximations. Other special shapes are shared. Override with `mac` or `ubuntu`. Chrome simulates a 300 ms spinner and stop icon at navigation cuts. Set `"loading": false` to disable.

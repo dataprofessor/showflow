@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "showflow"
-version = "0.1.8"
+version = "0.1.9"
 readme = "PYPI.md"
 description = "Editable browser walkthroughs and synchronized narration"
 requires-python = ">=3.11,<3.14"

@@ -1,9 +1,11 @@
 if __package__:
+    from .browser_runtime import launch_checked
     from . import keysound
     from .credentials import child_env
     from . import polish
     from . import pacing
 else:
+    from browser_runtime import launch_checked
     import keysound
     from credentials import child_env
     import polish
@@ -341,9 +343,14 @@ def run_step(page, plan, step, cap, workspace=None):
             if opts['hide'] and action!='press':
                 page.evaluate("window.__tourCursor.hide()")
             if action=='type':
-                first = anchor()
-                marks = []
-                type_text(target,step,step.get('typing_speed',plan.get('typing_speed',65)),len(cap.chapters),marks)
+                # Timestamp each sound at the start of its actual post-key image.
+                # Screenshot latency must not become a lead in the audio track.
+                def on_key(group, duration):
+                    image = anchor()
+                    cap.keystrokes.append([round(cap.elapsed-cap.key_start, 5), group])
+                    cap.hold(image, max(1/cap.fps, duration))
+
+                type_text(target,step,step.get('typing_speed',plan.get('typing_speed',65)),len(cap.chapters),on_key)
                 if 'result' in step:
                     expect(target).to_have_value(step['result'])
             elif action=='fill':
@@ -416,11 +423,9 @@ def run_step(page, plan, step, cap, workspace=None):
         geometry['event']=geometry['click_time']
         geometry['words']=len(('streamlit run '+workspace.app_file).split())
     last = anchor()
-    if action=='type':
-        keysound.browser_events(cap,first,last,marks,.85)
-        cap.motion(first,last,max_gap=.85)
     settled=cap.elapsed-chapter
     timing=pacing.timing(step,geometry,settled,pace)
+    geometry['auto_hold'] = 0 if 'hold' in step else timing['hold']
     pause(page,cap,last,timing['hold'])
     cap.chapters.append((chapter,cap.elapsed,step.get('caption','') if cap.captions else ''))
     return dict(timing=dict(lead=initial,**timing),geometry=geometry,action=action, zoom_frames=zoom_frames, settled=settled, zoom=page._zoom, **(dict(entry=entry,scroll_start=scroll_start) if action=="scroll" else {}), cursor_frames=samples, scroll_frames=scroll_frames, cursor_speed=speed, fallback=fallback, locate_s=found-start, action_s=dispatched-found,
@@ -495,7 +500,7 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
         report.update(**vars(cap.layout),os=cap.toolbar.os,browser_frame=cap.toolbar.style,captions=cap.captions,**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_font=cap.caption_font,caption_align=cap.caption_align,viewport=cap.viewport)
         try:
             with sync_playwright() as w:
-                browser = w.chromium.launch(executable_path=shutil.which('chromium'),env=child_env())
+                browser,report['browser_info'] = launch_checked(w)
                 cap.toolbar.setup(browser)
                 if workspace:
                     workspace.engine=w.chromium
