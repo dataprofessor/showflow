@@ -1,3 +1,4 @@
+import AppKit
 import AVFoundation
 import Foundation
 import ScreenCaptureKit
@@ -24,6 +25,7 @@ func fail(_ message: String) -> Never {
 }
 
 @available(macOS 15.0, *)
+@MainActor
 func capture() async throws {
     let args = CommandLine.arguments
     guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
@@ -51,16 +53,27 @@ func capture() async throws {
     let output = SCRecordingOutput(configuration: options, delegate: delegate)
     try stream.addRecordingOutput(output)
     try await stream.startCapture()
-    guard delegate.started.wait(timeout: .now() + 10) == .success else { fail("Capture did not start") }
+    await waitFor(delegate.started)
     FileHandle.standardOutput.write(Data("ready\n".utf8))
-    _ = readLine()
+    _ = await Task.detached { readLine() }.value
     try await stream.stopCapture()
-    guard delegate.finished.wait(timeout: .now() + 12) == .success else { fail("Capture did not finish") }
+    await waitFor(delegate.finished)
 }
 
-Task.detached {
+func waitFor(_ semaphore: DispatchSemaphore) async {
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+        DispatchQueue.global().async {
+            guard semaphore.wait(timeout: .now() + 12) == .success else { fail("Recording timed out") }
+            continuation.resume()
+        }
+    }
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.prohibited)
+Task { @MainActor in
     if #available(macOS 15.0, *) {
         do { try await capture(); exit(0) } catch { fail(error.localizedDescription) }
     } else { fail("Apple Terminal recording requires macOS 15 or later") }
 }
-dispatchMain()
+app.run()
