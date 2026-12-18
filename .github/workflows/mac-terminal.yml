@@ -31,13 +31,13 @@ jobs:
           }
           let profile: [String:Any] = [
               "name":"Showflow", "type":"Window Settings", "ProfileCurrentVersion":2.07,
-              "BackgroundColor":data(NSColor(calibratedWhite:0.12,alpha:1)),
+              "BackgroundColor":data(NSColor(calibratedWhite:0.09,alpha:1)),
               "TextColor":data(NSColor.white), "TextBoldColor":data(NSColor.white),
-              "CursorColor":data(NSColor.lightGray), "Font":data(NSFont(name:"Menlo-Regular",size:17)!),
-              "columnCount":86, "rowCount":18, "ShowWindowSettingsNameInTitle":false,
+              "CursorColor":data(NSColor.lightGray), "Font":data(NSFont(name:"Menlo-Regular",size:15)!),
+              "columnCount":104, "rowCount":24, "ShowWindowSettingsNameInTitle":false,
               "ShowActiveProcessInTitle":false, "ShowActiveProcessArgumentsInTitle":false,
               "ShowDimensionsInTitle":true, "ShowCommandKeyInTitle":false,
-              "ShowRepresentedURLInTitle":false, "ShowTTYNameInTitle":false
+              "ShowRepresentedURLInTitle":true, "ShowTTYNameInTitle":false
           ]
           prefs.set(["Showflow":profile],forKey:"Window Settings")
           for key in ["Default Window Settings","Startup Window Settings"] {prefs.set("Showflow",forKey:key)}
@@ -47,7 +47,10 @@ jobs:
           swift /tmp/profile.swift
       - name: Record Apple Terminal
         working-directory: examples/terminal
-        run: PYTHONPATH="$GITHUB_WORKSPACE/src" python mac.py
+        run: |
+          python -m venv --system-site-packages "$RUNNER_TEMP/showflow"
+          source "$RUNNER_TEMP/showflow/bin/activate"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" python mac.py
       - uses: actions/upload-artifact@v4
         with:
           name: mac-terminal

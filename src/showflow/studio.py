@@ -438,10 +438,10 @@ class Studio:
         offset = self.transcript.stat().st_size
         native = hasattr(self, "window")
         if native:
-            for letter, delay in zip(command, cadence(command, 115, 17)):
+            for letter, delay in zip(command, cadence(command, 166, 17)):
                 self._send(letter.encode())
-                time.sleep(max(.035, delay))
-            time.sleep(.21)
+                time.sleep(max(.05, delay) + (.33 if letter == " " else 0))
+            time.sleep(.46)
             self._send(b"\r")
         else:
             expect(self.field).to_be_focused(timeout=1500)

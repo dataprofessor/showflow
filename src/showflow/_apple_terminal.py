@@ -27,6 +27,7 @@ def bridge(folder):
         os.execv("/bin/zsh", ["zsh", "-di"])
     size = fcntl.ioctl(1, termios.TIOCGWINSZ, bytes(8))
     fcntl.ioctl(master, termios.TIOCSWINSZ, size)
+    started = False
     with open(folder + "/input", "rb", buffering=0) as keys, open(folder + "/log", "ab", buffering=0) as log:
         while True:
             ready, _, _ = select.select([keys, master], [], [], 300)
@@ -36,9 +37,9 @@ def bridge(folder):
                 data = keys.read(4096)
                 if not data:
                     break
-                if not hasattr(bridge, "started"):
-                    print("\033]0;terminal — zsh\007", end="", flush=True)
-                    bridge.started = True
+                if not started:
+                    print(f"\033]7;{Path.cwd().as_uri()}\007\033]0;–zsh\007", end="", flush=True)
+                    started = True
                 os.write(master, data)
             if master in ready:
                 data = os.read(master, 65536)
@@ -58,11 +59,14 @@ def capture(studio):
         title = folder.name
         studio.transcript = folder / "log"
         studio.transcript.touch()
+        (folder / "activate-demo").write_text("source " + shlex.quote(os.environ["VIRTUAL_ENV"] + "/bin/activate"))
         (folder / "path").write_text(os.environ["PATH"])
         (folder / "cwd").write_text(str(Path.cwd()))
         (folder / ".zshrc").write_text(r"""
 unsetopt PROMPT_SP
-PROMPT='%n %1~ %# '
+source "$ZDOTDIR/activate-demo"
+setopt PROMPT_SUBST
+PROMPT="(${VIRTUAL_ENV:t}) %n@${HOST%%-*} %1~ %# "
 preexec() { printf '\033]133;C\007' }
 precmd() { printf '\033]133;D;%s\007' "$?" }
 """)
@@ -84,7 +88,7 @@ precmd() { printf '\033]133;D;%s\007' "$?" }
                     if not select.select([proc.stdout], [], [], 90)[0] or proc.stdout.readline() != b"ready\n":
                         raise RuntimeError("ScreenCaptureKit failed to start. Check Terminal and Screen Recording access.")
                     pipe.write(b"\x0c")
-                    time.sleep(.7)
+                    time.sleep(1.65)
                     yield
                     time.sleep(.5)
                 finally:
