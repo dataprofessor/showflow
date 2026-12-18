@@ -40,8 +40,10 @@ func capture() async throws {
     let window = matches[0]
     let filter = SCContentFilter(desktopIndependentWindow: window)
     let config = SCStreamConfiguration()
-    config.width = Int(window.frame.width * 2)
-    config.height = Int(window.frame.height * 2)
+    // Hosted Macs can have a 1x display. Match the source and round up for H.264.
+    let scale = CGFloat(filter.pointPixelScale)
+    config.width = Int(ceil(window.frame.width * scale / 2)) * 2
+    config.height = Int(ceil(window.frame.height * scale / 2)) * 2
     config.ignoreShadowsSingleWindow = true
     config.showsCursor = false
     config.minimumFrameInterval = CMTime(value: 1, timescale: Int32(args[3])!)

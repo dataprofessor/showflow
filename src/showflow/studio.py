@@ -516,8 +516,10 @@ class Studio:
         if sys.platform == "darwin":
             if self.environment != "macos":
                 raise ValueError("Apple Terminal requires environment='macos'")
+            if shell != "zsh":
+                raise ValueError("Apple Terminal requires zsh")
             from ._apple_terminal import capture
-            self.stack.enter_context(capture(self, shell))
+            self.stack.enter_context(capture(self))
             self.state = "recording"
             return
         self._screen("4096x2160")

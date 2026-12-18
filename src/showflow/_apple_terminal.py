@@ -10,7 +10,7 @@ import tempfile
 import time
 
 
-def bridge(folder, shell):
+def bridge(folder):
     """Relay only this recorder's keystrokes to an interactive PTY inside Terminal."""
     import pty
     import termios
@@ -24,8 +24,7 @@ def bridge(folder, shell):
     print("\033[2J\033[H\033[3J", end="", flush=True)
     pid, master = pty.fork()
     if pid == 0:
-        os.execv("/bin/" + shell, [shell, "-di"] if shell == "zsh" else
-                 [shell, "--noprofile", "--rcfile", folder + "/bashrc", "-i"])
+        os.execv("/bin/zsh", ["zsh", "-di"])
     size = fcntl.ioctl(1, termios.TIOCGWINSZ, bytes(8))
     fcntl.ioctl(master, termios.TIOCSWINSZ, size)
     with open(folder + "/input", "rb", buffering=0) as keys, open(folder + "/log", "ab", buffering=0) as log:
@@ -49,7 +48,7 @@ def bridge(folder, shell):
 
 
 @contextmanager
-def capture(studio, shell):
+def capture(studio):
     from .studio import wait_for
     with tempfile.TemporaryDirectory(prefix="showflow-") as tmp:
         folder = Path(tmp)
@@ -64,14 +63,9 @@ PROMPT='%F{cyan}%1~%f %# '
 preexec() { printf '\033]133;C\007' }
 precmd() { printf '\033]133;D;%s\007' "$?" }
 """)
-        (folder / "bashrc").write_text(r"""
-PS1='\W \$ '
-PS0='\e]133;C\a'
-PROMPT_COMMAND='printf "\033]133;D;%s\007" "$?"'
-""")
         os.mkfifo(folder / "input", 0o600)
         launcher = folder / "Showflow.command"
-        args = [sys.executable, "-I", str(Path(__file__).resolve()), tmp, shell]
+        args = [sys.executable, "-I", str(Path(__file__).resolve()), tmp]
         launcher.write_text("#!/bin/zsh -f\n" + "exec " + shlex.join(args) + "\n")
         launcher.chmod(0o700)
         with open(folder / "input", "r+b", buffering=0) as pipe:
