@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     assert page.viewport_size["width"] == 900 and page.inner_text("button") == "Done"
     browser.close()
 wrapper.export("wrapped.mp4")
-for name in ("visits.mp4", "spoken.mp4", "heart.mp4", "wrapped.mp4"):
+for name in ("tutorial.mp4", "spoken.mp4", "heart.mp4", "wrapped.mp4"):
     streams = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-of", "json",
         "-show_entries", "stream=codec_type,duration", name]))["streams"]
     assert any(s["codec_type"] == "video" and float(s["duration"]) > 0 for s in streams)

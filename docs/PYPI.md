@@ -51,22 +51,23 @@ Showflow probes a blank screenshot before recording. In automatic mode it tries 
 
 ## Quickstart
 
-Save the following as `first_demo.py` and run `python first_demo.py` in a writable directory. The page runs locally without an account, API key or external website.
+Save the following as `first_demo.py` and run `python first_demo.py` in a writable directory with internet access. It opens the official Python tutorial and follows the link to the first chapter.
 
 ```python
+"""Walk through the Python tutorial on the official documentation site."""
 from showflow import Recorder
 
 with Recorder(resolution="1080p", fps=30) as rec:
-    rec.page.set_content("""
-        <h1>Weekly visits</h1>
-        <button onclick="this.textContent='Up 12%'">Compare</button>
-    """)
-    rec.show("Weekly visits", narration="Here are this week's visits.")
-    rec.click("Compare", narration="Visits increased by twelve percent.")
-rec.export("visits.mp4")
+    rec.open("https://docs.python.org/3/tutorial/index.html")
+    rec.click(rec.page.locator('a[href="appetite.html"]:visible').first,
+              narration="Open the first chapter of the Python tutorial.")
+    rec.page.wait_for_url("**/tutorial/appetite.html")
+    rec.show(rec.page.locator("h1").first,
+             narration="The first chapter introduces what Python can do.")
+rec.export("tutorial.mp4")
 ```
 
-Open **visits.mp4** to see the result. Showflow also saves an editable `.project` folder. Keep this folder if you want to change the timing, captions or speech later.
+Open **tutorial.mp4** to see the result. Showflow also saves an editable `.project` folder. Keep this folder if you want to change the timing, captions or speech later.
 
 ### Add local narration
 

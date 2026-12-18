@@ -12,84 +12,100 @@ Showflow records VS Code and Chrome together. Saving a new color in [app.py](exa
 
 Expand any example for the recording code and commands. Start with [Installation](#installation), clone the repository, and run the commands from its root. Showflow records the MP4. The [FFmpeg helper](examples/to_gif.py) makes a looping GIF at 15 fps and leaves the MP4 intact. Use fresh output filenames when repeating a recording.
 
+These GIFs capture actual application windows on Linux. For a browser-only recording on macOS, Windows, or Linux, try the [Quickstart](#quickstart).
+
 ### Share your product
 
-- **Product demos** — Show how a feature works, like [comparing weekly visits on a dashboard](examples/quickstart.py).
+- **Product demos** — Show how a feature works, like [finding Showflow’s release files on PyPI](examples/live/package.py).
 - **Animated GIFs** — Use the [FFmpeg example](docs/GETTING_STARTED.md#how-the-readme-gif-was-made) to turn a short Showflow recording into a looping GIF for blog posts, webpages, or social media posts.
 
-![Weekly visits rise from 1,071 to 1,408. Compare shows both weeks side by side.](docs/media/visits.gif)
+![Chromium shows the Showflow install command on PyPI, then opens Release history and Release files.](docs/media/package.gif)
 
 <details>
-<summary>Make this GIF · Compare weekly visits</summary>
+<summary>Make this GIF · Explore Showflow on PyPI</summary>
 
-**1. Prepare the example.** The [dashboard](examples/visits.html) runs locally in Chromium. No web server or account is required.
+**1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
 
-**2. Record the interaction.** Show the starting totals, switch to this week, then compare both weeks. Run the [complete script](examples/quickstart.py) shown below.
+**2. Record the live page.** Point to the pip command, check the release history, and open the files tab. The script dismisses optional PyPI notices in the temporary profile. Run the [complete script](examples/live/package.py) from the repository root.
 
 ```python
-from pathlib import Path
-from showflow import Recorder
+from showflow import record_desktop
+from browser_window import browser_window
 
-page = Path(__file__).with_name("visits.html")
-with Recorder(resolution="1080p", fps=30) as rec:
-    rec.page.set_content(page.read_text(encoding="utf-8"))
-    rec.show("Weekly visits")
-    rec.click("This week")
-    rec.click("Compare")
-rec.export("visits.mp4")
+with browser_window("https://pypi.org/project/showflow/") as (page, mouse, display):
+    for notice in (page.get_by_text("Dismiss for 7 days", exact=True).first,
+                   page.get_by_role("button", name="Dismiss this notification").first):
+        if notice.is_visible():
+            notice.click()
+    page.wait_for_timeout(800)
+    with record_desktop("package.mp4", display=display, fps=30):
+        mouse.move(page.get_by_text("pip install showflow", exact=True).first)
+        page.wait_for_timeout(900)
+        mouse.click(page.locator("#history-tab"))
+        page.locator("#history").wait_for()
+        page.wait_for_timeout(1300)
+        mouse.click(page.locator("#files-tab"))
+        page.locator("#files").wait_for()
+        mouse.scroll(page.get_by_text("Release files for showflow", exact=False).first, pixels=360)
+        page.locator("#files a[href*='.whl']").first.wait_for()
+        page.wait_for_timeout(2200)
 ```
 
 ```sh
-python examples/quickstart.py
+python examples/live/package.py
 ```
 
-**3. Convert the recording.** Open `visits.gif` and check that the comparison shows 337 additional visits.
+**3. Convert the recording.** Check that `package.gif` shows the source archive and wheel. The release number may change.
 
 ```sh
-python examples/to_gif.py visits.mp4
+python examples/to_gif.py package.mp4
 ```
 
 </details>
 
 ### Teach a workflow
 
-- **Onboarding** — Guide new users through setup with a [captioned tour of the Streamlit docs](examples/plans/walkthrough.txt).
+- **Onboarding** — Guide new users through setup with a [tour of Streamlit’s installation guide](examples/live/installation.py).
 - **Coding tutorials** — Show a [VS Code edit and the resulting Streamlit chart](examples/live/capture_desktop.py) side by side.
 - **Course videos** — [Reuse one browser recording](docs/GUIDE.md#reuse-an-existing-capture) to make a silent clip and a narrated lesson.
 
-![A captioned walkthrough enters a recipient, selects Friday, and confirms a weekly traffic report.](docs/media/report.gif)
+![Chromium opens Setup and installation on docs.streamlit.io and scrolls to the pip and Streamlit commands.](docs/media/installation.gif)
 
 <details>
-<summary>Make this GIF · Schedule a weekly report</summary>
+<summary>Make this GIF · Find the Streamlit installation commands</summary>
 
-**1. Prepare the example.** Use the [local practice form](examples/report.html). It simulates scheduling without sending email.
+**1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
 
-**2. Record the interaction.** Enable captions, fill the recipient field, and select Friday. The final assertion checks the confirmation. Run the [complete script](examples/report.py) shown below.
+**2. Record the live page.** Click **Setup and installation** and scroll to the command block. The script hides the cookie overlay for filming without changing consent settings. Run the [complete script](examples/live/installation.py) from the repository root.
 
 ```python
-from pathlib import Path
-from showflow import Browser, Camera, Recorder
+from showflow import record_desktop
+from browser_window import browser_window
 
-page = Path(__file__).with_name("report.html")
-with Recorder(resolution="1080p", fps=30, captions=True,
-              browser=Browser(theme="dark"), camera=Camera(mode="off")) as rec:
-    rec.page.set_content(page.read_text(encoding="utf-8"))
-    rec.fill(rec.page.get_by_label("Recipient"), "team@example.com",
-             caption="Enter the team's email address.")
-    rec.click("Friday", caption="Choose Friday for delivery.")
-    rec.click("Schedule report", caption="Save the weekly schedule.", hold=1.8)
-    assert "every Friday" in rec.page.locator("output").inner_text()
-rec.export("report.mp4")
+with browser_window("https://docs.streamlit.io/") as (page, mouse, display):
+    # Hide the cookie overlay in this temporary session without choosing consent.
+    page.add_style_tag(content="#onetrust-consent-sdk {display:none!important}")
+    with record_desktop("installation.mp4", display=display, fps=30):
+        page.wait_for_timeout(900)
+        mouse.click(page.get_by_text("Setup and installation", exact=True).first)
+        title = page.get_by_role("heading", name="Install Streamlit", exact=True)
+        title.wait_for()
+        page.wait_for_timeout(1200)
+        mouse.scroll(title)
+        commands = page.locator("pre").filter(has_text="pip install streamlit").first
+        mouse.move(commands)
+        assert "streamlit hello" in commands.inner_text()
+        page.wait_for_timeout(2300)
 ```
 
 ```sh
-python examples/report.py
+python examples/live/installation.py
 ```
 
-**3. Convert the recording.** Open `report.gif` to review the three captions and the confirmation.
+**3. Convert the recording.** Look for `pip install streamlit` and `streamlit hello` in `installation.gif`. The walkthrough shows the commands without running them.
 
 ```sh
-python examples/to_gif.py report.mp4
+python examples/to_gif.py installation.mp4
 ```
 
 </details>
@@ -153,7 +169,7 @@ cd showflow
 
 ## Quickstart
 
-**Browser recordings run locally on macOS, Windows, and Linux.** From the repository root, run [`python examples/quickstart.py`](examples/quickstart.py) to create `visits.mp4`.
+**Browser recordings run locally on macOS, Windows, and Linux.** From the repository root, run [`python examples/quickstart.py`](examples/quickstart.py) to record the official Python tutorial as `tutorial.mp4`.
 
 **Recording multiple windows** requires Linux with X11. If you use Claude Code or Codex from a Mac or Windows PC, we recommend running the desktop demo on a Linux cloud instance. A background job on that instance can keep recording and rendering even after you turn off your computer, as long as the instance stays running.
 

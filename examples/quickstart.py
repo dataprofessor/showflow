@@ -1,10 +1,11 @@
-from pathlib import Path
+"""Walk through the Python tutorial on the official documentation site."""
 from showflow import Recorder
 
-page = Path(__file__).with_name("visits.html")
 with Recorder(resolution="1080p", fps=30) as rec:
-    rec.page.set_content(page.read_text(encoding="utf-8"))
-    rec.show("Weekly visits")
-    rec.click("This week")
-    rec.click("Compare")
-rec.export("visits.mp4")
+    rec.open("https://docs.python.org/3/tutorial/index.html")
+    rec.click(rec.page.locator('a[href="appetite.html"]:visible').first,
+              narration="Open the first chapter of the Python tutorial.")
+    rec.page.wait_for_url("**/tutorial/appetite.html")
+    rec.show(rec.page.locator("h1").first,
+             narration="The first chapter introduces what Python can do.")
+rec.export("tutorial.mp4")
