@@ -38,13 +38,15 @@ func capture() async throws {
     }
     guard matches.count == 1 else { fail("Expected one dedicated Terminal window, found \(matches.count)") }
     let window = matches[0]
-    let filter = SCContentFilter(desktopIndependentWindow: window)
+    guard let display = content.displays.first(where: { $0.frame.contains(window.frame) }) else {fail("Window outside screen")}
+    let filter = SCContentFilter(display: display, including: [window])
     let config = SCStreamConfiguration()
     // Hosted Macs can have a 1x display. Match the source and round up for H.264.
     let scale = CGFloat(filter.pointPixelScale)
     config.width = Int(ceil(window.frame.width * scale / 2)) * 2
     config.height = Int(ceil(window.frame.height * scale / 2)) * 2
-    config.ignoreShadowsSingleWindow = true
+    config.sourceRect = window.frame.offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
+    config.ignoreShadowsDisplay = true
     config.showsCursor = false
     config.minimumFrameInterval = CMTime(value: 1, timescale: Int32(args[3])!)
     let stream = SCStream(filter: filter, configuration: config, delegate: nil)

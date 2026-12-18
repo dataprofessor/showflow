@@ -20,7 +20,9 @@ jobs:
           python -m playwright install chromium
       - name: Dark Terminal profile on the disposable runner
         run: |
+          osascript -e 'with timeout of 8 seconds' -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' -e 'end timeout' || true
           defaults write -g AppleInterfaceStyle Dark
+          defaults write -g AppleShowScrollBars -string WhenScrolling
           cat > /tmp/profile.swift <<'SWIFT'
           import AppKit
           let prefs = UserDefaults(suiteName: "com.apple.Terminal")!
