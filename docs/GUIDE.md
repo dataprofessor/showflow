@@ -2,19 +2,18 @@
 
 Turn workflows into walkthroughs. Record browser actions with Python, then export editable projects as videos with optional captions and narration.
 
-Moving from v0.1.5? Change Python imports from `recorder` to `showflow` and CLI commands to `showflow`. Existing projects, credential paths and voice caches remain compatible.
-
-Run the command examples from the repository root after installation. Since the move to `src/`, use `showflow record` in place of `python record.py`, and likewise for the other commands.
-
 ## Install the Python API
 
-Follow the [installation instructions](GETTING_STARTED.md#installation) for Python 3.11–3.13, FFmpeg and virtual environment setup. From a checkout, install with `python -m pip install .`. Alternatively download the distributions artifact from a successful GitHub Actions Checks run and install the extracted wheel with `python -m pip install showflow-0.1.9-py3-none-any.whl`.
+Follow the [installation instructions](GETTING_STARTED.md#installation) for Python 3.11–3.13, FFmpeg and virtual environment setup.
 
 ```sh
+python -m pip install showflow
 python -m playwright install chromium
 showflow --version
 showflow doctor
 ```
+
+For examples that use files from this repository, run the commands from the repository root.
 
 For optional Kokoro narration, download the local voice files.
 
