@@ -156,10 +156,10 @@ rec.export("mac-terminal.mp4")
 python mac.py
 ```
 
-**3. Frame the window and convert the recording.** The demo trims 0.2 seconds of startup, slows playback, adds black margins and holds the final result. Adjust the trim if your first keystroke starts earlier.
+**3. Frame the window and convert the recording.** The demo trims 0.87 seconds of startup, slows playback, adds black margins and holds the final result. Adjust the trim if your first keystroke starts earlier.
 
 ```sh
-ffmpeg -v error -n -ss 0.2 -i mac-terminal.mp4 -vf "setpts=1.4*PTS,fps=30,pad=iw*1.10:ih*1.14:(ow-iw)/2:(oh-ih)/2:black,tpad=stop_mode=clone:stop_duration=2" -c:v libx264 -crf 14 -movflags +faststart mac-demo.mp4
+ffmpeg -v error -n -ss 0.87 -i mac-terminal.mp4 -vf "setpts=1.1*PTS,fps=30,pad=iw*1.10:ih*1.14:(ow-iw)/2:(oh-ih)/2:black,tpad=stop_mode=clone:stop_duration=2" -c:v libx264 -crf 14 -movflags +faststart mac-demo.mp4
 python ../to_gif.py mac-demo.mp4
 ```
 
