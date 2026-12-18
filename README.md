@@ -24,7 +24,7 @@ These GIFs capture real application windows on Linux and macOS. For a browser-on
 <details>
 <summary>Make this GIF · Explore Showflow on PyPI</summary>
 
-**1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
+**1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. Chromium fills the 1280 × 800 display, so no wallpaper is visible. The page needs internet access.
 
 **2. Record the live page.** Point to the pip command, check the release history, and open the files tab. The script dismisses optional PyPI notices in the temporary profile. Run the [complete script](examples/live/package.py) from the repository root.
 
@@ -32,6 +32,7 @@ These GIFs capture real application windows on Linux and macOS. For a browser-on
 from showflow import record_desktop
 from browser_window import browser_window
 
+# Chromium fills the private display, with no outer wallpaper.
 with browser_window("https://pypi.org/project/showflow/") as (page, mouse, display):
     for notice in (page.get_by_text("Dismiss for 7 days", exact=True).first,
                    page.get_by_role("button", name="Dismiss this notification").first):
@@ -74,7 +75,7 @@ python examples/to_gif.py package.mp4
 <details>
 <summary>Make this GIF · Find the Streamlit installation commands</summary>
 
-**1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
+**1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. Chromium fills the 1280 × 800 display, so no wallpaper is visible. The page needs internet access.
 
 **2. Record the live page.** Click **Setup and installation** and scroll to the command block. The script hides the cookie overlay for filming without changing consent settings. Run the [complete script](examples/live/installation.py) from the repository root.
 
@@ -82,6 +83,7 @@ python examples/to_gif.py package.mp4
 from showflow import record_desktop
 from browser_window import browser_window
 
+# Chromium fills the private display, with no outer wallpaper.
 with browser_window("https://docs.streamlit.io/") as (page, mouse, display):
     # Hide the cookie overlay in this temporary session without choosing consent.
     page.add_style_tag(content="#onetrust-consent-sdk {display:none!important}")
@@ -156,12 +158,14 @@ rec.export("mac-terminal.mp4")
 python mac.py
 ```
 
-**3. Frame the window and convert the recording.** The demo trims 0.87 seconds of startup, slows playback, adds black margins and holds the final result. Adjust the trim if your first keystroke starts earlier. The published GIF also has two cosmetic edits specific to this recording. We tinted the title bar blue-gray and removed the dark dot inside the red close button.
+**3. Add a wallpaper and export.** The [framing helper](examples/terminal/frame_mac.py) adds the wallpaper and shadow after capture. This GIF uses the macOS Sequoia wallpaper. Supply your own local JPEG or PNG in place of the example path. The wallpaper file is not bundled.
 
 ```sh
-ffmpeg -v error -n -ss 0.87 -i mac-terminal.mp4 -vf "setpts=1.1*PTS,fps=30,pad=iw*1.10:ih*1.14:(ow-iw)/2:(oh-ih)/2:black,tpad=stop_mode=clone:stop_duration=2" -c:v libx264 -crf 14 -movflags +faststart mac-demo.mp4
+python frame_mac.py mac-terminal.mp4 mac-demo.mp4 --background "$HOME/Pictures/Sequoia.jpg" --trim 0.87
 python ../to_gif.py mac-demo.mp4
 ```
+
+To keep the window alone, run `python ../to_gif.py mac-terminal.mp4 --hold 2` instead. Adjust the startup trim to suit your recording. The published take also has a slightly tinted title bar and a solid red close button applied before framing.
 
 </details>
 
@@ -172,7 +176,7 @@ python ../to_gif.py mac-demo.mp4
 <details>
 <summary>Make this GIF · Diagnose a missing day</summary>
 
-**1. Set up Xfce Terminal.** After [Installation](#installation), run these commands on Debian or Ubuntu. The [session helper](examples/terminal/xfce_session.py) launches a standalone terminal on a private X11 display and types commands into Bash.
+**1. Set up Xfce Terminal.** After [Installation](#installation), run these commands on Debian or Ubuntu. The [session helper](examples/terminal/xfce_session.py) maximizes Xfce Terminal on a private 1152 × 584 display. Its dark background comes from the terminal profile. No desktop wallpaper is visible.
 
 ```sh
 sudo apt install xfce4-terminal xfwm4 xvfb xauth dbus-daemon libxtst6 fonts-dejavu-core
@@ -186,6 +190,7 @@ from os import environ
 from showflow import record_desktop
 from xfce_session import terminal
 
+# Xfce Terminal fills the private display, with no outer wallpaper.
 with terminal() as run:
     with record_desktop("terminal.mp4", display=environ["DISPLAY"], fps=30):
         for command, expected in [
@@ -232,13 +237,13 @@ cd showflow
 
 **Recording multiple windows** requires Linux with X11. If you use Claude Code or Codex from a Mac or Windows PC, we recommend running the desktop demo on a Linux cloud instance. A background job on that instance can keep recording and rendering even after you turn off your computer, as long as the instance stays running.
 
-To reproduce the VS Code and Chrome demo, [prepare a Linux X11 desktop](docs/GETTING_STARTED.md#desktop-capture) and run [`python examples/live/capture_desktop.py`](examples/live/capture_desktop.py) from the repository root. The [chart_demo helper](examples/live/chart_demo.py) handles mouse and keyboard actions.
+To reproduce the VS Code and Chrome demo, [prepare a Linux X11 desktop](docs/GETTING_STARTED.md#desktop-capture) and run [`python examples/live/capture_desktop.py`](examples/live/capture_desktop.py) from the repository root. The [chart_demo helper](examples/live/chart_demo.py) sets the blue-green desktop gradient and drives the mouse and keyboard. Omit `background` to keep the existing desktop.
 
 ```python
 from showflow import record_desktop
 from chart_demo import chart_demo
 
-with chart_demo() as demo:
+with chart_demo(background="blue-green") as demo:
     with record_desktop("take.mp4", display=demo.display, fps=60, scale=0.5):
         demo.replace_color("3A8EEE")
         demo.save()

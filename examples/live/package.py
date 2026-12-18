@@ -1,6 +1,7 @@
 from showflow import record_desktop
 from browser_window import browser_window
 
+# Chromium fills the private display, with no outer wallpaper.
 with browser_window("https://pypi.org/project/showflow/") as (page, mouse, display):
     for notice in (page.get_by_text("Dismiss for 7 days", exact=True).first,
                    page.get_by_role("button", name="Dismiss this notification").first):

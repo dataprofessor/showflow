@@ -5,13 +5,20 @@ import ctypes as c
 import math
 import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 
 @contextmanager
-def chart_demo():
-    display, editor = prepare_demo()
+def chart_demo(*, background=None):
+    display, editor, browser = prepare_demo()
+    if background is not None:
+        if background != "blue-green":
+            raise ValueError("Choose blue-green or leave the desktop unchanged")
+        stage = Path(__file__).resolve().parents[2] / "src/showflow/_stage.py"
+        subprocess.run([sys.executable, stage, str(editor), str(browser), background],
+                       env=dict(os.environ, DISPLAY=display), check=True)
     x = c.CDLL("libX11.so.6")
     xt = c.CDLL("libXtst.so.6")
     x.XOpenDisplay.restype = c.c_void_p
@@ -105,7 +112,8 @@ def prepare_demo():
     tree = subprocess.check_output(["xwininfo", "-display", display, "-root", "-tree"], text=True)
     editors = [line for line in tree.splitlines() if "Visual Studio Code" in line
                and "app.py" in line and "1920x1760+96+96 " in line]
-    if len(editors) != 1 or not any("Chrome" in line and "1920x1760+2064+96 " in line
-                                    for line in tree.splitlines()):
+    browsers = [line for line in tree.splitlines()
+                if "Chrome" in line and "1920x1760+2064+96 " in line]
+    if len(editors) != 1 or len(browsers) != 1:
         raise SystemExit("Check the demo window titles and geometry")
-    return display, int(editors[0].split()[0], 16)
+    return display, int(editors[0].split()[0], 16), int(browsers[0].split()[0], 16)

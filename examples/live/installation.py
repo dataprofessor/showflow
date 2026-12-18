@@ -1,6 +1,7 @@
 from showflow import record_desktop
 from browser_window import browser_window
 
+# Chromium fills the private display, with no outer wallpaper.
 with browser_window("https://docs.streamlit.io/") as (page, mouse, display):
     # Hide the cookie overlay in this temporary session without choosing consent.
     page.add_style_tag(content="#onetrust-consent-sdk {display:none!important}")
