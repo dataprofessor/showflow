@@ -1,6 +1,6 @@
 # Showflow
 
-**Record browser and desktop demos with Python.** Turn Playwright actions into editable tutorials or capture multiple windows together on Linux.
+**Record browser and desktop demos with Python.** Turn Playwright actions into editable tutorials or capture multiple windows together.
 
 ## Showflow in action
 
@@ -27,7 +27,11 @@ cd showflow
 
 ## Quickstart
 
-To reproduce the demo, [prepare a Linux X11 desktop](docs/GETTING_STARTED.md#desktop-capture) and run [`python examples/live/capture_desktop.py`](examples/live/capture_desktop.py) from the repository root. The [chart_demo helper](examples/live/chart_demo.py) handles mouse and keyboard actions.
+**Browser recordings run locally on macOS, Windows, and Linux.** From the repository root, run [`python examples/quickstart.py`](examples/quickstart.py) to create `visits.mp4`.
+
+**Recording multiple windows** requires Linux with X11. If you use Claude Code or Codex from a Mac or Windows PC, we recommend running the desktop demo on a Linux cloud instance. A background job on that instance can keep recording and rendering even after you turn off your computer, as long as the instance stays running.
+
+To reproduce the VS Code and Chrome demo, [prepare a Linux X11 desktop](docs/GETTING_STARTED.md#desktop-capture) and run [`python examples/live/capture_desktop.py`](examples/live/capture_desktop.py) from the repository root. The [chart_demo helper](examples/live/chart_demo.py) handles mouse and keyboard actions.
 
 ```python
 from showflow import record_desktop
@@ -41,7 +45,7 @@ with chart_demo() as demo:
         demo.hover("Friday")
 ```
 
-Showflow writes [the 60 fps recording](docs/media/streamlit.mp4) to `take.mp4`. For a browser-only example on macOS, Windows or Linux, run [`python examples/quickstart.py`](examples/quickstart.py) after installation.
+Showflow writes [the 60 fps recording](docs/media/streamlit.mp4) to `take.mp4`.
 
 ## Explore
 
