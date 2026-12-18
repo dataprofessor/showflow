@@ -106,11 +106,11 @@ From the repository root, run these commands in a Python 3.11 or 3.12 virtual en
 
 ```sh
 cd examples/live
-python -m pip install streamlit==1.51.0 pandas==2.3.3
+python -m pip install streamlit==1.51.0 pandas==2.3.3 altair==5.5.0
 python -m streamlit run app.py --server.runOnSave=true --theme.base=dark
 ```
 
-The linked app contains the final blue chart. To repeat the edit, start with `color="#22C55E"`, then change it to `color="#3A8EEE"` and save. Hover over Thursday’s bar to check the value. The [bar chart](https://docs.streamlit.io/1.51.0/develop/api-reference/charts/st.bar_chart) keeps the weekdays in CSV order with `sort=False`.
+The linked app contains the final blue chart. To repeat the edit, start with `color="#22C55E"`, then change it to `color="#3A8EEE"` and save. Hover over Thursday’s bar to check the value. The [Altair chart](https://docs.streamlit.io/1.51.0/develop/api-reference/charts/st.altair_chart) keeps weekdays in CSV order with `sort=None`. The bar width is relative to the space for each weekday. Reduce `width={"band": 1.03}` to `width={"band": 0.85}` for wider gaps.
 
 ## How the README GIF was made
 
@@ -167,7 +167,7 @@ Only use a **disposable private display**. This script sends real clicks, types 
 
 - Use an isolated 4080 × 1952 Xvfb screen with XTEST, libX11, libXtst, xwininfo and FFmpeg with x11grab. Set `DEMO_DISPLAY` to its display name and supply its Xauthority file. Leave your normal `DISPLAY` unchanged.
 - Place VS Code at (96, 96) and Chrome at (2064, 96), both 1920 × 1760. Open the copy of `app.py` in VS Code and the running app in Chrome. The original scale factors were 3 and 2.7 respectively.
-- Check that the six hex digits for green span (1408, 1388) to (1622, 1392) in physical pixels. Close banners and notifications. The demo uses a 20 px editor font, 32 px line height, 28 px top padding, no breadcrumbs and no minimap. Adjust the helper for any layout differences. The movement helper uses half-resolution coordinates.
+- Check that the six hex digits for green span (974, 1196) to (1188, 1200) in physical pixels. Close banners and notifications. The demo uses a 20 px editor font, 32 px line height, 28 px top padding, no breadcrumbs and no minimap. Adjust the helper for any layout differences. The movement helper uses half-resolution coordinates.
 - Run `python /path/to/showflow/examples/live/capture_desktop.py` from the temporary folder. It writes `take.mp4`. To encode your own take, substitute that path for the bundled MP4 in the GIF script.
 
 For a guided workflow with separate editor and browser scenes, see [recording a coding tutorial](GUIDE.md#planning-and-recording-a-coding-tutorial).

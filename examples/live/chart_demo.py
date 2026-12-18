@@ -60,17 +60,17 @@ def chart_demo():
     def replace_color(color):
         if len(color) != 6 or set(color.lower()) - set("0123456789abcdef"):
             raise ValueError("Expected six hex digits")
-        move(704, 694, .95, -18)
+        move(487, 598, .95, -18)
         time.sleep(.22)
         button(1)
         try:
             time.sleep(.1)
-            move(811, 696, .62, -2)
+            move(594, 600, .62, -2)
             time.sleep(.09)
         finally:
             button(0)
         time.sleep(.55)
-        move(878, 732, .4, 8)
+        move(661, 636, .4, 8)
         for char, pause in zip(color.lower(), [.13, .21, .18, .11, .1, .42]):
             press(char, "Shift_L" if char.isalpha() else None)
             time.sleep(pause)
