@@ -131,6 +131,8 @@ python mac.py
 
 Showflow opens a separate Apple Terminal window, starts an interactive zsh session and captures that window with ScreenCaptureKit. Keep it visible and avoid switching tabs or typing into it. The window uses your Terminal profile. Choose the font, colors and size there before recording. The Linux background and transparency options do not style Apple Terminal.
 
+The README GIF was recorded on a disposable macOS 15 runner. The [recording setup](https://github.com/dataprofessor/showflow/blob/34536135269c870be5313d5060d93f161254263f/.github/workflows/mac-terminal.yml) used a short zsh prompt and captured the Terminal rectangle on the display with other windows excluded. This kept the native window buttons visible. The standard recorder captures only the selected window, so macOS may show a sharing badge in place of the buttons. Your prompt and title may also differ.
+
 Commands run in the script's current working directory with your account permissions and a temporary shell home. Use only trusted commands, keep secrets out of the recording and use a disposable copy of your project if commands change files. If the window cannot be identified, capture stops without falling back to the full screen.
 
 #### Linux

@@ -130,6 +130,8 @@ python -m playwright install chromium
 cd examples/terminal
 ```
 
+For a similar look, choose Dark appearance and set the default Terminal profile to 17 pt Menlo, white text on charcoal, and 86 columns by 18 rows. The [demo recording setup](docs/GETTING_STARTED.md#macos) preserves the native window buttons.
+
 **2. Run the [example](examples/terminal/mac.py).** Showflow opens a dedicated Apple Terminal window. ScreenCaptureKit records that window while zsh runs the queries in the current directory. Leave the window open until export finishes.
 
 ```python
