@@ -112,40 +112,47 @@ python examples/to_gif.py installation.mp4
 
 ### Troubleshoot issues
 
-- **Command-line guides** — [Record a terminal session](docs/GETTING_STARTED.md#terminal-recording) showing a failed command, the fix, and the resulting output.
+- **Command-line guides** — [Record a standalone Bash session](examples/terminal/cli.py) showing a failed command, the fix, and the resulting output.
 - **Bug reports** — Record the steps that trigger a bug using an [existing Playwright page](docs/GUIDE.md#bring-a-playwright-page).
 
-![The VS Code terminal reports missing data for Sunday. Retrying with Friday returns 210 visits.](docs/media/terminal.gif)
+![Bash in Xfce Terminal reports missing data for Sunday. After checking visits.csv, the Friday query returns 210 visits.](docs/media/terminal.gif)
 
 <details>
 <summary>Make this GIF · Diagnose a missing day</summary>
 
-**1. Prepare the example.** Use a Linux machine or cloud instance with [terminal dependencies](docs/GETTING_STARTED.md#terminal-recording), VS Code, and X11 tools. Install the checkout with `python -m pip install .` for the terminal API. On Debian or Ubuntu, install `x11-utils` and `x11-xkb-utils` as well. Keep [visits.py](examples/terminal/visits.py) beside [visits.csv](examples/terminal/visits.csv).
+**1. Set up Xfce Terminal.** After [Installation](#installation), run these commands on Debian or Ubuntu. The [session helper](examples/terminal/xfce_session.py) launches a standalone terminal on a private X11 display and types commands into Bash.
 
-**2. Record the interaction.** Preview the CSV. Use `check=False` so the expected Sunday error stays visible and the script can retry with Friday in the same shell. Run the [complete script](examples/terminal/demo.py) shown below.
+```sh
+sudo apt install xfce4-terminal xfwm4 xvfb xauth dbus-daemon libxtst6 fonts-dejavu-core
+python -m pip install python-xlib
+```
+
+**2. Record the diagnosis.** Run the [script](examples/terminal/cli.py) from the repository root. The first [query](examples/terminal/visits.py) fails because [the CSV](examples/terminal/visits.csv) covers weekdays only. The script checks each exit status, prints the file, and retries with Friday.
 
 ```python
-from pathlib import Path
-from showflow import Recorder
+from os import environ
+from showflow import record_desktop
+from xfce_session import terminal
 
-with Recorder(fps=60) as rec:
-    rec.open_editor(Path(__file__).with_name("visits.py"))
-    rec.open_terminal()
-    rec.run("head -n 3 visits.csv")
-    rec.run("python visits.py Sunday", check=False)
-    rec.run("python visits.py Friday")
-
-rec.export("terminal.mp4")
+with terminal() as run:
+    with record_desktop("terminal.mp4", display=environ["DISPLAY"], fps=30):
+        for command, expected in [
+            ("python visits.py Sunday", 1),
+            ("cat visits.csv", 0),
+            ("python visits.py Friday", 0),
+        ]:
+            if run(command) != expected:
+                raise RuntimeError(f"Unexpected exit status for {command}")
 ```
 
 ```sh
-python examples/terminal/demo.py
+python examples/terminal/cli.py
 ```
 
-**3. Convert the recording.** The `--terminal` crop targets the bottom panel of this 2040 × 976 recording. Open `terminal.gif` to verify the Friday result. Omit the flag to keep the entire editor.
+**3. Convert the full window.** Open `terminal.gif` and check that the last command prints `Friday: 210 visits`.
 
 ```sh
-python examples/to_gif.py terminal.mp4 --terminal
+python examples/to_gif.py terminal.mp4
 ```
 
 </details>
