@@ -158,10 +158,10 @@ rec.export("mac-terminal.mp4")
 python mac.py
 ```
 
-**3. Add a wallpaper and export.** The [framing helper](examples/terminal/frame_mac.py) adds the wallpaper and shadow after capture. This GIF uses the macOS Sequoia wallpaper. Supply your own local JPEG or PNG in place of the example path. The wallpaper file is not bundled.
+**3. Add a wallpaper and export.** The [framing helper](examples/terminal/frame_terminal.py) adds the wallpaper and shadow after capture. This GIF uses the macOS Sequoia wallpaper. Supply your own local JPEG or PNG in place of the example path. The wallpaper file is not bundled.
 
 ```sh
-python frame_mac.py mac-terminal.mp4 mac-demo.mp4 --background "$HOME/Pictures/Sequoia.jpg" --trim 0.87
+python frame_terminal.py mac-terminal.mp4 mac-demo.mp4 --background "$HOME/Pictures/Sequoia.jpg" --trim 0.87
 python ../to_gif.py mac-demo.mp4
 ```
 
@@ -171,15 +171,18 @@ To keep the window alone, run `python ../to_gif.py mac-terminal.mp4 --hold 2` in
 
 #### Linux · Xfce Terminal and Bash
 
-![Bash in Xfce Terminal reports missing data for Sunday. After checking visits.csv, the Friday query returns 210 visits.](docs/media/terminal.gif)
+> [!NOTE]
+> **This demo uses a custom background.** We recorded a live Bash session in Xfce Terminal, then centered the window over Xfce’s blue wallpaper and added a soft shadow. You can swap the wallpaper without recording the commands again.
+
+![Xfce Terminal floats over a blue desktop. Bash reports missing data for Sunday. After checking visits.csv, the Friday query returns 210 visits.](docs/media/terminal.gif)
 
 <details>
 <summary>Make this GIF · Diagnose a missing day</summary>
 
-**1. Set up Xfce Terminal.** After [Installation](#installation), run these commands on Debian or Ubuntu. The [session helper](examples/terminal/xfce_session.py) maximizes Xfce Terminal on a private 1152 × 584 display. Its dark background comes from the terminal profile. No desktop wallpaper is visible.
+**1. Set up Xfce Terminal.** After [Installation](#installation), run these commands on Debian or Ubuntu. The [session helper](examples/terminal/xfce_session.py) maximizes Xfce Terminal on a private 1152 × 584 display. This keeps the original recording free of desktop clutter.
 
 ```sh
-sudo apt install xfce4-terminal xfwm4 xvfb xauth dbus-daemon libxtst6 fonts-dejavu-core
+sudo apt install xfce4-terminal xfwm4 xfdesktop4-data xvfb xauth dbus-daemon libxtst6 fonts-dejavu-core
 python -m pip install python-xlib
 ```
 
@@ -190,7 +193,7 @@ from os import environ
 from showflow import record_desktop
 from xfce_session import terminal
 
-# Xfce Terminal fills the private display, with no outer wallpaper.
+# Capture the terminal first. Add the wallpaper during export.
 with terminal() as run:
     with record_desktop("terminal.mp4", display=environ["DISPLAY"], fps=30):
         for command, expected in [
@@ -206,11 +209,14 @@ with terminal() as run:
 python examples/terminal/cli.py
 ```
 
-**3. Convert the full window.** Open `terminal.gif` and check that the last command prints `Friday: 210 visits`.
+**3. Add the wallpaper and export.** The [framing helper](examples/terminal/frame_terminal.py) uses the wallpaper from `xfdesktop4-data`. If that file is unavailable, pass a local JPEG or PNG to `--background`.
 
 ```sh
-python examples/to_gif.py terminal.mp4
+python examples/terminal/frame_terminal.py terminal.mp4 linux-demo.mp4 --background /usr/share/backgrounds/xfce/xfce-blue.jpg --radius 10
+python examples/to_gif.py linux-demo.mp4
 ```
+
+Open `linux-demo.gif` and check that the last command prints `Friday: 210 visits`. To keep the original edge-to-edge view, run `python examples/to_gif.py terminal.mp4` instead.
 
 </details>
 
