@@ -4,22 +4,27 @@
 
 ## Showflow in action
 
-[![Showflow clicks This week and Compare to reveal 337 more visits on a weekly dashboard.](docs/media/visits.gif)](docs/media/visits.mp4)
+[![Saving a color change in VS Code triggers a Streamlit rerun in Chrome. The bars change from orange to blue.](docs/media/streamlit.gif)](docs/media/streamlit.mp4)
 
-This [Python script](examples/quickstart.py) records the [sample dashboard](examples/visits.html) and exports the [1080p video](docs/media/visits.mp4).
+Python selects the chart color in VS Code, types `3A8EEE` and saves [app.py](examples/live/app.py). Streamlit redraws the chart in Chrome. The [desktop script](examples/live/capture_desktop.py) uses FFmpeg directly to record both windows.
+
+Run [make_gif.py](examples/live/make_gif.py) from the repository root to turn the [original recording](docs/media/streamlit.mp4) into this GIF.
 
 ```python
-from pathlib import Path
-from showflow import Recorder
+import subprocess
 
-page = Path(__file__).with_name("visits.html")
-with Recorder(resolution="1080p", fps=30) as rec:
-    rec.page.set_content(page.read_text(encoding="utf-8"))
-    rec.show("Weekly visits")
-    rec.click("This week")
-    rec.click("Compare")
-rec.export("visits.mp4")
+filters = (
+    "fps=20,scale=1530:732:flags=lanczos,split[a][b];"
+    "[a]palettegen=stats_mode=full[p];"
+    "[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle"
+)
+subprocess.run([
+    "ffmpeg", "-n", "-i", "docs/media/streamlit.mp4",
+    "-filter_complex", filters, "-loop", "0", "streamlit.gif",
+], check=True)
 ```
+
+[How the recording works](docs/GETTING_STARTED.md#how-the-readme-gif-was-made) · [Run the Streamlit app](docs/GETTING_STARTED.md#run-the-streamlit-app-from-the-preview)
 
 ## Installation
 
@@ -35,36 +40,22 @@ showflow doctor
 
 ## Quickstart
 
-Run the example above from the repository root.
+Run `python examples/quickstart.py` to record the [local dashboard](examples/visits.html) with Showflow.
 
-```sh
-python examples/quickstart.py
+```python
+from pathlib import Path
+from showflow import Recorder
+
+page = Path(__file__).with_name("visits.html")
+with Recorder(resolution="1080p", fps=30) as rec:
+    rec.page.set_content(page.read_text(encoding="utf-8"))
+    rec.show("Weekly visits")
+    rec.click("This week")
+    rec.click("Compare")
+rec.export("visits.mp4")
 ```
 
 Open **visits.mp4**. Keep the **.project** folder to [export another version](docs/GUIDE.md#reuse-an-existing-capture) or [add a voiceover](docs/GETTING_STARTED.md#add-local-narration). Captions and narration are off by default.
-
-## From a code edit to a live chart
-
-[![Saving a color change in VS Code triggers a Streamlit rerun in Chrome. The bars change from orange to blue.](docs/media/streamlit.gif)](docs/media/streamlit.mp4)
-
-The [desktop recording](docs/media/streamlit.mp4) uses FFmpeg to capture both windows. In [app.py](examples/live/app.py), changing `#F47C48` to `#3A8EEE` and saving triggers the rerun shown above.
-
-```python
-import time
-import pandas as pd
-import streamlit as st
-
-time.sleep(2)  # Demo delay
-visits = pd.read_csv("visits.csv")
-
-st.title("Daily visits")
-st.bar_chart(
-    visits, x="Day", y="Visits",
-    sort=False, color="#3A8EEE"
-)
-```
-
-[Run the app](docs/GETTING_STARTED.md#run-the-streamlit-app-from-the-preview) · [Sample CSV](examples/live/visits.csv) · [Rebuild the GIFs](docs/GETTING_STARTED.md#how-the-readme-animations-were-made)
 
 ## Explore
 

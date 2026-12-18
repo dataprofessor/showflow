@@ -114,17 +114,22 @@ python -m streamlit run app.py --server.runOnSave=true --theme.base=dark
 
 The linked app contains the final blue chart. To repeat the edit, start with `color="#F47C48"`, then change it to `color="#3A8EEE"` and save. Hover over Thursday’s bar to check the value. The [bar chart](https://docs.streamlit.io/1.51.0/develop/api-reference/charts/st.bar_chart) keeps the weekdays in CSV order with `sort=False`.
 
-## How the README animations were made
+## How the README GIF was made
 
-The [dashboard script](../examples/quickstart.py) records the local HTML page with Showflow. The desktop clip uses FFmpeg's X11 capture at 60 fps on Linux. It records VS Code and Chrome together while an automated pointer selects the six hex digits, types the new color, saves the file and hovers over Thursday and Friday. The two-second delay in the app keeps Streamlit’s rerun indicator visible.
+From the repository root, run `python examples/live/make_gif.py` with FFmpeg on your PATH. It reads the bundled [60 fps MP4](media/streamlit.mp4) and writes a looping 20 fps `streamlit.gif` in the current directory. The script refuses to overwrite an existing output. No desktop setup is needed for this step.
 
-To rebuild the GIFs from the repository root, run the quickstart in a fresh checkout and use the included desktop MP4.
+### Desktop capture
 
-```sh
-python examples/quickstart.py
-ffmpeg -i visits.mp4 -vf 'fps=15,scale=960:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle' -loop 0 visits.gif
-ffmpeg -i docs/media/streamlit.mp4 -filter_complex 'fps=20,scale=1530:732:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle' -loop 0 streamlit.gif
-```
+[The capture script](../examples/live/capture_desktop.py) preserves the original mouse path, keystrokes and timing. It uses Linux X11 and FFmpeg directly, independently of Showflow’s browser recorder. It assumes a staged desktop and does not launch or arrange the apps.
+
+Only use a **disposable private display**. This script sends real clicks, types text and saves the focused file. From a temporary working folder, use a copy of [the example](../examples/live) named `daily-visits` with the initial orange color. Start Streamlit as described above.
+
+- Use an isolated 4080 × 1952 Xvfb screen with XTEST, libX11, libXtst, xwininfo and FFmpeg with x11grab. Set `DEMO_DISPLAY` to its display name and supply its Xauthority file. Leave your normal `DISPLAY` unchanged.
+- Place VS Code at (96, 96) and Chrome at (2064, 96), both 1920 × 1760. Open the copy of `app.py` in VS Code and the running app in Chrome. The original scale factors were 3 and 2.7 respectively.
+- Check that the six orange hex digits span (1408, 1388) to (1622, 1392) in physical pixels. Adjust the script for any layout differences. The movement helper uses half-resolution coordinates.
+- Run `python /path/to/showflow/examples/live/capture_desktop.py` from the temporary folder. It writes `take.mp4`. To encode your own take, substitute that path for the bundled MP4 in the GIF script.
+
+For Showflow’s own desktop workflow, see [recording a coding tutorial](GUIDE.md#planning-and-recording-a-coding-tutorial).
 
 ## Make it yours
 
