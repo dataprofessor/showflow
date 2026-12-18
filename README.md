@@ -12,7 +12,7 @@ Showflow records VS Code and Chrome together. Saving a new color in [app.py](exa
 
 Expand any example for the recording code and commands. Start with [Installation](#installation), clone the repository, and run the commands from its root. Showflow records the MP4. The [FFmpeg helper](examples/to_gif.py) makes a looping GIF at 15 fps and leaves the MP4 intact. Use fresh output filenames when repeating a recording.
 
-These GIFs capture actual application windows on Linux. For a browser-only recording on macOS, Windows, or Linux, try the [Quickstart](#quickstart).
+These GIFs capture real application windows on Linux and macOS. For a browser-only recording on macOS, Windows, or Linux, try the [Quickstart](#quickstart).
 
 ### Share your product
 
@@ -112,8 +112,57 @@ python examples/to_gif.py installation.mp4
 
 ### Troubleshoot issues
 
-- **Command-line guides** — [Record a standalone Bash session](examples/terminal/cli.py) showing a failed command, the fix, and the resulting output.
+- **Command-line guides** — Record a standalone terminal session showing a failed command, the fix, and the resulting output.
 - **Bug reports** — Record the steps that trigger a bug using an [existing Playwright page](docs/GUIDE.md#bring-a-playwright-page).
+
+#### macOS · Apple Terminal and zsh
+
+![Apple Terminal runs the Sunday query, lists the available weekdays, and returns 210 visits for Friday.](docs/media/mac-terminal.gif)
+
+<details>
+<summary>Make this GIF · Apple Terminal</summary>
+
+**1. Prepare a Mac.** Use macOS 15 or later with Xcode Command Line Tools, Python 3.11–3.13, and [FFmpeg](docs/GETTING_STARTED.md#install-ffmpeg). From the cloned repository, install the checkout for native Terminal support. Allow Screen Recording for the launching app in System Settings if prompted.
+
+```sh
+python -m pip install .
+python -m playwright install chromium
+cd examples/terminal
+```
+
+**2. Run the [example](examples/terminal/mac.py).** Showflow opens a dedicated Apple Terminal window. ScreenCaptureKit records that window while zsh runs the queries in the current directory. Leave the window open until export finishes.
+
+```python
+"""Run from examples/terminal on macOS 15+."""
+import sys
+from showflow import Recorder
+
+if sys.platform != "darwin":
+    raise SystemExit("This example requires Apple Terminal on macOS.")
+
+with Recorder(environment="macos", fps=30) as rec:
+    rec.open_terminal(shell="zsh")
+    missing = rec.run("python3 visits.py Sunday", check=False)
+    assert missing.returncode == 1 and "No data for Sunday" in missing.stdout
+    rec.run("cat visits.csv")
+    result = rec.run("python3 visits.py Friday")
+    assert result.stdout.strip() == "Friday: 210 visits", repr(result.stdout)
+rec.export("mac-terminal.mp4")
+```
+
+```sh
+python mac.py
+```
+
+**3. Convert the recording.** Run this from the same directory to create `mac-terminal.gif`.
+
+```sh
+python ../to_gif.py mac-terminal.mp4 --hold 2
+```
+
+</details>
+
+#### Linux · Xfce Terminal and Bash
 
 ![Bash in Xfce Terminal reports missing data for Sunday. After checking visits.csv, the Friday query returns 210 visits.](docs/media/terminal.gif)
 
@@ -201,6 +250,6 @@ Showflow writes [the 60 fps recording](docs/media/streamlit.mp4) to `take.mp4`.
 - [Setup and troubleshooting](docs/GETTING_STARTED.md)
 - [Playwright integration](docs/GUIDE.md#bring-a-playwright-page)
 - [Desktop tutorials](docs/GUIDE.md#planning-and-recording-a-coding-tutorial)
-- [Terminal recording](docs/GETTING_STARTED.md#terminal-recording) (Linux, from source until 0.1.10 ships)
+- [Terminal recording](docs/GETTING_STARTED.md#terminal-recording) (macOS and Linux, from source until 0.1.10 ships)
 - [Full guide](docs/GUIDE.md)
 - [Development](docs/GETTING_STARTED.md#development)

@@ -118,7 +118,24 @@ From the repository root, run `python examples/live/make_gif.py` with FFmpeg on 
 
 ### Terminal recording
 
-Showflow 0.1.10 adds standalone terminal recording on Linux. For 0.1.9, install the development version from source to try this example. Complete the Chromium setup above. On Debian or Ubuntu, install the native dependencies with
+Install the repository checkout with `python -m pip install .` and complete the Chromium setup above. The 0.1.9 release predates the standalone terminal API.
+
+#### macOS
+
+On macOS 15 or later, install Xcode Command Line Tools (`xcode-select --install`) and allow Screen Recording for the app launching the script. See [the native Terminal example](../examples/terminal/mac.py). From the repository root, run
+
+```sh
+cd examples/terminal
+python mac.py
+```
+
+Showflow opens a separate Apple Terminal window, starts an interactive zsh session and captures that window with ScreenCaptureKit. Keep it visible and avoid switching tabs or typing into it. The window uses your Terminal profile. Choose the font, colors and size there before recording. The Linux background and transparency options do not style Apple Terminal.
+
+Commands run in the script's current working directory with your account permissions and a temporary shell home. Use only trusted commands, keep secrets out of the recording and use a disposable copy of your project if commands change files. If the window cannot be identified, capture stops without falling back to the full screen.
+
+#### Linux
+
+On Debian or Ubuntu, install the native dependencies with
 
 ```sh
 sudo apt install xvfb xauth zsh bash util-linux fonts-dejavu-core python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 libxtst6
