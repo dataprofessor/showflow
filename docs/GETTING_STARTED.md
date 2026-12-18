@@ -49,19 +49,18 @@ Showflow probes a blank screenshot before recording. In automatic mode it tries 
 
 ## Quickstart
 
-Save the following as `first_demo.py` and run `python first_demo.py` in a writable directory with internet access. It opens the official Python tutorial and follows the link to the first chapter.
+Save the following as `first_demo.py` and run `python first_demo.py` in a writable directory with internet access. It opens the Python documentation and clicks the Tutorial link.
 
 ```python
-"""Walk through the Python tutorial on the official documentation site."""
 from showflow import Browser, Recorder
 
-with Recorder("tutorial", resolution="1080p", fps=30, browser=Browser(name="none")) as rec:
-    rec.open("https://docs.python.org/3/tutorial/index.html")
-    rec.click(rec.page.locator('a[href="appetite.html"]:visible').first,
-              narration="Open the first chapter of the Python tutorial.")
-    rec.page.wait_for_url("**/tutorial/appetite.html")
-    rec.show(rec.page.locator("h1").first,
-             narration="The first chapter introduces what Python can do.")
+# Capture the live page without adding a decorative browser frame.
+with Recorder("tutorial", browser=Browser(name="none"), resolution="1080p", fps=30) as rec:
+    rec.open("https://docs.python.org/3/")
+    rec.click("Tutorial", narration="Open the tutorial in the Python documentation.")
+    rec.page.wait_for_url("**/tutorial/index.html")
+    rec.show("css=h1", narration="Choose a chapter to start learning Python.")
+
 rec.export("tutorial.mp4")
 ```
 
@@ -162,16 +161,28 @@ For the [integrated terminal example](../examples/terminal/demo.py), install VS 
 
 ### Desktop capture
 
-[The Quickstart script](../examples/live/capture_desktop.py) calls Showflow’s `record_desktop` to capture a local X11 display and its pointer. [chart_demo.py](../examples/live/chart_demo.py) drives the mouse and keyboard. The helper uses fixed coordinates and assumes both apps are already open. Install NumPy with `python -m pip install numpy` for the `background="blue-green"` option. This example sets the gradient, rounded corners and shadows on the disposable display before capture. Omit the option to keep the display unchanged.
+[The desktop demo script](../examples/live/capture_desktop.py) calls Showflow’s `record_desktop` to capture a local X11 display and its pointer. [chart_demo.py](../examples/live/chart_demo.py) drives the mouse and keyboard. The helper uses fixed coordinates and assumes both apps are already open. Install NumPy with `python -m pip install numpy` for the `background="blue-green"` option. This example sets the gradient, rounded corners and shadows on the disposable display before capture. Omit the option to keep the display unchanged.
 
 `record_desktop(output, *, display, fps=60, scale=1.0)` writes a silent MP4 when the context closes. Choose 30 or 60 fps and a scale above zero up to 1. The demo halves each dimension to produce 2040 × 976 video. Desktop mode records every visible window and does not create an editable browser project.
 
-Only use a **disposable private display**. This script sends real clicks, types text and saves the focused file. From a temporary working folder, use a copy of [the example](../examples/live) named `daily-visits` with the initial green color. Start Streamlit as described above.
+Only use a **disposable private display**. This script sends real clicks, types text and saves the focused file. The [example app](../examples/live/app.py) ships with the final blue chart. From the repository root, prepare a green copy without modifying your checkout.
+
+```sh
+repo="$(pwd)"
+work="$(mktemp -d)"
+mkdir "$work/daily-visits"
+cp examples/live/visits.csv "$work/daily-visits/"
+sed 's/#3A8EEE/#22C55E/' examples/live/app.py > "$work/daily-visits/app.py"
+cd "$work"
+pwd
+```
+
+Keep this shell open. In a second shell, start Streamlit from the temporary `daily-visits` directory using the [app setup](#run-the-streamlit-app-from-the-preview). Use the copied app throughout the recording.
 
 - Use an isolated 4080 × 1952 Xvfb screen with XTEST, libX11, libXtst, xwininfo and FFmpeg with x11grab. Set `DEMO_DISPLAY` to its display name and supply its Xauthority file. Leave your normal `DISPLAY` unchanged.
 - Place VS Code at (96, 96) and Chrome at (2064, 96), both 1920 × 1760. Open the copy of `app.py` in VS Code and the running app in Chrome. The original scale factors were 3 and 2.7 respectively.
 - Check that the six hex digits for green span (974, 1196) to (1188, 1200) in physical pixels. Close banners and notifications. The demo uses a 20 px editor font, 32 px line height, 28 px top padding, no breadcrumbs and no minimap. Adjust the helper for any layout differences. The movement helper uses half-resolution coordinates.
-- Run `python /path/to/showflow/examples/live/capture_desktop.py` from the temporary folder. It writes `take.mp4`. To encode your own take, substitute that path for the bundled MP4 in the GIF script.
+- In the first shell, run `python "$repo/examples/live/capture_desktop.py"` from `$work`, the parent of `daily-visits`. It writes `take.mp4`. To encode your own take, substitute that path for the bundled MP4 in the GIF script.
 
 For a guided workflow with separate editor and browser scenes, see [recording a coding tutorial](GUIDE.md#planning-and-recording-a-coding-tutorial).
 

@@ -1,11 +1,10 @@
-"""Walk through the Python tutorial on the official documentation site."""
 from showflow import Browser, Recorder
 
-with Recorder("tutorial", resolution="1080p", fps=30, browser=Browser(name="none")) as rec:
-    rec.open("https://docs.python.org/3/tutorial/index.html")
-    rec.click(rec.page.locator('a[href="appetite.html"]:visible').first,
-              narration="Open the first chapter of the Python tutorial.")
-    rec.page.wait_for_url("**/tutorial/appetite.html")
-    rec.show(rec.page.locator("h1").first,
-             narration="The first chapter introduces what Python can do.")
+# Capture the live page without adding a decorative browser frame.
+with Recorder("tutorial", browser=Browser(name="none"), resolution="1080p", fps=30) as rec:
+    rec.open("https://docs.python.org/3/")
+    rec.click("Tutorial", narration="Open the tutorial in the Python documentation.")
+    rec.page.wait_for_url("**/tutorial/index.html")
+    rec.show("css=h1", narration="Choose a chapter to start learning Python.")
+
 rec.export("tutorial.mp4")

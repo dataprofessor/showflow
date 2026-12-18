@@ -1,57 +1,171 @@
 # Showflow
 
-**Record browser and desktop demos with Python.** Turn Playwright actions into editable tutorials or capture multiple windows together.
+[![PyPI version](https://img.shields.io/pypi/v/showflow.svg)](https://pypi.org/project/showflow/)
+[![Python versions](https://img.shields.io/pypi/pyversions/showflow.svg)](https://pypi.org/project/showflow/)
+[![Checks](https://github.com/dataprofessor/showflow/actions/workflows/ci.yml/badge.svg)](https://github.com/dataprofessor/showflow/actions/workflows/ci.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**Turn Python scripts into polished screencasts.** Record a product demo, teach a workflow or show how to reproduce a bug. Capture a browser walkthrough once, then export a silent clip and a narrated lesson from the same project.
+
+[Install](#installation) · [Quickstart](#quickstart) · [Use cases](#use-cases) · [Coding agents](#use-with-ai-coding-agents) · [Guide](docs/GUIDE.md)
 
 ## Showflow in action
 
 [![Saving a color change in VS Code triggers a Streamlit rerun in Chrome. The bars change from green to blue.](docs/media/streamlit.gif)](docs/media/streamlit.mp4)
 
-Showflow records VS Code and Chrome together. Saving a new color in [app.py](examples/live/app.py) triggers a Streamlit rerun, then the pointer reveals Thursday’s and Friday’s totals.
+The bars change from green to blue as VS Code saves [app.py](examples/live/app.py) and Streamlit reruns in Chrome. [Watch the 60 fps MP4](docs/media/streamlit.mp4).
+
+This side-by-side recording uses Linux. For a first recording on macOS, Windows or Linux, try the [browser Quickstart](#quickstart).
+
+<details>
+<summary>Make this GIF · VS Code and Streamlit on Linux</summary>
+
+<blockquote>
+
+**1. Prepare the desktop.** [Get the examples](#get-the-examples) and follow the [Linux X11 setup](docs/GETTING_STARTED.md#desktop-capture). The script sends real clicks and keystrokes. Use a private display with both windows already positioned. The [chart helper](examples/live/chart_demo.py) adds the blue-green background.
+
+**2. Record the edit.** Run [this script](examples/live/capture_desktop.py) from the temporary folder containing `daily-visits/app.py` with the green starting color. Replace `/path/to/showflow` with your checkout path.
+
+```sh
+python /path/to/showflow/examples/live/capture_desktop.py
+```
+
+```python
+from showflow import record_desktop
+from chart_demo import chart_demo
+
+with chart_demo(background="blue-green") as demo:
+    with record_desktop("take.mp4", display=demo.display, fps=60, scale=0.5):
+        demo.replace_color("3A8EEE")
+        demo.save()
+        demo.hover("Thursday")
+        demo.hover("Friday")
+```
+
+**3. Export your take.** Run `python /path/to/showflow/examples/to_gif.py take.mp4` to create `take.gif`. For the exact size and 20 fps settings used above, see the [README encoding script](examples/live/make_gif.py). It uses the bundled MP4 by default.
+
+</blockquote>
+
+</details>
+
+## Why Showflow?
+
+- **Guide the viewer.** Use natural cursor movement, automatic zoom, captions and keyboard sounds. Browser recordings default to 4K at 60 fps.
+- **Reuse your work.** [Bring an existing Playwright page](docs/GUIDE.md#bring-a-playwright-page) or write a new script. Re-export editable projects without repeating clicks.
+- **Work locally.** Record and [narrate with Kokoro](docs/GETTING_STARTED.md#add-local-narration) without an LLM, API key or hosted account.
 
 ## Installation
 
-Use **Python 3.11–3.13** in a [virtual environment](docs/GETTING_STARTED.md#create-a-virtual-environment) with [FFmpeg](docs/GETTING_STARTED.md#install-ffmpeg) installed.
+Use [Python 3.11–3.13 in a virtual environment](docs/GETTING_STARTED.md#create-a-virtual-environment) with [FFmpeg and FFprobe](docs/GETTING_STARTED.md#install-ffmpeg).
 
 ```sh
 pip install showflow
 ```
 
-For browser recordings, install Chromium with `python -m playwright install chromium`. Run `showflow doctor` to check your setup.
+For the browser Quickstart, install Chromium and check your setup.
 
-### Record your first video
+```sh
+python -m playwright install chromium
+showflow doctor
+```
 
-Save this as `first_demo.py` in an empty folder and run `python first_demo.py`. It records the live Python tutorial page on macOS, Windows or Linux. You can skip Git for this example.
+### What can I record on my computer?
+
+| Task | macOS | Windows | Linux |
+| --- | --- | --- | --- |
+| Browser pages and Playwright workflows | Yes | Yes | Yes |
+| Local narration, MP4 and GIF export | Yes | Yes | Yes |
+| Standalone terminal | [Apple Terminal](docs/GETTING_STARTED.md#macos) | — | [X11](docs/GETTING_STARTED.md#linux) |
+| Multiple desktop windows together | — | — | [X11](docs/GETTING_STARTED.md#desktop-capture) |
+
+A dash means native capture is unavailable. For Apple Terminal, [install from source](#get-the-examples). To reproduce the desktop demo from a Mac or Windows PC, you can use a [Linux cloud computer](#use-with-ai-coding-agents).
+
+## Quickstart
+
+Save this as `first_demo.py` in an empty folder. It opens the live Python documentation and clicks **Tutorial**. You only need internet access and the installation above.
 
 ```python
-"""Walk through the Python tutorial on the official documentation site."""
 from showflow import Browser, Recorder
 
-with Recorder("tutorial", resolution="1080p", fps=30, browser=Browser(name="none")) as rec:
-    rec.open("https://docs.python.org/3/tutorial/index.html")
-    rec.click(rec.page.locator('a[href="appetite.html"]:visible').first,
-              narration="Open the first chapter of the Python tutorial.")
-    rec.page.wait_for_url("**/tutorial/appetite.html")
-    rec.show(rec.page.locator("h1").first,
-             narration="The first chapter introduces what Python can do.")
+# Capture the live page without adding a decorative browser frame.
+with Recorder("tutorial", browser=Browser(name="none"), resolution="1080p", fps=30) as rec:
+    rec.open("https://docs.python.org/3/")
+    rec.click("Tutorial", narration="Open the tutorial in the Python documentation.")
+    rec.page.wait_for_url("**/tutorial/index.html")
+    rec.show("css=h1", narration="Choose a chapter to start learning Python.")
+
 rec.export("tutorial.mp4")
 ```
 
-Open `tutorial.mp4` and keep `tutorial.project` to [add narration without recording again](docs/GETTING_STARTED.md#add-local-narration). For another take, use a fresh folder.
+```sh
+python first_demo.py
+```
+
+Open **`tutorial.mp4`** to watch the silent 1080p video. The `narration` lines are saved in **`tutorial.project`** for later. Use a fresh folder for another take.
+
+<details>
+<summary>Add narration without recording again</summary>
+
+<blockquote>
+
+Download the local Kokoro model and voices once (about 115 MiB).
+
+```sh
+showflow download
+```
+
+Run this Python snippet in the folder containing `tutorial.project`. It creates `spoken.mp4` using the default voice. [Choose another voice or adjust the speed](docs/GUIDE.md#narration-and-credentials).
+
+```python
+from showflow import Project
+
+Project.load("tutorial").export("spoken.mp4", narration=True)
+```
+
+</blockquote>
+
+</details>
+
+<details>
+<summary>Export an animated GIF</summary>
+
+<blockquote>
+
+With FFmpeg on your PATH, run this in the same folder. It creates a silent, looping `tutorial.gif` for a blog, webpage or social post and keeps the MP4 intact.
+
+```sh
+ffmpeg -n -i tutorial.mp4 -filter_complex "fps=15,scale=960:-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" -loop 0 tutorial.gif
+```
+
+</blockquote>
+
+</details>
 
 ### Get the examples
 
-To get the example scripts and demo files, clone the repository with Git.
+<details>
+<summary>Clone the repository for the demos below</summary>
+
+<blockquote>
+
+The Quickstart works with the PyPI package alone. For the full examples, clone the repository and start in its root unless a step specifies another folder.
 
 ```sh
 git clone https://github.com/dataprofessor/showflow.git
 cd showflow
 ```
 
+To use features available only in the checkout, run `python -m pip install .` in your active virtual environment.
+
+</blockquote>
+
+</details>
+
 ## Use cases
 
-Expand **Make this GIF** for code and commands or **Notes** for recording details. Start with [Installation](#installation), clone the repository, and run the commands from its root. Showflow records the MP4. The [FFmpeg helper](examples/to_gif.py) makes a looping GIF at 15 fps and leaves the MP4 intact. Use fresh output filenames when repeating a recording.
+Expand **Make this GIF** for the recording script and **Notes** for setup details. These examples capture real application windows. The two Chromium demos use Linux X11 to include the browser controls. For just the page on any supported OS, use the [Quickstart](#quickstart).
 
-These GIFs capture real application windows on Linux and macOS. For a browser-only recording on macOS, Windows, or Linux, try the [Quickstart](#quickstart).
+[Get the examples](#get-the-examples) before running the scripts. The [GIF helper](examples/to_gif.py) keeps the original MP4. Use fresh output filenames for each take.
 
 ### Share your product
 
@@ -253,7 +367,10 @@ ScreenCaptureKit recorded the Apple Terminal window on macOS 26. We tinted the t
 
 </details>
 
-#### Linux · GNOME Terminal and Bash on Ubuntu 24.04 LTS
+<details>
+<summary>Linux · GNOME Terminal and Bash on Ubuntu 24.04 LTS</summary>
+
+<blockquote>
 
 ![GNOME Terminal over Ubuntu’s purple Noble Numbat wallpaper. Bash reports missing Sunday data, lists the CSV and returns 210 visits for Friday.](docs/media/ubuntu-terminal.gif)
 
@@ -311,7 +428,14 @@ Showflow recorded GNOME Terminal and Ubuntu’s default Noble Numbat wallpaper t
 
 </details>
 
-#### Linux · Xfce Terminal and Bash on Debian 13
+</blockquote>
+
+</details>
+
+<details>
+<summary>Linux · Xfce Terminal and Bash on Debian 13</summary>
+
+<blockquote>
 
 ![Xfce Terminal floats over a blue desktop. Bash reports missing data for Sunday. After checking visits.csv, the Friday query returns 210 visits.](docs/media/terminal.gif)
 
@@ -372,34 +496,30 @@ Showflow recorded Xfce Terminal and Xfce’s blue wallpaper together on Debian 1
 
 </details>
 
-## Quickstart
+</blockquote>
 
-**Browser recordings run locally on macOS, Windows, and Linux.** From the repository root, run [`python examples/quickstart.py`](examples/quickstart.py) to record the official Python tutorial as `tutorial.mp4`.
+</details>
 
-**Recording multiple windows** requires Linux with X11. If you use Claude Code or Codex from a Mac or Windows PC, we recommend running the desktop demo on a Linux cloud instance. A background job on that instance can keep recording and rendering even after you turn off your computer, as long as the instance stays running.
+## Use with AI coding agents
 
-To reproduce the VS Code and Chrome demo, [prepare a Linux X11 desktop](docs/GETTING_STARTED.md#desktop-capture) and run [`python examples/live/capture_desktop.py`](examples/live/capture_desktop.py) from the repository root. The [chart_demo helper](examples/live/chart_demo.py) sets the blue-green desktop gradient and drives the mouse and keyboard. Omit `background` to keep the existing desktop.
+Ask Codex or Claude Code to plan and verify a recording. Give it a public URL, the outcome you want and the output format.
 
-```python
-from showflow import record_desktop
-from chart_demo import chart_demo
+> Use Showflow to record the official Python documentation at https://docs.python.org/3/. Open Tutorial, show the chapter list and export a silent 1080p MP4. Check the final frame and return the video.
 
-with chart_demo(background="blue-green") as demo:
-    with record_desktop("take.mp4", display=demo.display, fps=60, scale=0.5):
-        demo.replace_color("3A8EEE")
-        demo.save()
-        demo.hover("Thursday")
-        demo.hover("Friday")
-```
-
-Showflow writes [the 60 fps recording](docs/media/streamlit.mp4) to `take.mp4`.
+For multi-window demos, choose a Linux environment that can run X11, VS Code and Chrome. The apps run on that computer. A background job can continue after you turn off your laptop if the remote instance stays active. See [agent tools](docs/GUIDE.md#intent-and-agent-tools) and [desktop setup](docs/GETTING_STARTED.md#desktop-capture).
 
 ## Explore
 
-- [Setup and troubleshooting](docs/GETTING_STARTED.md)
+- [Setup and troubleshooting](docs/GETTING_STARTED.md#troubleshooting)
 - [Playwright integration](docs/GUIDE.md#bring-a-playwright-page)
 - [Desktop tutorials](docs/GUIDE.md#planning-and-recording-a-coding-tutorial)
-- [Terminal recording](docs/GETTING_STARTED.md#terminal-recording) (macOS and Linux, from source until 0.1.10 ships)
+- [Terminal recording](docs/GETTING_STARTED.md#terminal-recording)
 - [Full guide](docs/GUIDE.md)
-- [Contributing](CONTRIBUTING.md) and [development setup](docs/GETTING_STARTED.md#development)
-- [Roadmap](https://github.com/dataprofessor/showflow/issues/5)
+
+## Contributing
+
+Read the [contribution guide](CONTRIBUTING.md) or explore the [roadmap](https://github.com/dataprofessor/showflow/issues/5).
+
+## License
+
+[MIT](LICENSE) · [Third-party notices](THIRD_PARTY.md)
