@@ -10,7 +10,7 @@ class ReadmeDemos(unittest.TestCase):
     def test_recording_scripts_match_readme(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for name in ("live/package", "live/installation", "live/capture_desktop",
-                     "terminal/mac", "terminal/cli"):
+                     "terminal/mac", "terminal/ubuntu", "terminal/cli"):
             with self.subTest(name=name):
                 source = (ROOT / "examples" / f"{name}.py").read_text(encoding="utf-8")
                 self.assertIn(f"```python\n{source.rstrip()}\n```", readme)

@@ -186,6 +186,52 @@ To keep the window alone, run `python ../to_gif.py mac-terminal.mp4 --hold 2` in
 
 </details>
 
+#### Linux · GNOME Terminal and Bash on Ubuntu 24.04 LTS
+
+> [!NOTE]
+> **This demo uses Ubuntu’s default Noble Numbat wallpaper.** Showflow records a live GNOME Terminal window and the wallpaper together on a private X11 display. Mutter manages the window and Ubuntu’s Yaru theme styles the controls.
+
+![GNOME Terminal over Ubuntu’s purple Noble Numbat wallpaper. Bash reports missing Sunday data, lists the CSV and returns 210 visits for Friday.](docs/media/ubuntu-terminal.gif)
+
+<details>
+<summary>Make this GIF · Ubuntu GNOME Terminal</summary>
+
+**1. Prepare Ubuntu 24.04 LTS.** Follow [Installation](#installation) and run these commands from the repository root. The [session helper](examples/terminal/gnome_session.py) starts a separate 1280 × 720 display with its own settings.
+
+```sh
+sudo apt update
+sudo apt install gnome-terminal mutter yaru-theme-gtk yaru-theme-icon fonts-ubuntu \
+  ubuntu-wallpapers ubuntu-wallpapers-noble xvfb xauth dbus-x11 libgl1-mesa-dri
+python -m pip install python-xlib
+```
+
+**2. Record the session.** The [script](examples/terminal/ubuntu.py) checks the exit status of each command. The Sunday query fails because the [CSV](examples/terminal/visits.csv) only contains weekdays. To try another wallpaper, change `background` to a local image path.
+
+```python
+from os import environ
+from showflow import record_desktop
+from gnome_session import terminal
+
+with terminal(background="/usr/share/backgrounds/warty-final-ubuntu.png") as run:
+    with record_desktop("ubuntu-terminal.mp4", display=environ["DISPLAY"], fps=30):
+        for command, expected in [
+            ("python3 visits.py Sunday", 1),
+            ("cat visits.csv", 0),
+            ("python3 visits.py Friday", 0),
+        ]:
+            if run(command) != expected:
+                raise RuntimeError(f"Unexpected exit status for {command}")
+```
+
+**3. Run the script and export the GIF.** Check that the final query prints `Friday: 210 visits`.
+
+```sh
+python examples/terminal/ubuntu.py
+python examples/to_gif.py ubuntu-terminal.mp4
+```
+
+</details>
+
 #### Linux · Xfce Terminal and Bash on Debian 13
 
 > [!NOTE]
