@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Weekly report</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+         font: 32px Arial, sans-serif; background: #0d1526; color: #f5f8ff }
+  main { width: 1120px; padding: 56px 72px; background: #18243b;
+         border: 2px solid #354461; border-radius: 32px; margin-bottom: 64px }
+  h1 { font-size: 58px; letter-spacing: -1px; margin: 0 0 40px }
+  label, legend { color: #c2d1ea; font-weight: bold }
+  input, button { font: inherit; border-radius: 14px; padding: 21px;
+                  color: inherit; border: 2px solid #4b6080; background: #101b2f }
+  input { display: block; width: 100%; margin: 14px 0 32px }
+  input:focus { outline: 3px solid #64abff }
+  fieldset { display: flex; gap: 16px; padding: 0; margin: 0 0 38px; border: none }
+  legend { margin-bottom: 14px }
+  button { cursor: pointer; flex: 1 }
+  button:hover { border-color: #86baff }
+  button[aria-pressed=true] { background: #263f68; border-color: #78b5ff }
+  button[type=submit] { background: #62e4c1; border: none; color: #092839;
+                        width: 100%; font-weight: bold }
+  button[type=submit]:hover { background: #8bf6d7 }
+  output { color: #62e4c1; font-size: 36px; line-height: 1.6 }
+</style>
+<main>
+  <h1>Weekly traffic report</h1>
+  <form>
+    <label>Recipient<input type="email" required placeholder="name@example.com"></label>
+    <fieldset>
+      <legend>Delivery day</legend>
+      <button type="button" aria-pressed="true">Monday</button>
+      <button type="button" aria-pressed="false">Wednesday</button>
+      <button type="button" aria-pressed="false">Friday</button>
+    </fieldset>
+    <button type="submit">Schedule report</button>
+  </form>
+  <output></output>
+</main>
+<script>
+  const days = document.querySelectorAll('fieldset button');
+  for (const day of days) {
+    day.onclick = () => {
+      for (const option of days) option.setAttribute('aria-pressed', option === day);
+    };
+  }
+  // Local demo only. No email is sent.
+  document.querySelector('form').onsubmit = event => {
+    event.preventDefault();
+    const day = document.querySelector('[aria-pressed=true]').textContent;
+    const email = document.querySelector('input').value;
+    event.target.hidden = true;
+    document.querySelector('output').textContent = 'Scheduled for ' + email + ' every ' + day + '.';
+  };
+</script>
+</html>
