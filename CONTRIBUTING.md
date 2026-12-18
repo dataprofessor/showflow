@@ -1,0 +1,33 @@
+# Contributing to Showflow
+
+Start with the [user guide](docs/GUIDE.md) to see what works today. Check [open issues](https://github.com/dataprofessor/showflow/issues) for related work and the [roadmap](https://github.com/dataprofessor/showflow/issues/5) for proposed features. For a new API or platform, describe the workflow and expected output in an issue before committing to an implementation.
+
+## Set up a checkout
+
+Fork the repository for contributions, clone your fork and create a branch from `master`. Work from the repository root. Use [Python 3.11–3.13 in a virtual environment](docs/GETTING_STARTED.md#create-a-virtual-environment) and install [FFmpeg and FFprobe](docs/GETTING_STARTED.md#install-ffmpeg).
+
+```sh
+python -m pip install -r requirements.txt -e .
+python -m playwright install chromium
+python -m pip check
+showflow doctor
+python -m unittest discover -s tests
+```
+
+The editable install picks up changes in `src/showflow`. A missing voice model is fine for silent recordings. Run `showflow download` for local narration. See [testing](docs/development/testing.md) for platform requirements and a clean wheel check.
+
+## Find the right entry point
+
+- Follow a recording from capture to export in the [architecture guide](docs/development/architecture.md).
+- Read the [design decisions](docs/development/design-decisions.md) before changing defaults or platform behavior.
+- Use the [recording checklist](docs/development/recording.md) for a demo or a visual change. Published examples must show real software and actual output.
+- When working with a coding assistant, share [AGENTS.md](AGENTS.md) and review the resulting diff and test evidence yourself.
+
+## Submit a change
+
+1. Reproduce the problem and add a focused regression test where practical. Keep fixtures in tests. Use the issue forms for a bug report or feature request.
+2. Update the affected guide, runnable example and README snippet together. Keep implementation details in the development guides.
+3. Open a pull request against `master`. Explain the user-visible change, link the issue, list the checks you ran and call out skipped platforms. For visual changes, include sanitized frames or a short recording.
+4. Check the [CI results](https://github.com/dataprofessor/showflow/actions/workflows/ci.yml). Maintainers handle [releases](docs/RELEASING.md) separately.
+
+Keep credentials, private recordings, browser profiles and voice samples out of commits, logs and issue attachments. If a report needs sensitive details, contact the maintainer privately.

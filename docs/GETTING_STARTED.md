@@ -217,6 +217,8 @@ Captions and speech are off by default. Keep project folders private if they con
 
 ## Development
 
+See [Contributing](../CONTRIBUTING.md) for the development workflow and [testing](development/testing.md) for clean installation checks.
+
 The library and its bundled assets live in [src/showflow](../src/showflow). See [examples](../examples) for runnable demos and [tests](../tests) for regression coverage.
 
 From the repository root, after installing FFmpeg and activating your virtual environment, run

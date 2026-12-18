@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a new workflow or improvement.
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What are you trying to record?
+      description: Describe the user goal, target applications, OS and local or cloud environment.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would success look like?
+      description: Describe the desired output and how someone could verify it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Current workaround or proposed API
+      description: Include a short example if helpful. Omit private data.

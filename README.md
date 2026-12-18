@@ -401,4 +401,5 @@ Showflow writes [the 60 fps recording](docs/media/streamlit.mp4) to `take.mp4`.
 - [Desktop tutorials](docs/GUIDE.md#planning-and-recording-a-coding-tutorial)
 - [Terminal recording](docs/GETTING_STARTED.md#terminal-recording) (macOS and Linux, from source until 0.1.10 ships)
 - [Full guide](docs/GUIDE.md)
-- [Development](docs/GETTING_STARTED.md#development)
+- [Contributing](CONTRIBUTING.md) and [development setup](docs/GETTING_STARTED.md#development)
+- [Roadmap](https://github.com/dataprofessor/showflow/issues/5)

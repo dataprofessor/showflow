@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a reproducible recording, export or installation problem.
+body:
+  - type: markdown
+    attributes:
+      value: Remove credentials, private URLs, personal audio and sensitive screen content before posting.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include OS, Python, Showflow version and install source. Mention the browser, FFmpeg version or display type when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal script or command and a public target when possible.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+      description: Include the failing step, any sanitized error and a timestamp for visual problems.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Optional evidence
+      description: Share redacted doctor output or a short recording you have permission to publish.
