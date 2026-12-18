@@ -38,7 +38,7 @@ def bridge(folder):
                 if not data:
                     break
                 if not started:
-                    print(f"\033]7;{Path.cwd().as_uri()}\007\033]0;–zsh\007", end="", flush=True)
+                    print(f"\033]7;{Path.cwd().as_uri()}\007\033]0;-zsh\007", end="", flush=True)
                     started = True
                 os.write(master, data)
             if master in ready:

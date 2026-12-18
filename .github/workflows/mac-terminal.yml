@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   terminal:
-    runs-on: macos-15-intel
+    runs-on: macos-26
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
               "BackgroundColor":data(NSColor(calibratedWhite:0.09,alpha:1)),
               "TextColor":data(NSColor.white), "TextBoldColor":data(NSColor.white),
               "CursorColor":data(NSColor.lightGray), "Font":data(NSFont(name:"Menlo-Regular",size:15)!),
-              "columnCount":104, "rowCount":24, "ShowWindowSettingsNameInTitle":false,
+              "FontAntialias":true, "LineSpacing":1.05, "columnCount":104, "rowCount":24, "ShowWindowSettingsNameInTitle":false,
               "ShowActiveProcessInTitle":false, "ShowActiveProcessArgumentsInTitle":false,
               "ShowDimensionsInTitle":true, "ShowCommandKeyInTitle":false,
               "ShowRepresentedURLInTitle":true, "ShowTTYNameInTitle":false
