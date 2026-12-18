@@ -10,13 +10,21 @@ Showflow records VS Code and Chrome together. Saving a new color in [app.py](exa
 
 ## Use cases
 
+### Share your product
+
 - **Product demos** — Show how a feature works, like [comparing weekly visits on a dashboard](examples/quickstart.py).
 - **Animated GIFs** — Use the [FFmpeg example](docs/GETTING_STARTED.md#how-the-readme-gif-was-made) to turn a short Showflow recording into a looping GIF for blog posts, webpages, or social media posts.
+
+### Teach a workflow
+
 - **Onboarding** — Guide new users through setup with a [captioned tour of the Streamlit docs](examples/plans/walkthrough.txt).
-- **Bug reports** — Record the steps that trigger a bug using an [existing Playwright page](docs/GUIDE.md#bring-a-playwright-page).
 - **Coding tutorials** — Show a [VS Code edit and the resulting Streamlit chart](examples/live/capture_desktop.py) side by side.
-- **Command-line guides** — [Record a terminal session](docs/GETTING_STARTED.md#terminal-recording) showing a failed command, the fix, and the resulting output.
 - **Course videos** — [Reuse one browser recording](docs/GUIDE.md#reuse-an-existing-capture) to make a silent clip and a narrated lesson.
+
+### Troubleshoot issues
+
+- **Command-line guides** — [Record a terminal session](docs/GETTING_STARTED.md#terminal-recording) showing a failed command, the fix, and the resulting output.
+- **Bug reports** — Record the steps that trigger a bug using an [existing Playwright page](docs/GUIDE.md#bring-a-playwright-page).
 
 ## Installation
 
