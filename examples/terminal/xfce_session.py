@@ -7,16 +7,21 @@ import sys
 import tempfile
 import time
 
-from Xlib import X, XK, display
+from PIL import Image, ImageOps
+from Xlib import X, Xatom, XK, display
 from Xlib.ext import xtest
 
 
 @contextmanager
-def terminal():
+def terminal(*, background):
     if len(sys.argv) == 1:
-        os.execvp("xvfb-run", ["xvfb-run", "-a", "-s", "-screen 0 1152x584x24",
-                               "dbus-run-session", "--", sys.executable, sys.argv[0],
-                               "--private-display"])
+        # Xfconf is activated by D-Bus, so isolate its settings before starting the bus.
+        with tempfile.TemporaryDirectory() as config:
+            proc = subprocess.run([
+                "xvfb-run", "-a", "-s", "-screen 0 1280x720x24", "dbus-run-session", "--",
+                sys.executable, sys.argv[0], "--private-display",
+            ], env=dict(os.environ, XDG_CONFIG_HOME=config))
+        raise SystemExit(proc.returncode)
     if sys.argv[1:] != ["--private-display"]:
         raise SystemExit("Run python examples/terminal/cli.py")
     with tempfile.TemporaryDirectory() as folder:
@@ -29,13 +34,24 @@ def terminal():
                    HISTFILE="/dev/null", PS1=r"\[\e[1;36m\]\W\[\e[0m\] \$ ",
                    PROMPT_COMMAND='echo $? >> "$HOME/status"')
         screen = display.Display()
-        screen.screen().root.warp_pointer(950, 14)
+        root = screen.screen().root
+        with Image.open(background) as image:
+            wallpaper = ImageOps.fit(image.convert("RGB"), (1280, 720))
+        pixmap = root.create_pixmap(1280, 720, 24)
+        pixmap.put_pil_image(pixmap.create_gc(), 0, 0, wallpaper)
+        root.change_attributes(background_pixmap=pixmap)
+        root.change_property(screen.intern_atom("_XROOTPMAP_ID"), Xatom.PIXMAP, 32, [pixmap.id])
+        root.clear_area()
+        root.warp_pointer(1240, 665)
         screen.sync()
-        wm = subprocess.Popen(["xfwm4", "--compositor=off"], env=env)
+        for key, value in (("theme", "Default-hdpi"), ("title_font", "Sans Bold 11")):
+            subprocess.run(["xfconf-query", "-c", "xfwm4", "-p", "/general/" + key,
+                            "-n", "-t", "string", "-s", value], env=env, check=True)
+        wm = subprocess.Popen(["xfwm4", "--compositor=on"], env=env)
         try:
             time.sleep(.8)
             app = subprocess.Popen([
-                "xfce4-terminal", "--disable-server", "--maximize", "--show-menubar",
+                "xfce4-terminal", "--disable-server", "--geometry=74x17+96+62", "--show-menubar",
                 "--hide-scrollbar", "--font=DejaVu Sans Mono 18",
                 "--color-bg=#121923", "--color-text=#edf4ff", "--title=Bash",
                 "--execute", "bash", "--noprofile", "--norc",

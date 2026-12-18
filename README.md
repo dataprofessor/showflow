@@ -8,6 +8,23 @@
 
 Showflow records VS Code and Chrome together. Saving a new color in [app.py](examples/live/app.py) triggers a Streamlit rerun, then the pointer reveals Thursday’s and Friday’s totals.
 
+## Installation
+
+Use **Python 3.11–3.13** in a [virtual environment](docs/GETTING_STARTED.md#create-a-virtual-environment) with [FFmpeg](docs/GETTING_STARTED.md#install-ffmpeg) installed.
+
+```sh
+pip install showflow
+```
+
+For browser recordings, install Chromium with `python -m playwright install chromium`. Run `showflow doctor` to check your setup.
+
+To get the example scripts and demo files, clone the repository with Git.
+
+```sh
+git clone https://github.com/dataprofessor/showflow.git
+cd showflow
+```
+
 ## Use cases
 
 Expand any example for the recording code and commands. Start with [Installation](#installation), clone the repository, and run the commands from its root. Showflow records the MP4. The [FFmpeg helper](examples/to_gif.py) makes a looping GIF at 15 fps and leaves the MP4 intact. Use fresh output filenames when repeating a recording.
@@ -169,20 +186,20 @@ To keep the window alone, run `python ../to_gif.py mac-terminal.mp4 --hold 2` in
 
 </details>
 
-#### Linux · Xfce Terminal and Bash
+#### Linux · Xfce Terminal and Bash on Debian 13
 
 > [!NOTE]
-> **This demo uses a custom background.** We recorded a live Bash session in Xfce Terminal, then centered the window over Xfce’s blue wallpaper and added a soft shadow. You can swap the wallpaper without recording the commands again.
+> **The wallpaper is part of the recording.** We ran Bash in a floating Xfce Terminal window over Xfce’s blue wallpaper on Debian 13 (Trixie). Xfwm4 draws the title bar, window controls and shadow during capture.
 
 ![Xfce Terminal floats over a blue desktop. Bash reports missing data for Sunday. After checking visits.csv, the Friday query returns 210 visits.](docs/media/terminal.gif)
 
 <details>
 <summary>Make this GIF · Diagnose a missing day</summary>
 
-**1. Set up Xfce Terminal.** After [Installation](#installation), run these commands on Debian or Ubuntu. The [session helper](examples/terminal/xfce_session.py) maximizes Xfce Terminal on a private 1152 × 584 display. This keeps the original recording free of desktop clutter.
+**1. Set up Xfce Terminal.** After [Installation](#installation), run these commands on Debian or Ubuntu. The [session helper](examples/terminal/xfce_session.py) opens Xfce Terminal on a private 1280 × 720 display. The demo uses Xfce Terminal 1.1.4 and Xfwm4 4.20.0 with the `Default-hdpi` theme.
 
 ```sh
-sudo apt install xfce4-terminal xfwm4 xfdesktop4-data xvfb xauth dbus-daemon libxtst6 fonts-dejavu-core
+sudo apt install xfce4-terminal xfwm4 xfconf xfdesktop4-data xvfb xauth dbus-daemon libxtst6 fonts-dejavu-core
 python -m pip install python-xlib
 ```
 
@@ -193,8 +210,7 @@ from os import environ
 from showflow import record_desktop
 from xfce_session import terminal
 
-# Capture the terminal first. Add the wallpaper during export.
-with terminal() as run:
+with terminal(background="/usr/share/backgrounds/xfce/xfce-blue.jpg") as run:
     with record_desktop("terminal.mp4", display=environ["DISPLAY"], fps=30):
         for command, expected in [
             ("python visits.py Sunday", 1),
@@ -209,33 +225,15 @@ with terminal() as run:
 python examples/terminal/cli.py
 ```
 
-**3. Add the wallpaper and export.** The [framing helper](examples/terminal/frame_terminal.py) uses the wallpaper from `xfdesktop4-data`. If that file is unavailable, pass a local JPEG or PNG to `--background`.
+**3. Convert the recording.** To change the wallpaper, set `background` to a local JPEG or PNG before running the script. The GIF includes the entire desktop.
 
 ```sh
-python examples/terminal/frame_terminal.py terminal.mp4 linux-demo.mp4 --background /usr/share/backgrounds/xfce/xfce-blue.jpg --radius 10
-python examples/to_gif.py linux-demo.mp4
+python examples/to_gif.py terminal.mp4
 ```
 
-Open `linux-demo.gif` and check that the last command prints `Friday: 210 visits`. To keep the original edge-to-edge view, run `python examples/to_gif.py terminal.mp4` instead.
+Open `terminal.gif` and check that the last command prints `Friday: 210 visits`.
 
 </details>
-
-## Installation
-
-Use **Python 3.11–3.13** in a [virtual environment](docs/GETTING_STARTED.md#create-a-virtual-environment) with [FFmpeg](docs/GETTING_STARTED.md#install-ffmpeg) installed.
-
-```sh
-pip install showflow
-```
-
-For browser recordings, install Chromium with `python -m playwright install chromium`. Run `showflow doctor` to check your setup.
-
-To get the example scripts and demo files, clone the repository with Git.
-
-```sh
-git clone https://github.com/dataprofessor/showflow.git
-cd showflow
-```
 
 ## Quickstart
 
