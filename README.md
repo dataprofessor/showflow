@@ -8,6 +8,15 @@
 
 Showflow records VS Code and Chrome together. Saving a new color in [app.py](examples/live/app.py) triggers a Streamlit rerun, then the pointer reveals Thursday’s and Friday’s totals.
 
+## Use cases
+
+- **Product demos** — Show how a feature works, like [comparing weekly visits on a dashboard](examples/quickstart.py).
+- **Onboarding** — Guide new users through setup with a [captioned tour of the Streamlit docs](examples/plans/walkthrough.txt).
+- **Bug reports** — Record the steps that trigger a bug using an [existing Playwright page](docs/GUIDE.md#bring-a-playwright-page).
+- **Coding tutorials** — Show a [VS Code edit and the resulting Streamlit chart](examples/live/capture_desktop.py) side by side.
+- **Command-line guides** — [Record a terminal session](docs/GETTING_STARTED.md#terminal-recording) showing a failed command, the fix, and the resulting output.
+- **Course videos** — [Reuse one browser recording](docs/GUIDE.md#reuse-an-existing-capture) to make a silent clip and a narrated lesson.
+
 ## Installation
 
 Use **Python 3.11–3.13** in a [virtual environment](docs/GETTING_STARTED.md#create-a-virtual-environment) with [FFmpeg](docs/GETTING_STARTED.md#install-ffmpeg) installed.
