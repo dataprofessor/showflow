@@ -22,6 +22,21 @@ This side-by-side recording uses Linux. For a first recording on macOS, Windows 
 
 <blockquote>
 
+**Prompt for your coding agent**
+
+```text
+Use the Showflow repository at https://github.com/dataprofessor/showflow.
+Follow the desktop capture guide on a private Linux X11 display. Open a
+temporary green copy of the daily-visits app in desktop VS Code and its live
+Streamlit chart in Chrome, side by side on the blue-green background. Check
+window positions and focus before running examples/live/capture_desktop.py
+from the temporary parent folder. Record the edit from #22C55E to #3A8EEE,
+the rerun and the Thursday and Friday tooltips. Verify the bars turn blue.
+Return take.mp4 and a looping take.gif made from that recording.
+```
+
+**Step-by-step instructions**
+
 **1. Prepare the desktop.** [Get the examples](#get-the-examples) and follow the [Linux X11 setup](docs/GETTING_STARTED.md#desktop-capture). The script sends real clicks and keystrokes. Use a private display with both windows already positioned. The [chart helper](examples/live/chart_demo.py) adds the blue-green background.
 
 **2. Record the edit.** Run [this script](examples/live/capture_desktop.py) from the temporary folder containing `daily-visits/app.py` with the green starting color. Replace `/path/to/showflow` with your checkout path.
@@ -163,7 +178,7 @@ To use features available only in the checkout, run `python -m pip install .` in
 
 ## Use cases
 
-Expand **Make this GIF** for the recording script and **Notes** for setup details. These examples capture real application windows. The two Chromium demos use Linux X11 to include the browser controls. For just the page on any supported OS, use the [Quickstart](#quickstart).
+Expand **Make this GIF** for a copyable agent prompt and the recording script and **Notes** for setup details. These examples capture real application windows. The two Chromium demos use Linux X11 to include the browser controls. For just the page on any supported OS, use the [Quickstart](#quickstart).
 
 [Get the examples](#get-the-examples) before running the scripts. The [GIF helper](examples/to_gif.py) keeps the original MP4. Use fresh output filenames for each take.
 
@@ -178,6 +193,19 @@ Expand **Make this GIF** for the recording script and **Notes** for setup detail
 <summary>Make this GIF · Explore Showflow on PyPI</summary>
 
 <blockquote>
+
+**Prompt for your coding agent**
+
+```text
+Use the Showflow repository at https://github.com/dataprofessor/showflow.
+Run examples/live/package.py on Linux X11 to record a real Chromium window
+at https://pypi.org/project/showflow/. Point to the pip install command,
+open Release history, then show Release files. Check that the source archive
+and wheel are visible. Use examples/to_gif.py to make a looping GIF. Return
+package.mp4 and package.gif.
+```
+
+**Step-by-step instructions**
 
 **1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
 
@@ -245,6 +273,19 @@ Chromium fills a private 1280 × 800 display, so no desktop wallpaper appears. T
 
 <blockquote>
 
+**Prompt for your coding agent**
+
+```text
+Use the Showflow repository at https://github.com/dataprofessor/showflow.
+Run examples/live/installation.py on Linux X11 to record a real Chromium
+window at https://docs.streamlit.io/. Open Setup and installation and scroll
+to the command block. Show pip install streamlit and streamlit hello without
+running them. Use examples/to_gif.py and verify both commands are readable
+in the final frames. Return installation.mp4 and installation.gif.
+```
+
+**Step-by-step instructions**
+
 **1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
 
 **2. Record the live page.** Click **Setup and installation** and scroll to the command block. Run the [complete script](examples/live/installation.py) from the repository root.
@@ -308,6 +349,20 @@ Chromium fills a private 1280 × 800 display. The walkthrough shows where to fin
 <summary>Make this GIF · Apple Terminal</summary>
 
 <blockquote>
+
+**Prompt for your coding agent**
+
+```text
+Use the Showflow repository at https://github.com/dataprofessor/showflow. On
+macOS 15 or later, run mac.py from examples/terminal to record a dedicated
+Apple Terminal window using zsh. Show the failed Sunday lookup, inspect
+visits.csv and retry with Friday. Frame the recording with frame_terminal.py
+using a Sequoia wallpaper I supply. Ask for the image if missing. Convert
+mac-demo.mp4 with examples/to_gif.py. Check that Friday shows 210 visits and
+return mac-demo.mp4 and mac-demo.gif.
+```
+
+**Step-by-step instructions**
 
 **1. Prepare a Mac.** Use macOS 15 or later with Xcode Command Line Tools, Python 3.11–3.13, and [FFmpeg](docs/GETTING_STARTED.md#install-ffmpeg). From the cloned repository, install the checkout for native Terminal support. Allow Screen Recording for the launching app in System Settings if prompted.
 
@@ -379,6 +434,19 @@ ScreenCaptureKit recorded the Apple Terminal window on macOS 26. We tinted the t
 
 <blockquote>
 
+**Prompt for your coding agent**
+
+```text
+Use the Showflow repository at https://github.com/dataprofessor/showflow.
+Run examples/terminal/ubuntu.py on Ubuntu 24.04 with a private X11 display.
+Record real Bash commands in GNOME Terminal over the default Noble Numbat
+wallpaper. Show the Sunday error, list visits.csv and retry with Friday. Use
+examples/to_gif.py and check that the toolbar icons render and Friday shows
+210 visits. Return ubuntu-terminal.mp4 and a looping ubuntu-terminal.gif.
+```
+
+**Step-by-step instructions**
+
 **1. Prepare Ubuntu 24.04 LTS.** Follow [Installation](#installation) and run these commands from the repository root. The [session helper](examples/terminal/gnome_session.py) starts a separate 1280 × 720 display with its own settings.
 
 ```sh
@@ -444,6 +512,19 @@ Showflow recorded GNOME Terminal and Ubuntu’s default Noble Numbat wallpaper t
 
 <blockquote>
 
+**Prompt for your coding agent**
+
+```text
+Use the Showflow repository at https://github.com/dataprofessor/showflow.
+Run examples/terminal/cli.py on Debian 13 with a private X11 display. Record
+Bash in a floating Xfce Terminal window over the blue Xfce wallpaper. Show
+the Sunday error, inspect visits.csv and retry with Friday. Use
+examples/to_gif.py and check that the window controls and Friday result of
+210 visits are visible. Return terminal.mp4 and a looping terminal.gif.
+```
+
+**Step-by-step instructions**
+
 **1. Set up Xfce Terminal.** After [Installation](#installation), run these commands on Debian or Ubuntu. The [session helper](examples/terminal/xfce_session.py) opens Xfce Terminal on a private 1280 × 720 display. The demo uses Xfce Terminal 1.1.4 and Xfwm4 4.20.0 with the `Default-hdpi` theme.
 
 ```sh
@@ -502,7 +583,7 @@ Showflow recorded Xfce Terminal and Xfce’s blue wallpaper together on Debian 1
 
 ## Use with AI coding agents
 
-Ask Codex or Claude Code to plan and verify a recording. Give it a public URL, the outcome you want and the output format.
+Copy a prompt from any **Make this GIF** section into Codex or Claude Code, or describe your own recording. Give it a public URL, the outcome you want and the output format.
 
 > Use Showflow to record the official Python documentation at https://docs.python.org/3/. Open Tutorial, show the chapter list and export a silent 1080p MP4. Check the final frame and return the video.
 
