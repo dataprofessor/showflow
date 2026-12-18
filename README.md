@@ -27,7 +27,7 @@ cd showflow
 
 ## Use cases
 
-Expand any example for the recording code and commands. Start with [Installation](#installation), clone the repository, and run the commands from its root. Showflow records the MP4. The [FFmpeg helper](examples/to_gif.py) makes a looping GIF at 15 fps and leaves the MP4 intact. Use fresh output filenames when repeating a recording.
+Expand **Make this GIF** for code and commands or **Notes** for recording details. Start with [Installation](#installation), clone the repository, and run the commands from its root. Showflow records the MP4. The [FFmpeg helper](examples/to_gif.py) makes a looping GIF at 15 fps and leaves the MP4 intact. Use fresh output filenames when repeating a recording.
 
 These GIFs capture real application windows on Linux and macOS. For a browser-only recording on macOS, Windows, or Linux, try the [Quickstart](#quickstart).
 
@@ -41,7 +41,7 @@ These GIFs capture real application windows on Linux and macOS. For a browser-on
 <details>
 <summary>Make this GIF · Explore Showflow on PyPI</summary>
 
-**1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. Chromium fills the 1280 × 800 display, so no wallpaper is visible. The page needs internet access.
+**1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
 
 **2. Record the live page.** Point to the pip command, check the release history, and open the files tab. The script dismisses optional PyPI notices in the temporary profile. Run the [complete script](examples/live/package.py) from the repository root.
 
@@ -81,6 +81,13 @@ python examples/to_gif.py package.mp4
 
 </details>
 
+<details>
+<summary>Notes</summary>
+
+Chromium fills a private 1280 × 800 display, so no desktop wallpaper appears. The script opens Showflow’s live PyPI page in a fresh profile. The version and filenames may change with each release.
+
+</details>
+
 ### Teach a workflow
 
 - **Onboarding** — Guide new users through setup with a [tour of Streamlit’s installation guide](examples/live/installation.py).
@@ -92,9 +99,9 @@ python examples/to_gif.py package.mp4
 <details>
 <summary>Make this GIF · Find the Streamlit installation commands</summary>
 
-**1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. Chromium fills the 1280 × 800 display, so no wallpaper is visible. The page needs internet access.
+**1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
 
-**2. Record the live page.** Click **Setup and installation** and scroll to the command block. The script hides the cookie overlay for filming without changing consent settings. Run the [complete script](examples/live/installation.py) from the repository root.
+**2. Record the live page.** Click **Setup and installation** and scroll to the command block. Run the [complete script](examples/live/installation.py) from the repository root.
 
 ```python
 from showflow import record_desktop
@@ -121,11 +128,18 @@ with browser_window("https://docs.streamlit.io/") as (page, mouse, display):
 python examples/live/installation.py
 ```
 
-**3. Convert the recording.** Look for `pip install streamlit` and `streamlit hello` in `installation.gif`. The walkthrough shows the commands without running them.
+**3. Convert the recording.** Look for `pip install streamlit` and `streamlit hello` in `installation.gif`.
 
 ```sh
 python examples/to_gif.py installation.mp4
 ```
+
+</details>
+
+<details>
+<summary>Notes</summary>
+
+Chromium fills a private 1280 × 800 display. The walkthrough shows where to find `pip install streamlit` and `streamlit hello` without running either command. The script hides the cookie banner for this session and leaves consent settings unchanged.
 
 </details>
 
@@ -182,14 +196,18 @@ python frame_terminal.py mac-terminal.mp4 mac-demo.mp4 --background "$HOME/Pictu
 python ../to_gif.py mac-demo.mp4
 ```
 
-To keep the window alone, run `python ../to_gif.py mac-terminal.mp4 --hold 2` instead. Adjust the startup trim to suit your recording. The published take also has a slightly tinted title bar and a solid red close button applied before framing.
+To keep the window alone, run `python ../to_gif.py mac-terminal.mp4 --hold 2` instead. Adjust the startup trim to suit your recording.
+
+</details>
+
+<details>
+<summary>Notes</summary>
+
+ScreenCaptureKit recorded the Apple Terminal window on macOS 26. We tinted the title bar slightly and made the close button solid red before adding the Sequoia wallpaper and shadow. You can use your own wallpaper or export the window alone.
 
 </details>
 
 #### Linux · GNOME Terminal and Bash on Ubuntu 24.04 LTS
-
-> [!NOTE]
-> **This demo uses Ubuntu’s default Noble Numbat wallpaper.** Showflow records a live GNOME Terminal window and the wallpaper together on a private X11 display. Mutter manages the window and Ubuntu’s Yaru theme styles the controls.
 
 ![GNOME Terminal over Ubuntu’s purple Noble Numbat wallpaper. Bash reports missing Sunday data, lists the CSV and returns 210 visits for Friday.](docs/media/ubuntu-terminal.gif)
 
@@ -232,10 +250,14 @@ python examples/to_gif.py ubuntu-terminal.mp4
 
 </details>
 
-#### Linux · Xfce Terminal and Bash on Debian 13
+<details>
+<summary>Notes</summary>
 
-> [!NOTE]
-> **The wallpaper is part of the recording.** We ran Bash in a floating Xfce Terminal window over Xfce’s blue wallpaper on Debian 13 (Trixie). Xfwm4 draws the title bar, window controls and shadow during capture.
+Showflow recorded GNOME Terminal and Ubuntu’s default Noble Numbat wallpaper together on a private X11 display. Mutter manages the window and Yaru styles the controls. The demo uses a short Bash prompt and 19 pt Ubuntu Mono for readability.
+
+</details>
+
+#### Linux · Xfce Terminal and Bash on Debian 13
 
 ![Xfce Terminal floats over a blue desktop. Bash reports missing data for Sunday. After checking visits.csv, the Friday query returns 210 visits.](docs/media/terminal.gif)
 
@@ -278,6 +300,13 @@ python examples/to_gif.py terminal.mp4
 ```
 
 Open `terminal.gif` and check that the last command prints `Friday: 210 visits`.
+
+</details>
+
+<details>
+<summary>Notes</summary>
+
+Showflow recorded Xfce Terminal and Xfce’s blue wallpaper together on Debian 13 (Trixie). Xfwm4 drew the title bar, window controls and shadow during capture.
 
 </details>
 
