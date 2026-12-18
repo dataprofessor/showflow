@@ -130,7 +130,7 @@ python -m playwright install chromium
 cd examples/terminal
 ```
 
-For a similar look, choose Dark appearance and set the default Terminal profile to 17 pt Menlo, white text on charcoal, and 86 columns by 18 rows. The [demo recording setup](docs/GETTING_STARTED.md#macos) preserves the native window buttons.
+For a similar look, choose Dark appearance and set the default Terminal profile to 15 pt Menlo, white text on charcoal, and 104 columns by 24 rows. The [demo recording setup](docs/GETTING_STARTED.md#macos) uses a Python virtual environment and a short zsh prompt.
 
 **2. Run the [example](examples/terminal/mac.py).** Showflow opens a dedicated Apple Terminal window. ScreenCaptureKit records that window while zsh runs the queries in the current directory. Leave the window open until export finishes.
 
@@ -156,10 +156,11 @@ rec.export("mac-terminal.mp4")
 python mac.py
 ```
 
-**3. Convert the recording.** Run this from the same directory to create `mac-terminal.gif`.
+**3. Frame the window and convert the recording.** The demo trims 0.2 seconds of startup, slows playback, adds black margins and holds the final result. Adjust the trim if your first keystroke starts earlier.
 
 ```sh
-python ../to_gif.py mac-terminal.mp4 --hold 2
+ffmpeg -v error -n -ss 0.2 -i mac-terminal.mp4 -vf "setpts=1.4*PTS,fps=30,pad=iw*1.10:ih*1.14:(ow-iw)/2:(oh-ih)/2:black,tpad=stop_mode=clone:stop_duration=2" -c:v libx264 -crf 14 -movflags +faststart mac-demo.mp4
+python ../to_gif.py mac-demo.mp4
 ```
 
 </details>
