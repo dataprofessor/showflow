@@ -36,6 +36,9 @@ def bridge(folder):
                 data = keys.read(4096)
                 if not data:
                     break
+                if not log.tell() or not hasattr(bridge, "started"):
+                    print("\033]0;terminal — zsh\007", end="", flush=True)
+                    bridge.started = True
                 os.write(master, data)
             if master in ready:
                 data = os.read(master, 65536)
@@ -59,7 +62,7 @@ def capture(studio):
         (folder / "cwd").write_text(str(Path.cwd()))
         (folder / ".zshrc").write_text(r"""
 unsetopt PROMPT_SP
-PROMPT='%F{cyan}%1~%f %# '
+PROMPT='%n@%m %1~ %# '
 preexec() { printf '\033]133;C\007' }
 precmd() { printf '\033]133;D;%s\007' "$?" }
 """)
