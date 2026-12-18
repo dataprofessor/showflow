@@ -21,7 +21,14 @@ The editable install picks up changes in `src/showflow`. A missing voice model i
 - Follow a recording from capture to export in the [architecture guide](docs/development/architecture.md).
 - Read the [design decisions](docs/development/design-decisions.md) before changing defaults or platform behavior.
 - Use the [recording checklist](docs/development/recording.md) for a demo or a visual change. Published examples must show real software and actual output.
-- When working with a coding assistant, share [AGENTS.md](AGENTS.md) and review the resulting diff and test evidence yourself.
+
+## Contribute with a coding assistant
+
+Use the [startup checklist in AGENTS.md](AGENTS.md#start-a-contribution) to give a new session context. Replace the bracketed text with your task.
+
+> Use the existing Showflow checkout or clone https://github.com/dataprofessor/showflow. Read AGENTS.md and CONTRIBUTING.md, review the development guides and GitHub roadmap, then continue work on [issue number or task]. Check existing progress before editing and report what you tested.
+
+Review the resulting diff and test evidence yourself.
 
 ## Submit a change
 

@@ -2,10 +2,16 @@
 
 Showflow is a Python library and CLI for browser and desktop recordings. A user can write a script or ask an agent to plan a walkthrough. No LLM is required for recording.
 
-## Start here
+## Start a contribution
 
-- Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and [architecture](docs/development/architecture.md) to locate the code path. Check [design decisions](docs/development/design-decisions.md) before changing defaults.
-- Check the [roadmap](https://github.com/dataprofessor/showflow/issues/5) for proposals. Verify support in the checkout before promising a feature.
+1. Use the existing checkout if available. Otherwise, clone [Showflow](https://github.com/dataprofessor/showflow) or your fork and open the repository root.
+2. Read this file and [CONTRIBUTING.md](CONTRIBUTING.md). Run `git status -sb` and `git log -5 --oneline` to identify work in progress and recent changes.
+3. Review the [architecture](docs/development/architecture.md), [design decisions](docs/development/design-decisions.md) and [testing guide](docs/development/testing.md). For demo work, also read the [recording workflow](docs/development/recording.md).
+4. Check the [GitHub roadmap](https://github.com/dataprofessor/showflow/issues/5) and the relevant issue for scope and acceptance criteria. Verify what already works in the checkout. Roadmap items are proposals.
+5. Continue the requested task from the current state. Preserve existing edits, test the change and report any remaining work.
+
+## Repository conventions
+
 - Work in `src/showflow`. Keep runnable demos in `examples`, regression tests in `tests` and guides in `docs`. Treat `docs/PYPI.md` as executable documentation. The wheel smoke test runs its two Python blocks.
 - Prefer local execution or the available cloud computer. Do not add a Docker requirement. Check the actual OS, installed tools and permissions before choosing a capture method.
 
