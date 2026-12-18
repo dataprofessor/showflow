@@ -41,6 +41,8 @@ These GIFs capture real application windows on Linux and macOS. For a browser-on
 <details>
 <summary>Make this GIF · Explore Showflow on PyPI</summary>
 
+<blockquote>
+
 **1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
 
 **2. Record the live page.** Point to the pip command, check the release history, and open the files tab. The script dismisses optional PyPI notices in the temporary profile. Run the [complete script](examples/live/package.py) from the repository root.
@@ -79,12 +81,18 @@ python examples/live/package.py
 python examples/to_gif.py package.mp4
 ```
 
+</blockquote>
+
 </details>
 
 <details>
 <summary>Notes</summary>
 
+<blockquote>
+
 Chromium fills a private 1280 × 800 display, so no desktop wallpaper appears. The script opens Showflow’s live PyPI page in a fresh profile. The version and filenames may change with each release.
+
+</blockquote>
 
 </details>
 
@@ -98,6 +106,8 @@ Chromium fills a private 1280 × 800 display, so no desktop wallpaper appears. T
 
 <details>
 <summary>Make this GIF · Find the Streamlit installation commands</summary>
+
+<blockquote>
 
 **1. Prepare Chromium.** Follow [Installation](#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
 
@@ -134,12 +144,18 @@ python examples/live/installation.py
 python examples/to_gif.py installation.mp4
 ```
 
+</blockquote>
+
 </details>
 
 <details>
 <summary>Notes</summary>
 
+<blockquote>
+
 Chromium fills a private 1280 × 800 display. The walkthrough shows where to find `pip install streamlit` and `streamlit hello` without running either command. The script hides the cookie banner for this session and leaves consent settings unchanged.
+
+</blockquote>
 
 </details>
 
@@ -154,6 +170,8 @@ Chromium fills a private 1280 × 800 display. The walkthrough shows where to fin
 
 <details>
 <summary>Make this GIF · Apple Terminal</summary>
+
+<blockquote>
 
 **1. Prepare a Mac.** Use macOS 15 or later with Xcode Command Line Tools, Python 3.11–3.13, and [FFmpeg](docs/GETTING_STARTED.md#install-ffmpeg). From the cloned repository, install the checkout for native Terminal support. Allow Screen Recording for the launching app in System Settings if prompted.
 
@@ -198,12 +216,18 @@ python ../to_gif.py mac-demo.mp4
 
 To keep the window alone, run `python ../to_gif.py mac-terminal.mp4 --hold 2` instead. Adjust the startup trim to suit your recording.
 
+</blockquote>
+
 </details>
 
 <details>
 <summary>Notes</summary>
 
+<blockquote>
+
 ScreenCaptureKit recorded the Apple Terminal window on macOS 26. We tinted the title bar slightly and made the close button solid red before adding the Sequoia wallpaper and shadow. You can use your own wallpaper or export the window alone.
+
+</blockquote>
 
 </details>
 
@@ -213,6 +237,8 @@ ScreenCaptureKit recorded the Apple Terminal window on macOS 26. We tinted the t
 
 <details>
 <summary>Make this GIF · Ubuntu GNOME Terminal</summary>
+
+<blockquote>
 
 **1. Prepare Ubuntu 24.04 LTS.** Follow [Installation](#installation) and run these commands from the repository root. The [session helper](examples/terminal/gnome_session.py) starts a separate 1280 × 720 display with its own settings.
 
@@ -248,12 +274,18 @@ python examples/terminal/ubuntu.py
 python examples/to_gif.py ubuntu-terminal.mp4
 ```
 
+</blockquote>
+
 </details>
 
 <details>
 <summary>Notes</summary>
 
+<blockquote>
+
 Showflow recorded GNOME Terminal and Ubuntu’s default Noble Numbat wallpaper together on a private X11 display. Mutter manages the window and Yaru styles the controls. The demo uses a short Bash prompt and 19 pt Ubuntu Mono for readability.
+
+</blockquote>
 
 </details>
 
@@ -263,6 +295,8 @@ Showflow recorded GNOME Terminal and Ubuntu’s default Noble Numbat wallpaper t
 
 <details>
 <summary>Make this GIF · Diagnose a missing day</summary>
+
+<blockquote>
 
 **1. Set up Xfce Terminal.** After [Installation](#installation), run these commands on Debian or Ubuntu. The [session helper](examples/terminal/xfce_session.py) opens Xfce Terminal on a private 1280 × 720 display. The demo uses Xfce Terminal 1.1.4 and Xfwm4 4.20.0 with the `Default-hdpi` theme.
 
@@ -301,12 +335,18 @@ python examples/to_gif.py terminal.mp4
 
 Open `terminal.gif` and check that the last command prints `Friday: 210 visits`.
 
+</blockquote>
+
 </details>
 
 <details>
 <summary>Notes</summary>
 
+<blockquote>
+
 Showflow recorded Xfce Terminal and Xfce’s blue wallpaper together on Debian 13 (Trixie). Xfwm4 drew the title bar, window controls and shadow during capture.
+
+</blockquote>
 
 </details>
 
