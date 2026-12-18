@@ -1,0 +1,32 @@
+name: Apple Terminal capture
+on:
+  push:
+    branches: [demo/apple-terminal]
+permissions:
+  contents: read
+jobs:
+  terminal:
+    runs-on: macos-15
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check native Terminal and screen recording
+        run: |
+          sw_vers
+          which ffmpeg || true
+          cat > "$RUNNER_TEMP/check.swift" <<'SWIFT'
+          import CoreGraphics
+          import Foundation
+          print("Screen capture preflight:", CGPreflightScreenCaptureAccess())
+          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as! [[String:Any]]
+          for w in windows where w["kCGWindowOwnerName"] as? String == "Terminal" {
+              print(w["kCGWindowNumber"]!, w["kCGWindowBounds"]!)
+          }
+          SWIFT
+          printf '#!/bin/zsh\nclear\nzsh --version\nsleep 90\n' > "$RUNNER_TEMP/check.command"
+          chmod +x "$RUNNER_TEMP/check.command"
+          open -a Terminal "$RUNNER_TEMP/check.command"
+          sleep 3
+          swift "$RUNNER_TEMP/check.swift"
