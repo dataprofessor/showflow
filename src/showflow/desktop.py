@@ -87,3 +87,57 @@ def workbench(engine,endpoint,scale):
         else:
             time.sleep(.1)
     raise RuntimeError('No VS Code desktop workbench found')
+
+
+@contextmanager
+def record_desktop(output, *, display, fps=60, scale=1.0):
+    """Record a whole local X11 display, including its pointer, to a silent MP4."""
+    import re
+    import select
+    import threading
+    from collections import deque
+    from .credentials import child_env
+
+    path = Path(output).absolute()
+    if not re.fullmatch(r":[0-9]+(?:\.[0-9]+)?", display):
+        raise ValueError("Specify a local X11 display such as :99")
+    if fps not in (30, 60) or not 0 < scale <= 1 or path.suffix.lower() != ".mp4":
+        raise ValueError("Choose MP4, 30 or 60 fps and a scale in (0, 1]")
+    if path.exists():
+        raise FileExistsError(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    size = f"scale=trunc(iw*{float(scale)}/2)*2:trunc(ih*{float(scale)}/2)*2:flags=bilinear"
+    cmd = [
+        "ffmpeg", "-n", "-loglevel", "error", "-progress", "pipe:1",
+        "-f", "x11grab", "-draw_mouse", "1", "-framerate", str(int(fps)),
+        "-i", display, "-vf", size, "-c:v", "libx264", "-threads", "3",
+        "-preset", "ultrafast", "-crf", "9", "-pix_fmt", "yuv420p", str(path),
+    ]
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          env=child_env()) as video:
+        reader = None
+        try:
+            # Wait for the first frame before letting the caller interact.
+            if not select.select([video.stdout], [], [], 15)[0]:
+                raise TimeoutError("Timed out starting desktop capture")
+            if not video.stdout.readline().startswith(b"frame="):
+                raise RuntimeError("FFmpeg could not capture the X11 display")
+            # Drain progress continuously during long recordings.
+            reader = threading.Thread(target=deque, args=(video.stdout, 0))
+            reader.start()
+            yield path
+        finally:
+            try:
+                video.stdin.write(b"q")
+                video.stdin.flush()
+            except BrokenPipeError:
+                pass
+            try:
+                video.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                video.kill()
+                video.wait()
+            if reader is not None:
+                reader.join()
+        if video.returncode:
+            raise subprocess.CalledProcessError(video.returncode, cmd)
