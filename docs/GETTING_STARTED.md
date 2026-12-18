@@ -109,7 +109,7 @@ python -m pip install streamlit==1.51.0 pandas==2.3.3
 python -m streamlit run app.py --server.runOnSave=true --theme.base=dark
 ```
 
-The linked app contains the final blue chart. To repeat the edit, start with `color="#F47C48"`, then change it to `color="#3A8EEE"` and save. Hover over Thursday’s bar to check the value. The [bar chart](https://docs.streamlit.io/1.51.0/develop/api-reference/charts/st.bar_chart) keeps the weekdays in CSV order with `sort=False`.
+The linked app contains the final blue chart. To repeat the edit, start with `color="#22C55E"`, then change it to `color="#3A8EEE"` and save. Hover over Thursday’s bar to check the value. The [bar chart](https://docs.streamlit.io/1.51.0/develop/api-reference/charts/st.bar_chart) keeps the weekdays in CSV order with `sort=False`.
 
 ## How the README GIF was made
 
@@ -145,11 +145,11 @@ For the [integrated terminal example](../examples/terminal/demo.py), install VS 
 
 `record_desktop(output, *, display, fps=60, scale=1.0)` writes a silent MP4 when the context closes. Choose 30 or 60 fps and a scale above zero up to 1. The demo halves each dimension to produce 2040 × 976 video. Desktop mode records every visible window and does not create an editable browser project.
 
-Only use a **disposable private display**. This script sends real clicks, types text and saves the focused file. From a temporary working folder, use a copy of [the example](../examples/live) named `daily-visits` with the initial orange color. Start Streamlit as described above.
+Only use a **disposable private display**. This script sends real clicks, types text and saves the focused file. From a temporary working folder, use a copy of [the example](../examples/live) named `daily-visits` with the initial green color. Start Streamlit as described above.
 
 - Use an isolated 4080 × 1952 Xvfb screen with XTEST, libX11, libXtst, xwininfo and FFmpeg with x11grab. Set `DEMO_DISPLAY` to its display name and supply its Xauthority file. Leave your normal `DISPLAY` unchanged.
 - Place VS Code at (96, 96) and Chrome at (2064, 96), both 1920 × 1760. Open the copy of `app.py` in VS Code and the running app in Chrome. The original scale factors were 3 and 2.7 respectively.
-- Check that the six orange hex digits span (1408, 1388) to (1622, 1392) in physical pixels. Close banners and notifications. The demo uses a 20 px editor font, 32 px line height, 28 px top padding, no breadcrumbs and no minimap. Adjust the helper for any layout differences. The movement helper uses half-resolution coordinates.
+- Check that the six hex digits for green span (1408, 1388) to (1622, 1392) in physical pixels. Close banners and notifications. The demo uses a 20 px editor font, 32 px line height, 28 px top padding, no breadcrumbs and no minimap. Adjust the helper for any layout differences. The movement helper uses half-resolution coordinates.
 - Run `python /path/to/showflow/examples/live/capture_desktop.py` from the temporary folder. It writes `take.mp4`. To encode your own take, substitute that path for the bundled MP4 in the GIF script.
 
 For a guided workflow with separate editor and browser scenes, see [recording a coding tutorial](GUIDE.md#planning-and-recording-a-coding-tutorial).

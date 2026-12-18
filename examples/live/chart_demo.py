@@ -100,8 +100,8 @@ def prepare_demo():
     display = os.environ["DEMO_DISPLAY"]
     if display.split(".")[0] == os.getenv("DISPLAY", "").split(".")[0]:
         raise SystemExit("Use a separate disposable X11 display")
-    if Path("take.mp4").exists() or '#F47C48' not in Path("daily-visits/app.py").read_text():
-        raise SystemExit("Prepare a fresh demo folder with the orange chart")
+    if Path("take.mp4").exists() or '#22C55E' not in Path("daily-visits/app.py").read_text():
+        raise SystemExit("Prepare a fresh demo folder with the green chart")
     tree = subprocess.check_output(["xwininfo", "-display", display, "-root", "-tree"], text=True)
     editors = [line for line in tree.splitlines() if "Visual Studio Code" in line
                and "app.py" in line and "1920x1760+96+96 " in line]

@@ -4,7 +4,7 @@
 
 ## Showflow in action
 
-[![Saving a color change in VS Code triggers a Streamlit rerun in Chrome. The bars change from orange to blue.](docs/media/streamlit.gif)](docs/media/streamlit.mp4)
+[![Saving a color change in VS Code triggers a Streamlit rerun in Chrome. The bars change from green to blue.](docs/media/streamlit.gif)](docs/media/streamlit.mp4)
 
 Showflow records VS Code and Chrome together. Saving a new color in [app.py](examples/live/app.py) triggers a Streamlit rerun, then the pointer reveals Thursday’s and Friday’s totals.
 
