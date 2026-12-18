@@ -8,7 +8,7 @@ Run the command examples from the repository root after installation. Since the 
 
 ## Install the Python API
 
-Follow the [installation instructions](../README.md#installation) for Python 3.11–3.13, FFmpeg and virtual environment setup. From a checkout, install with `python -m pip install .`. Alternatively download the distributions artifact from a successful GitHub Actions Checks run and install the extracted wheel with `python -m pip install showflow-0.1.9-py3-none-any.whl`.
+Follow the [installation instructions](GETTING_STARTED.md#installation) for Python 3.11–3.13, FFmpeg and virtual environment setup. From a checkout, install with `python -m pip install .`. Alternatively download the distributions artifact from a successful GitHub Actions Checks run and install the extracted wheel with `python -m pip install showflow-0.1.9-py3-none-any.whl`.
 
 ```sh
 python -m playwright install chromium

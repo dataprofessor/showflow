@@ -1,5 +1,5 @@
 include LICENSE THIRD_PARTY.md README.md requirements.txt
-include docs/GUIDE.md docs/PYPI.md docs/RELEASING.md
+include docs/GETTING_STARTED.md docs/GUIDE.md docs/PYPI.md docs/RELEASING.md
 recursive-include examples *.py *.html *.csv *.json *.txt
 include src/showflow/examples/csv/explore.ipynb
 recursive-include tests *.py
