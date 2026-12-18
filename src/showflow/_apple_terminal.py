@@ -83,6 +83,7 @@ precmd() { printf '\033]133;D;%s\007' "$?" }
                 try:
                     if not select.select([proc.stdout], [], [], 90)[0] or proc.stdout.readline() != b"ready\n":
                         raise RuntimeError("ScreenCaptureKit failed to start. Check Terminal and Screen Recording access.")
+                    pipe.write(b"\x0c")
                     time.sleep(.7)
                     yield
                     time.sleep(.5)

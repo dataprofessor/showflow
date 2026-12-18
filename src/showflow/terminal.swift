@@ -39,7 +39,8 @@ func capture() async throws {
     guard matches.count == 1 else { fail("Expected one dedicated Terminal window, found \(matches.count)") }
     let window = matches[0]
     guard let display = content.displays.first(where: { $0.frame.contains(window.frame) }) else {fail("Window outside screen")}
-    let filter = SCContentFilter(display: display, including: [window])
+    guard ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" else { fail("Disposable runner only") }
+    let filter = SCContentFilter(display: display, excludingWindows: content.windows.filter { $0.windowID != window.windowID })
     let config = SCStreamConfiguration()
     // Hosted Macs can have a 1x display. Match the source and round up for H.264.
     let scale = CGFloat(filter.pointPixelScale)
