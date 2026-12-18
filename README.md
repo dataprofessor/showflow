@@ -8,9 +8,26 @@
 
 Showflow records VS Code and Chrome together. Saving a new color in [app.py](examples/live/app.py) triggers a Streamlit rerun, then the pointer reveals Thursday’s and Friday’s totals.
 
+## Installation
+
+Use **Python 3.11–3.13** in a [virtual environment](docs/GETTING_STARTED.md#create-a-virtual-environment) with [FFmpeg](docs/GETTING_STARTED.md#install-ffmpeg) installed.
+
+```sh
+pip install showflow
+```
+
+For browser recordings, install Chromium with `python -m playwright install chromium`. Run `showflow doctor` to check your setup.
+
+To get the example scripts and demo files, clone the repository with Git.
+
+```sh
+git clone https://github.com/dataprofessor/showflow.git
+cd showflow
+```
+
 ## Quickstart
 
-This is the [script](examples/live/capture_desktop.py) that recorded the demo. It requires a [prepared Linux X11 desktop](docs/GETTING_STARTED.md#desktop-capture) and the [chart_demo helper](examples/live/chart_demo.py) for the mouse and keyboard actions.
+To reproduce the demo, [prepare a Linux X11 desktop](docs/GETTING_STARTED.md#desktop-capture) and run [`python examples/live/capture_desktop.py`](examples/live/capture_desktop.py) from the repository root. The [chart_demo helper](examples/live/chart_demo.py) handles mouse and keyboard actions.
 
 ```python
 from showflow import record_desktop
@@ -26,18 +43,11 @@ with chart_demo() as demo:
 
 Showflow writes [the 60 fps recording](docs/media/streamlit.mp4) to `take.mp4`. For a browser-only example on macOS, Windows or Linux, run [`python examples/quickstart.py`](examples/quickstart.py) after installation.
 
-## Installation
-
-Start with **Python 3.11–3.13** in a virtual environment and [install FFmpeg](docs/GETTING_STARTED.md#install-ffmpeg).
-
-```sh
-git clone https://github.com/dataprofessor/showflow.git
-cd showflow
-python -m pip install .
-python -m playwright install chromium
-showflow doctor
-```
-
 ## Explore
 
-[Setup and troubleshooting](docs/GETTING_STARTED.md) · [Playwright integration](docs/GUIDE.md#bring-a-playwright-page) · [Desktop tutorials](docs/GUIDE.md#planning-and-recording-a-coding-tutorial) · [Full guide](docs/GUIDE.md) · [Development](docs/GETTING_STARTED.md#development)
+- [Setup and troubleshooting](docs/GETTING_STARTED.md)
+- [Playwright integration](docs/GUIDE.md#bring-a-playwright-page)
+- [Desktop tutorials](docs/GUIDE.md#planning-and-recording-a-coding-tutorial)
+- [Terminal recording](docs/GETTING_STARTED.md#terminal-recording) (Linux, from source until 0.1.10 ships)
+- [Full guide](docs/GUIDE.md)
+- [Development](docs/GETTING_STARTED.md#development)

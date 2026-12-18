@@ -17,7 +17,7 @@ if set(Path("dist").iterdir()) != {wheel, source}:
 
 with zipfile.ZipFile(wheel) as whl, tarfile.open(source) as sdist:
     expected_files = {"showflow/" + name for name in (
-        "cli.py", "cursor.js", "demo.html", "lab.html", "lab.json", "editor.html",
+        "studio.py", "_stage.py", "_terminal_window.py", "cli.py", "cursor.js", "demo.html", "lab.html", "lab.json", "editor.html",
         "toolbar.html", "recorder-profile.json", "examples/csv/scenes.json",
     )}
     missing = expected_files.difference(whl.namelist())

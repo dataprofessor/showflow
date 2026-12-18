@@ -147,14 +147,19 @@ def wallpaper(color,size):
     return canvas
 
 
-def frame_matte(canvas,size,x,y,w,h,k):
+def window_shadow(canvas,box,radius,k=1):
+    size=canvas.size
     mask=Image.new('L',size)
-    box=(x,y,x+w-1,y+h-1)
-    ImageDraw.Draw(mask).rounded_rectangle(box,16*k,fill=255)
+    ImageDraw.Draw(mask).rounded_rectangle(box,radius,fill=255)
     shadow=Image.new('L',size)
     shadow.paste(mask,(0,9*k))
     shadow=shadow.filter(ImageFilter.GaussianBlur(18*k)).point(lambda v:v*.36)
     canvas.paste('black',(0,0,*size),shadow)
+    return mask
+
+
+def frame_matte(canvas,size,x,y,w,h,k):
+    mask=window_shadow(canvas,(x,y,x+w-1,y+h-1),16*k,k)
     edges={name:encode_png(canvas.crop((0,t,size[0],t+y)).resize((160,24)))
            for name,t in [('above',0),('below',size[1]-y)]}
     canvas.putalpha(ImageOps.invert(mask))

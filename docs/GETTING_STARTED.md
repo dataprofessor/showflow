@@ -27,14 +27,11 @@ Start in an empty working folder. Use an interpreter in the supported range.
 
 ### Install Showflow
 
-To install the current GitHub version, run these commands in a terminal with Git installed.
-
 ```sh
-git clone https://github.com/dataprofessor/showflow.git
-python -m pip install ./showflow
+pip install showflow
 ```
 
-If you already have the repository, run `python -m pip install .` from its root. Once Showflow is published on PyPI, you can use `python -m pip install showflow` instead of cloning.
+To try unreleased features, clone the repository with Git and run `python -m pip install .` from its root.
 
 The wheel includes fonts for captions and inline code. Kokoro ONNX and its Python dependencies are installed even for silent recordings. The voice data is a separate download.
 
@@ -117,6 +114,30 @@ The linked app contains the final blue chart. To repeat the edit, start with `co
 ## How the README GIF was made
 
 From the repository root, run `python examples/live/make_gif.py` with FFmpeg on your PATH. It reads the bundled [60 fps MP4](media/streamlit.mp4) and writes a looping 20 fps `streamlit.gif` in the current directory. The script refuses to overwrite an existing output. No desktop setup is needed for this step.
+
+### Terminal recording
+
+Showflow 0.1.10 adds standalone terminal recording on Linux. For 0.1.9, install the development version from source to try this example. Complete the Chromium setup above. On Debian or Ubuntu, install the native dependencies with
+
+```sh
+sudo apt install xvfb xauth zsh bash util-linux fonts-dejavu-core python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 libxtst6
+```
+
+```python
+from showflow import Recorder
+
+with Recorder(environment="macos", background="tide",
+              terminal_background="#1E1E1E", terminal_transparency=0.30) as rec:
+    rec.open_terminal()
+    rec.run('echo "Hello from Showflow"')
+rec.export("terminal.mp4")
+```
+
+The recorder runs a real shell in GTK/VTE on a private X11 display. `environment="macos"` styles the window and defaults to zsh. `environment="ubuntu"` defaults to Bash. Both run on Linux. Use `rec.open_terminal(shell="bash")` to override the shell. Replace `background="tide"` with `background_image="wallpaper.jpg"` to use your own image. Transparency ranges from 0 (opaque by default) to 1 (clear) and affects only the standalone terminal body. Output is 2048 × 1080.
+
+Run only trusted, single-line commands. The working directory is temporary, but commands run with your account permissions. Keep secrets out of recordings. By default a failed command raises `CalledProcessError`. Use `check=False` to inspect its return code or `timeout=10` to limit a command to ten seconds.
+
+For the [integrated terminal example](../examples/terminal/demo.py), install VS Code and the desktop dependencies below. Calling `open_editor()` before `open_terminal()` selects VS Code’s Bash terminal.
 
 ### Desktop capture
 

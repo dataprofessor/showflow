@@ -2,6 +2,8 @@
 
 Record a browser walkthrough in Python. Save the capture as an editable project and export MP4s with cursor motion, captions and optional narration. You can re-export without repeating browser actions.
 
+On Linux, you can also [record a standalone terminal](https://github.com/dataprofessor/showflow/blob/master/docs/GETTING_STARTED.md#terminal-recording) with Bash or zsh, or use the VS Code integrated terminal.
+
 ## Installation
 
 Use **Python 3.11–3.13** in a fresh virtual environment. These steps cover browser recordings. Desktop tutorials have [additional Linux requirements](https://github.com/dataprofessor/showflow/blob/master/docs/GUIDE.md#planning-and-recording-a-coding-tutorial).

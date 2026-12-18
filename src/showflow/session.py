@@ -3,6 +3,7 @@ from contextlib import contextmanager, ExitStack
 from pathlib import Path
 import json
 import math
+import re
 import tempfile
 import uuid
 from playwright.sync_api import sync_playwright, Locator
@@ -19,7 +20,7 @@ from . import keysound
 
 
 class Recorder:
-    def __init__(self, project=None, *, page=None, resolution='4k', fps=60, browser=Browser(),
+    def __init__(self, project=None, *, page=None, resolution='4k', fps=60, browser=Browser(), environment=None, terminal_transparency=0.0,
                  camera=Camera(), cursor=Cursor(), captions=Caption(), audio=Audio(), **options):
         if resolution not in ('4k','1080p') or fps not in (30,60):
             raise ValueError('Choose 4k or 1080p and 30 or 60 fps')
@@ -38,16 +39,32 @@ class Recorder:
         self.fps=fps
         self.scale=2 if resolution=='4k' else 1
         self.camera=camera
-        os_name='mac' if browser.os=='macos' else browser.os
+        # Explicit recorder environment wins over the legacy browser setting.
+        selected = browser.os if environment is None else environment
+        self.environment = "macos" if selected == "mac" else selected
+        if self.environment not in ("macos", "ubuntu"):
+            raise ValueError("Choose environment='macos' or 'ubuntu'")
+        os_name = "mac" if self.environment == "macos" else "ubuntu"
+        if os_name == "ubuntu" and browser.name == "safari":
+            raise ValueError("Safari requires the macOS environment")
         style=os_name if cursor.style=='auto' else ('mac' if cursor.style=='macos' else cursor.style)
         if style not in ('mac','ubuntu') or browser.name not in ('chrome','safari','none'):
             raise ValueError('Unknown cursor or browser')
+        if options.get("background") == "auto":
+            options.pop("background")
+        if type(terminal_transparency) not in (int, float) or not 0 <= terminal_transparency <= 1:
+            raise ValueError("terminal_transparency must be a number from 0 to 1")
+        self.terminal_transparency = terminal_transparency
+        self.terminal_background = options.pop("terminal_background", None)
+        if self.terminal_background is not None and not re.fullmatch(r"#[a-fA-F0-9]{6}", str(self.terminal_background)):
+            raise ValueError("Use a #RRGGBB terminal_background")
         self.plan=dict(options,**captions.options(),cursor_style=style,cursor_speed=cursor_speed(cursor.speed),
                        os=os_name,browser_frame=browser.name,theme=browser.theme,zoom=zoom_factor(browser.zoom),
                        keyboard_volume=keysound.volume(audio.keyboard_volume) if audio.keyboard else 0,
                        click_sounds=audio.clicks,pace='natural',optional_captions=True)
         if cursor.movement=='direct':
             self.plan['motion']=dict(curve=0,overshoot=0,vary_clicks=False,approach=0)
+        self.desktop=None
         self.script={}
         self.active=False
         self.inside=False
@@ -69,7 +86,7 @@ class Recorder:
                 if not b or not self.page.viewport_size:
                     raise ValueError('Use a Playwright page with a browser and a fixed viewport')
             else:
-                pw=stack.enter_context(sync_playwright())
+                pw=self._pw=stack.enter_context(sync_playwright())
                 b,self.browser_info=launch_checked(pw)
                 stack.callback(b.close)
                 self.page=b.new_page(viewport=c.viewport,color_scheme=None if c.toolbar.theme=='system' else c.toolbar.theme)
@@ -137,13 +154,17 @@ class Recorder:
 
     def __exit__(self,kind,error,tb):
         try:
-            if kind is None:
+            if self.desktop:
+                self.desktop.close(kind, error, tb)
+            elif kind is None:
                 self._finish()
         finally:
             self.active=False
             self.stack.close()
 
     def export(self,output,**options):
+        if self.desktop:
+            return self.desktop.export(output, **options)
         self._finish()
         return export(self.project,output,**options)
 
@@ -151,7 +172,55 @@ class Recorder:
         if not self.active or self.inside:
             raise RuntimeError('Use an active Recorder outside nested scenes')
 
+    def open_editor(self, path):
+        self._check()
+        if self.external or self.desktop or self.writer.shots:
+            raise RuntimeError("Open the editor first in a new Recorder")
+        from .studio import Studio
+        self.desktop = Studio(self._pw, self.project.root, self.fps, self.environment)
+        self.desktop.editor(path)
+
+    def _studio(self):
+        self._check()
+        if not self.desktop:
+            raise RuntimeError("Call open_editor first")
+        return self.desktop
+
+    def open_terminal(self, *, shell=None):
+        self._check()
+        if self.desktop:
+            if shell not in (None, "bash"):
+                raise ValueError("The integrated terminal uses Bash")
+            return self.desktop.terminal()
+        if self.external or self.writer.shots:
+            raise RuntimeError("Open a standalone terminal before browser actions")
+        from .studio import Studio
+        self.desktop = Studio(self._pw, self.project.root, self.fps, self.environment)
+        self.desktop.terminal_transparency = self.terminal_transparency
+        self.desktop.terminal_background = self.terminal_background
+        if self.plan.get("background") is not None or self.plan.get("background_image"):
+            self.desktop.backdrop = self.cap.layout.background
+        default_shell = "zsh" if self.environment == "macos" else "bash"
+        self.desktop.standalone(default_shell if shell is None else shell)
+
+    def run(self, command, *, check=True, timeout=30):
+        studio = self._studio()
+        if hasattr(studio, "field") or hasattr(studio, "window"):
+            return studio.command(command, check=check, timeout=timeout)
+        return studio.run(command)
+
+    def layout(self, mode):
+        self._studio().layout(mode)
+
+    def replace(self, old, new):
+        self._studio().replace(old, new)
+
+    def save(self):
+        self._studio().save()
+
     def open(self,url,**scene):
+        if self.desktop:
+            return self._studio().open(url, **scene)
         self._check()
         self.page.goto(url,wait_until='domcontentloaded')
         self.page.locator('body').wait_for(state='attached')
@@ -181,6 +250,8 @@ class Recorder:
         return self._act('click',target,**kw)
 
     def hover(self,target,**kw):
+        if self.desktop:
+            return self._studio().hover(target, **kw)
         return self._act('hover',target,**kw)
 
     def show(self,target,**kw):

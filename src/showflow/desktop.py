@@ -90,7 +90,7 @@ def workbench(engine,endpoint,scale):
 
 
 @contextmanager
-def record_desktop(output, *, display, fps=60, scale=1.0):
+def record_desktop(output, *, display, fps=60, scale=1.0, xauthority=None, draw_mouse=True):
     """Record a whole local X11 display, including its pointer, to a silent MP4."""
     import re
     import select
@@ -109,12 +109,15 @@ def record_desktop(output, *, display, fps=60, scale=1.0):
     size = f"scale=trunc(iw*{float(scale)}/2)*2:trunc(ih*{float(scale)}/2)*2:flags=bilinear"
     cmd = [
         "ffmpeg", "-n", "-loglevel", "error", "-progress", "pipe:1",
-        "-f", "x11grab", "-draw_mouse", "1", "-framerate", str(int(fps)),
+        "-f", "x11grab", "-draw_mouse", "1" if draw_mouse else "0", "-framerate", str(int(fps)),
         "-i", display, "-vf", size, "-c:v", "libx264", "-threads", "3",
         "-preset", "ultrafast", "-crf", "9", "-pix_fmt", "yuv420p", str(path),
     ]
+    env = child_env()
+    if xauthority is not None:
+        env["XAUTHORITY"] = str(xauthority)
     with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          env=child_env()) as video:
+                          env=env) as video:
         reader = None
         try:
             # Wait for the first frame before letting the caller interact.
