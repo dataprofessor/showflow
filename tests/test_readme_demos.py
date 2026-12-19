@@ -10,13 +10,14 @@ class ReadmeDemos(unittest.TestCase):
     def test_recording_scripts_match_readme_and_tutorials(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         tutorials = {
+            "live/capture_desktop": "streamlit",
             "live/package": "package",
             "live/installation": "installation",
             "terminal/mac": "mac-terminal",
             "terminal/ubuntu": "ubuntu-terminal",
             "terminal/cli": "terminal",
         }
-        for name in ("quickstart", "live/capture_desktop", *tutorials):
+        for name in ("quickstart", *tutorials):
             with self.subTest(name=name):
                 page = readme
                 if name in tutorials:

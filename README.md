@@ -17,51 +17,7 @@ The bars change from green to blue as VS Code saves [app.py](examples/live/app.p
 
 This side-by-side recording uses Linux. For a first recording on macOS, Windows or Linux, try the [browser Quickstart](#quickstart).
 
-<details>
-<summary>Make this GIF · VS Code and Streamlit on Linux</summary>
-
-<blockquote>
-
-**Prompt for your coding agent**
-
-```text
-Use the Showflow repository at https://github.com/dataprofessor/showflow.
-Follow the desktop capture guide on a private Linux X11 display. Open a
-temporary green copy of the daily-visits app in desktop VS Code and its live
-Streamlit chart in Chrome, side by side on the blue-green background. Check
-window positions and focus before running examples/live/capture_desktop.py
-from the temporary parent folder. Record the edit from #22C55E to #3A8EEE,
-the rerun and the Thursday and Friday tooltips. Verify the bars turn blue.
-Return take.mp4 and a looping take.gif made from that recording.
-```
-
-**Step-by-step instructions**
-
-**1. Prepare the desktop.** [Get the examples](#get-the-examples) and follow the [Linux X11 setup](docs/GETTING_STARTED.md#desktop-capture). The script sends real clicks and keystrokes. Use a private display with both windows already positioned. The [chart helper](examples/live/chart_demo.py) adds the blue-green background.
-
-**2. Record the edit.** Run [this script](examples/live/capture_desktop.py) from the temporary folder containing `daily-visits/app.py` with the green starting color. Replace `/path/to/showflow` with your checkout path.
-
-```sh
-python /path/to/showflow/examples/live/capture_desktop.py
-```
-
-```python
-from showflow import record_desktop
-from chart_demo import chart_demo
-
-with chart_demo(background="blue-green") as demo:
-    with record_desktop("take.mp4", display=demo.display, fps=60, scale=0.5):
-        demo.replace_color("3A8EEE")
-        demo.save()
-        demo.hover("Thursday")
-        demo.hover("Friday")
-```
-
-**3. Export your take.** Run `python /path/to/showflow/examples/to_gif.py take.mp4` to create `take.gif`. For the exact size and 20 fps settings used above, see the [README encoding script](examples/live/make_gif.py). It uses the bundled MP4 by default.
-
-</blockquote>
-
-</details>
+[Make this GIF →](https://dataprofessor.github.io/showflow/tutorials/streamlit/)
 
 ## Installation
 
