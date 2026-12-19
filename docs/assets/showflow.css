@@ -4,7 +4,7 @@
 .md-header,.md-tabs{background:var(--md-default-bg-color);color:var(--md-default-fg-color)}
 .md-tabs{border-bottom:1px solid var(--sf-line)}
 .md-typeset .sf-intro{display:grid;grid-template-columns:0.92fr 1.3fr;gap:4%;align-items:center;margin:1.5rem 0 2.5rem;padding:2.2rem 1.8rem;border-radius:1rem;background:linear-gradient(113deg,#207fff15,#14e5ac16)}
-.sf-label{font-weight:750;letter-spacing:.12em;text-transform:uppercase;font-size:.61rem;color:var(--md-accent-fg-color)}
+.sf-label{font-weight:750;letter-spacing:.12em;text-transform:uppercase;font-size:.61rem;color:var(--md-primary-fg-color)}
 .md-typeset .sf-copy h1{font-size:clamp(1.7rem,3.6vw,2.65rem);line-height:1.08;font-weight:760;letter-spacing:-.05em;color:var(--md-default-fg-color);margin:.5rem 0 .9rem}
 .sf-demo img,.sf-gallery img{border-radius:.55rem;box-shadow:0 .5rem 1.6rem #03204521;display:block;width:100%}
 .sf-demo p:last-child{font-size:.7rem;text-align:right}.sf-demo p:last-child a{float:left;font-weight:650}
