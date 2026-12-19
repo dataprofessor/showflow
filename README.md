@@ -184,10 +184,21 @@ Expand **Make this GIF** for a copyable agent prompt and the recording script an
 
 ### Share your product
 
+<table>
+<tr>
+<td width="42%" valign="middle">
+
 - **Product demos** — Show how a feature works, like [finding Showflow’s release files on PyPI](examples/live/package.py).
 - **Animated GIFs** — Use the [FFmpeg example](docs/GETTING_STARTED.md#how-the-readme-gif-was-made) to turn a short Showflow recording into a looping GIF for blog posts, webpages, or social media posts.
 
+</td>
+<td width="58%" valign="middle">
+
 ![Chromium shows the Showflow install command on PyPI, then opens Release history and Release files.](docs/media/package.gif)
+
+</td>
+</tr>
+</table>
 
 <details>
 <summary>Make this GIF · Explore Showflow on PyPI</summary>
@@ -262,11 +273,22 @@ Chromium fills a private 1280 × 800 display, so no desktop wallpaper appears. T
 
 ### Teach a workflow
 
+<table>
+<tr>
+<td width="42%" valign="middle">
+
 - **Onboarding** — Guide new users through setup with a [tour of Streamlit’s installation guide](examples/live/installation.py).
 - **Coding tutorials** — Show a [VS Code edit and the resulting Streamlit chart](examples/live/capture_desktop.py) side by side.
 - **Course videos** — [Reuse one browser recording](docs/GUIDE.md#reuse-an-existing-capture) to make a silent clip and a narrated lesson.
 
+</td>
+<td width="58%" valign="middle">
+
 ![Chromium opens Setup and installation on docs.streamlit.io and scrolls to the pip and Streamlit commands.](docs/media/installation.gif)
+
+</td>
+</tr>
+</table>
 
 <details>
 <summary>Make this GIF · Find the Streamlit installation commands</summary>
@@ -338,12 +360,23 @@ Chromium fills a private 1280 × 800 display. The walkthrough shows where to fin
 
 ### Troubleshoot issues
 
+<table>
+<tr>
+<td width="42%" valign="middle">
+
 - **Command-line guides** — Record a standalone terminal session showing a failed command, the fix, and the resulting output.
 - **Bug reports** — Record the steps that trigger a bug using an [existing Playwright page](docs/GUIDE.md#bring-a-playwright-page).
 
 #### macOS · Apple Terminal and zsh
 
+</td>
+<td width="58%" valign="middle">
+
 ![Apple Terminal runs the Sunday query, lists the available weekdays, and returns 210 visits for Friday.](docs/media/mac-terminal.gif)
+
+</td>
+</tr>
+</table>
 
 <details>
 <summary>Make this GIF · Apple Terminal</summary>
@@ -427,7 +460,21 @@ ScreenCaptureKit recorded the Apple Terminal window on macOS 26. We tinted the t
 
 <blockquote>
 
+<table>
+<tr>
+<td width="42%" valign="middle">
+
+- **Diagnose the error** — Run the Sunday query in GNOME Terminal and check [the CSV](examples/terminal/visits.csv) for available days.
+- **Verify the fix** — Retry with Friday and confirm the result is 210 visits.
+
+</td>
+<td width="58%" valign="middle">
+
 ![GNOME Terminal over Ubuntu’s purple Noble Numbat wallpaper. Bash reports missing Sunday data, lists the CSV and returns 210 visits for Friday.](docs/media/ubuntu-terminal.gif)
+
+</td>
+</tr>
+</table>
 
 <details>
 <summary>Make this GIF · Ubuntu GNOME Terminal</summary>
@@ -505,7 +552,21 @@ Showflow recorded GNOME Terminal and Ubuntu’s default Noble Numbat wallpaper t
 
 <blockquote>
 
+<table>
+<tr>
+<td width="42%" valign="middle">
+
+- **Reproduce the issue** — Run the [weekday lookup](examples/terminal/visits.py) for Sunday in Xfce Terminal.
+- **Check the output** — Inspect the CSV and rerun the command for Friday to confirm 210 visits.
+
+</td>
+<td width="58%" valign="middle">
+
 ![Xfce Terminal floats over a blue desktop. Bash reports missing data for Sunday. After checking visits.csv, the Friday query returns 210 visits.](docs/media/terminal.gif)
+
+</td>
+</tr>
+</table>
 
 <details>
 <summary>Make this GIF · Diagnose a missing day</summary>
