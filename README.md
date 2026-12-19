@@ -191,12 +191,12 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 - **Product demos** — Show how a feature works, like [finding Showflow’s release files on PyPI](examples/live/package.py).
 - **Animated GIFs** — Use the [FFmpeg example](docs/GETTING_STARTED.md#how-the-readme-gif-was-made) to turn a short Showflow recording into a looping GIF for blog posts, webpages, or social media posts.
 
-[Make this GIF →](https://dataprofessor.github.io/showflow/tutorials/package/)
-
 </td>
 <td width="58%" valign="middle">
 
 ![Chromium shows the Showflow install command on PyPI, then opens Release history and Release files.](docs/media/package.gif)
+
+[Make this GIF →](https://dataprofessor.github.io/showflow/tutorials/package/)
 
 </td>
 </tr>
@@ -212,12 +212,12 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 - **Coding tutorials** — Show a [VS Code edit and the resulting Streamlit chart](examples/live/capture_desktop.py) side by side.
 - **Course videos** — [Reuse one browser recording](docs/GUIDE.md#reuse-an-existing-capture) to make a silent clip and a narrated lesson.
 
-[Make this GIF →](https://dataprofessor.github.io/showflow/tutorials/installation/)
-
 </td>
 <td width="58%" valign="middle">
 
 ![Chromium opens Setup and installation on docs.streamlit.io and scrolls to the pip and Streamlit commands.](docs/media/installation.gif)
+
+[Make this GIF →](https://dataprofessor.github.io/showflow/tutorials/installation/)
 
 </td>
 </tr>
@@ -234,12 +234,12 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 - **Command-line guides** — Record a standalone terminal session showing a failed command, the fix, and the resulting output.
 - **Bug reports** — Record the steps that trigger a bug using an [existing Playwright page](docs/GUIDE.md#bring-a-playwright-page).
 
-[Make this GIF →](https://dataprofessor.github.io/showflow/tutorials/mac-terminal/)
-
 </td>
 <td width="58%" valign="middle">
 
 ![Apple Terminal runs the Sunday query, lists the available weekdays, and returns 210 visits for Friday.](docs/media/mac-terminal.gif)
+
+[Make this GIF →](https://dataprofessor.github.io/showflow/tutorials/mac-terminal/)
 
 </td>
 </tr>
@@ -257,12 +257,12 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 - **Diagnose the error** — Run the Sunday query in GNOME Terminal and check [the CSV](examples/terminal/visits.csv) for available days.
 - **Verify the fix** — Retry with Friday and confirm the result is 210 visits.
 
-[Make this GIF →](https://dataprofessor.github.io/showflow/tutorials/ubuntu-terminal/)
-
 </td>
 <td width="58%" valign="middle">
 
 ![GNOME Terminal over Ubuntu’s purple Noble Numbat wallpaper. Bash reports missing Sunday data, lists the CSV and returns 210 visits for Friday.](docs/media/ubuntu-terminal.gif)
+
+[Make this GIF →](https://dataprofessor.github.io/showflow/tutorials/ubuntu-terminal/)
 
 </td>
 </tr>
@@ -284,12 +284,12 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 - **Reproduce the issue** — Run the [weekday lookup](examples/terminal/visits.py) for Sunday in Xfce Terminal.
 - **Check the output** — Inspect the CSV and rerun the command for Friday to confirm 210 visits.
 
-[Make this GIF →](https://dataprofessor.github.io/showflow/tutorials/terminal/)
-
 </td>
 <td width="58%" valign="middle">
 
 ![Xfce Terminal floats over a blue desktop. Bash reports missing data for Sunday. After checking visits.csv, the Friday query returns 210 visits.](docs/media/terminal.gif)
+
+[Make this GIF →](https://dataprofessor.github.io/showflow/tutorials/terminal/)
 
 </td>
 </tr>
