@@ -10,8 +10,8 @@ Keep releases on 0.1.x until the owner changes the version policy. Increment the
 
 ## Verify and publish
 
-Review [the PyPI description](PYPI.md), the license notices and the version before dispatching **Publish Showflow** on the default branch.
+Review [the PyPI description](https://github.com/dataprofessor/showflow/blob/master/docs/PYPI.md), the license notices and the version before dispatching **Publish Showflow** on the default branch.
 
 - Leave **production** unchecked for a dry run. The reusable Checks workflow runs the tests, builds both distributions, validates their contents, and installs the wheel on Linux, Windows and macOS. Download the `distributions` artifact for local review.
 - For an authorized release, select **production**. The workflow repeats those checks and sends that run’s tested artifacts directly to PyPI after the environment approval. Pushes, tags and pull requests never publish.
-- Verify the version and description on PyPI. Install the exact version in a fresh virtual environment, install Chromium, then run `showflow doctor` and the [quickstart](../README.md#quickstart).
+- Verify the version and description on PyPI. Install the exact version in a fresh virtual environment, install Chromium, then run `showflow doctor` and the [quickstart](https://github.com/dataprofessor/showflow/blob/master/README.md#quickstart).

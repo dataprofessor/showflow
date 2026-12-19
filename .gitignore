@@ -19,3 +19,8 @@ tide.png
 .tools/
 .pytest_cache/
 .coverage
+
+# Zensical build output
+/site/
+/.cache/
+/docs/reference.md

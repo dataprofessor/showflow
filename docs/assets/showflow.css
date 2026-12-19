@@ -1,0 +1,21 @@
+:root{--md-text-font:system-ui;--md-code-font:monospace}
+[data-md-color-scheme]{--md-primary-fg-color:#165ac2;--md-accent-fg-color:#007e68;--sf-line:#889bb739}
+[data-md-color-scheme=slate]{--md-primary-fg-color:#72b3ff;--md-accent-fg-color:#4ae9bd}
+.md-header,.md-tabs{background:var(--md-default-bg-color);color:var(--md-default-fg-color)}
+.md-tabs{border-bottom:1px solid var(--sf-line)}
+.md-typeset .sf-intro{display:grid;grid-template-columns:0.92fr 1.3fr;gap:4%;align-items:center;margin:1.5rem 0 2.5rem;padding:2.2rem 1.8rem;border-radius:1rem;background:linear-gradient(113deg,#207fff15,#14e5ac16)}
+.sf-label{font-weight:750;letter-spacing:.12em;text-transform:uppercase;font-size:.61rem;color:var(--md-accent-fg-color)}
+.md-typeset .sf-copy h1{font-size:clamp(1.7rem,3.6vw,2.65rem);line-height:1.08;font-weight:760;letter-spacing:-.05em;color:var(--md-default-fg-color);margin:.5rem 0 .9rem}
+.sf-demo img,.sf-gallery img{border-radius:.55rem;box-shadow:0 .5rem 1.6rem #03204521;display:block;width:100%}
+.sf-demo p:last-child{font-size:.7rem;text-align:right}.sf-demo p:last-child a{float:left;font-weight:650}
+.md-typeset .sf-copy .md-button{border-radius:.45rem;padding:.55em .9em;margin-right:.6rem;background:#1762d5;border-color:#1762d5;color:white}
+.sf-link{display:inline-block;font-weight:600;margin-top:.5rem}
+.sf-choices,.sf-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem}
+.sf-gallery{grid-template-columns:repeat(2,1fr)}
+.sf-choices>div,.sf-gallery>div{padding:1rem 1.15rem;border-radius:.65rem;border:1px solid var(--sf-line)}
+.md-typeset .sf-choices h3{margin-top:0;font-weight:650}
+.sf-choices p:last-child,.sf-gallery p:last-child{margin-bottom:0;font-weight:600}
+@media(max-width:850px){.md-typeset .sf-intro,.sf-choices,.sf-gallery{grid-template-columns:1fr;gap:.6rem}.md-typeset .sf-intro{padding:1rem;margin:.5rem 0 1rem}.sf-copy p{margin:.6rem 0}}
+.sf-choices>div{display:flex;flex-direction:column}
+.sf-choices>div p:last-child{margin-top:auto}
+.sf-choices>div p:nth-child(2){margin-top:.4rem}

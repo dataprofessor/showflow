@@ -1,0 +1,48 @@
+[project]
+site_url = "https://dataprofessor.github.io/showflow/"
+site_name = "Showflow"
+site_description = "Record real browser and desktop demos with Python."
+repo_url = "https://github.com/dataprofessor/showflow"
+repo_name = "dataprofessor/showflow"
+extra_css = ["assets/showflow.css"]
+exclude_docs = "PYPI.md"
+nav = [
+  {"Home" = "index.md"},
+  {"Get started" = "GETTING_STARTED.md"},
+  {"Tutorials" = [
+    {"Gallery" = "tutorials/index.md"},
+    {"VS Code and Streamlit" = "tutorials/streamlit.md"},
+    {"Explore PyPI" = "tutorials/package.md"},
+    {"Streamlit installation" = "tutorials/installation.md"},
+    {"Apple Terminal" = "tutorials/mac-terminal.md"},
+    {"Ubuntu GNOME Terminal" = "tutorials/ubuntu-terminal.md"},
+    {"Debian Xfce Terminal" = "tutorials/terminal.md"}
+  ]},
+  {"User guide" = "GUIDE.md"},
+  {"API reference" = "reference.md"},
+  {"Development" = [
+    {"Architecture" = "development/architecture.md"},
+    {"Design decisions" = "development/design-decisions.md"},
+    {"Recording standards" = "development/recording.md"},
+    {"Testing" = "development/testing.md"},
+    {"Releases" = "RELEASING.md"}
+  ]}
+]
+
+[project.theme]
+logo = "assets/logo.svg"
+favicon = "assets/logo.svg"
+font = false
+features = ["navigation.tabs","navigation.footer","navigation.top","content.code.copy","search.highlight"]
+[[project.theme.palette]]
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+[[project.theme.palette]]
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"

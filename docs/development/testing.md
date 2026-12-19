@@ -2,7 +2,7 @@
 
 ## Development loop
 
-Follow the [checkout setup](../../CONTRIBUTING.md#set-up-a-checkout). Run focused tests during development and the full suite before handing off a change.
+Follow the [checkout setup](https://github.com/dataprofessor/showflow/blob/master/CONTRIBUTING.md#set-up-a-checkout). Run focused tests during development and the full suite before handing off a change.
 
 ```sh
 python -m unittest discover -s tests -p "test_readme_demos.py"
@@ -29,7 +29,7 @@ ffmpeg -v error -xerror -i spoken.mp4 -f null -
 
 ## Platform checks
 
-- Run the [live browser and terminal examples](../../README.md#use-cases) using the documented dependencies. For the terminal example, verify the expected Sunday failure, CSV inspection and Friday result of 210 visits.
+- Run the [live browser and terminal examples](https://github.com/dataprofessor/showflow/blob/master/README.md#use-cases) using the documented dependencies. For the terminal example, verify the expected Sunday failure, CSV inspection and Friday result of 210 visits.
 - Use [a private X11 display](../GETTING_STARTED.md#desktop-capture) for desktop tests. Some tests require `SHOWFLOW_TERMINAL_TEST=1`, GTK/VTE, Xvfb or desktop VS Code. Enable them only on a prepared machine. Check the [visual review steps](recording.md#visual-review).
 - Test [Apple Terminal](../GETTING_STARTED.md#macos) on a Mac with permission to record. A macOS-style browser frame on Linux cannot verify this path.
 
@@ -44,6 +44,6 @@ python -m twine check --strict dist/*
 python scripts/check_dist.py
 ```
 
-For the [wheel smoke test](../../scripts/smoke.py), copy `scripts/smoke.py` and `docs/PYPI.md` into a new empty directory outside the checkout. Review the two Python examples before running them. Activate a fresh environment with the built wheel, install Chromium, run `showflow download` and then `python smoke.py` from that directory. This uses the live Python docs and local speech data. Test fixtures in this script are strictly for automated checks.
+For the [wheel smoke test](https://github.com/dataprofessor/showflow/blob/master/scripts/smoke.py), copy `scripts/smoke.py` and `docs/PYPI.md` into a new empty directory outside the checkout. Review the two Python examples before running them. Activate a fresh environment with the built wheel, install Chromium, run `showflow download` and then `python smoke.py` from that directory. This uses the live Python docs and local speech data. Test fixtures in this script are strictly for automated checks.
 
 Report OS, Python, Showflow, Playwright, browser and FFmpeg versions, install source, elapsed times, failures and workarounds. Keep sensitive logs private. These checks do not publish a release.

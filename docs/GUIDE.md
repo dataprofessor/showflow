@@ -635,9 +635,9 @@ showflow record examples/plans/streamlit.json --os ubuntu --theme dark --resolut
 showflow record examples/plans/streamlit.json --os mac --browser-frame safari
 ```
 
-The Ubuntu Chrome frame approximates Ubuntu's Yaru desktop theme with right-aligned window controls and a neutral tab strip. It uses the unmodified Ubuntu Sans variable font from Canonical’s [fonts-ubuntu package](https://archive.ubuntu.com/ubuntu/pool/main/f/fonts-ubuntu/fonts-ubuntu_0.869+git20240321-0ubuntu1_all.deb), distributed under the [Ubuntu Font Licence](../src/showflow/fonts/Ubuntu-LICENSE.txt).
+The Ubuntu Chrome frame approximates Ubuntu's Yaru desktop theme with right-aligned window controls and a neutral tab strip. It uses the unmodified Ubuntu Sans variable font from Canonical’s [fonts-ubuntu package](https://archive.ubuntu.com/ubuntu/pool/main/f/fonts-ubuntu/fonts-ubuntu_0.869+git20240321-0ubuntu1_all.deb), distributed under the [Ubuntu Font Licence](https://github.com/dataprofessor/showflow/blob/master/src/showflow/fonts/Ubuntu-LICENSE.txt).
 
-On Mac, both toolbar styles prefer the macOS system font (San Francisco). When unavailable, the recorder embeds a local Latin subset of [Inter](https://rsms.me/inter/) from @fontsource-variable/inter 5.3.2 under the [SIL Open Font License](../src/showflow/fonts/Inter-LICENSE.txt). Keep the fonts folder alongside toolbar.py. Other scripts fall back to fonts installed on the recording machine. Website typography remains under the site's control.
+On Mac, both toolbar styles prefer the macOS system font (San Francisco). When unavailable, the recorder embeds a local Latin subset of [Inter](https://rsms.me/inter/) from @fontsource-variable/inter 5.3.2 under the [SIL Open Font License](https://github.com/dataprofessor/showflow/blob/master/src/showflow/fonts/Inter-LICENSE.txt). Keep the fonts folder alongside toolbar.py. Other scripts fall back to fonts installed on the recording machine. Website typography remains under the site's control.
 
 The address field omits credentials, query parameters and fragments. Paths, tab titles and page contents may still expose private data. Cursor traces use page coordinates. Add the toolbar height to the y coordinate when comparing them with video pixels.
 

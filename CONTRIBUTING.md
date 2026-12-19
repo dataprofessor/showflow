@@ -38,3 +38,16 @@ Review the resulting diff and test evidence yourself.
 4. Check the [CI results](https://github.com/dataprofessor/showflow/actions/workflows/ci.yml). Maintainers handle [releases](docs/RELEASING.md) separately.
 
 Keep credentials, private recordings, browser profiles and voice samples out of commits, logs and issue attachments. If a report needs sensitive details, contact the maintainer privately.
+
+## Preview the documentation
+
+From the repository root with Python 3.12, run the following in a virtual environment.
+
+```sh
+python -m pip install -r requirements-docs.txt
+python scripts/docs_reference.py
+zensical build --strict
+zensical serve
+```
+
+Edit pages in `docs/` and navigation in `zensical.toml`. Regenerate `docs/reference.md` after changing public signatures. The [Documentation workflow](.github/workflows/docs.yml) builds the site and publishes it to GitHub Pages on relevant pushes to `master`. To publish manually, select **Actions → Documentation → Run workflow** on `master`. The repository's Pages source must be **GitHub Actions**.

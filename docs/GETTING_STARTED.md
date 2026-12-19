@@ -98,7 +98,7 @@ For narrated demos, pass `pacing="adaptive"` to shorten automatic pauses where t
 | Locator matches multiple elements | Pass a unique locator such as `rec.page.get_by_role("link", name="API reference", exact=True)`. |
 | Voice files missing or damaged | Run `showflow download` and repeat `showflow doctor`. |
 
-The same [Quickstart script](../examples/quickstart.py) is available in the repository. For full window capture, see the [live browser examples](../README.md#use-cases).
+The same [Quickstart script](https://github.com/dataprofessor/showflow/blob/master/examples/quickstart.py) is available in the repository. For full window capture, see the [live browser examples](https://github.com/dataprofessor/showflow/blob/master/README.md#use-cases).
 
 ## Run the Streamlit app from the preview
 
@@ -122,14 +122,14 @@ Install the repository checkout with `python -m pip install .` and complete the 
 
 #### macOS
 
-On macOS 15 or later, install Xcode Command Line Tools (`xcode-select --install`) and allow Screen Recording for the app launching the script. See [the native Terminal example](../examples/terminal/mac.py). From the repository root, run
+On macOS 15 or later, install Xcode Command Line Tools (`xcode-select --install`) and allow Screen Recording for the app launching the script. See [the native Terminal example](https://github.com/dataprofessor/showflow/blob/master/examples/terminal/mac.py). From the repository root, run
 
 ```sh
 cd examples/terminal
 python mac.py
 ```
 
-Showflow opens a separate Apple Terminal window, starts an interactive zsh session and captures that window with ScreenCaptureKit. Keep it visible and avoid switching tabs or typing into it. The window uses your Terminal profile. Choose the font, colors and size there before recording. The Linux background and transparency options do not style Apple Terminal. To frame the exported video on a local wallpaper, follow [the macOS example](../README.md#troubleshoot-issues). The framing step uses FFmpeg and Pillow independently of the recorder.
+Showflow opens a separate Apple Terminal window, starts an interactive zsh session and captures that window with ScreenCaptureKit. Keep it visible and avoid switching tabs or typing into it. The window uses your Terminal profile. Choose the font, colors and size there before recording. The Linux background and transparency options do not style Apple Terminal. To frame the exported video on a local wallpaper, follow [the macOS example](https://github.com/dataprofessor/showflow/blob/master/README.md#troubleshoot-issues). The framing step uses FFmpeg and Pillow independently of the recorder.
 
 The README GIF shows Apple Terminal on a disposable macOS 26 runner. The [recording setup](https://github.com/dataprofessor/showflow/blob/014270f4be494c81dddec8d795bb3e395206f22c/.github/workflows/mac-terminal.yml) uses a 104 × 24 dark profile with 15 pt Menlo. The demo activates a Python virtual environment named `showflow`, shortens the runner hostname, and pauses between command arguments. To preserve the red, yellow and green window buttons, the runner records the Terminal area of its disposable display and excludes other windows. The standard recorder captures only the selected window and keeps your username and hostname out of its prompt. In that mode, macOS may display a sharing badge.
 
@@ -157,15 +157,15 @@ The recorder runs a real shell in GTK/VTE on a private X11 display. `environment
 
 Run only trusted, single-line commands. The working directory is temporary, but commands run with your account permissions. Keep secrets out of recordings. By default a failed command raises `CalledProcessError`. Use `check=False` to inspect its return code or `timeout=10` to limit a command to ten seconds.
 
-For the [integrated terminal example](../examples/terminal/demo.py), install VS Code and the desktop dependencies below. Calling `open_editor()` before `open_terminal()` selects VS Code’s Bash terminal.
+For the [integrated terminal example](https://github.com/dataprofessor/showflow/blob/master/examples/terminal/demo.py), install VS Code and the desktop dependencies below. Calling `open_editor()` before `open_terminal()` selects VS Code’s Bash terminal.
 
 ### Desktop capture
 
-[The desktop demo script](../examples/live/capture_desktop.py) calls Showflow’s `record_desktop` to capture a local X11 display and its pointer. [chart_demo.py](../examples/live/chart_demo.py) drives the mouse and keyboard. The helper uses fixed coordinates and assumes both apps are already open. Install NumPy with `python -m pip install numpy` for the `background="blue-green"` option. This example sets the gradient, rounded corners and shadows on the disposable display before capture. Omit the option to keep the display unchanged.
+[The desktop demo script](https://github.com/dataprofessor/showflow/blob/master/examples/live/capture_desktop.py) calls Showflow’s `record_desktop` to capture a local X11 display and its pointer. [chart_demo.py](https://github.com/dataprofessor/showflow/blob/master/examples/live/chart_demo.py) drives the mouse and keyboard. The helper uses fixed coordinates and assumes both apps are already open. Install NumPy with `python -m pip install numpy` for the `background="blue-green"` option. This example sets the gradient, rounded corners and shadows on the disposable display before capture. Omit the option to keep the display unchanged.
 
 `record_desktop(output, *, display, fps=60, scale=1.0)` writes a silent MP4 when the context closes. Choose 30 or 60 fps and a scale above zero up to 1. The demo halves each dimension to produce 2040 × 976 video. Desktop mode records every visible window and does not create an editable browser project.
 
-Only use a **disposable private display**. This script sends real clicks, types text and saves the focused file. The [example app](../examples/live/app.py) ships with the final blue chart. From the repository root, prepare a green copy without modifying your checkout.
+Only use a **disposable private display**. This script sends real clicks, types text and saves the focused file. The [example app](https://github.com/dataprofessor/showflow/blob/master/examples/live/app.py) ships with the final blue chart. From the repository root, prepare a green copy without modifying your checkout.
 
 ```sh
 repo="$(pwd)"
@@ -228,9 +228,9 @@ Captions and speech are off by default. Keep project folders private if they con
 
 ## Development
 
-See [Contributing](../CONTRIBUTING.md) for the development workflow and [testing](development/testing.md) for clean installation checks.
+See [Contributing](https://github.com/dataprofessor/showflow/blob/master/CONTRIBUTING.md) for the development workflow and [testing](development/testing.md) for clean installation checks.
 
-The library and its bundled assets live in [src/showflow](../src/showflow). See [examples](../examples) for runnable demos and [tests](../tests) for regression coverage.
+The library and its bundled assets live in [src/showflow](https://github.com/dataprofessor/showflow/tree/master/src/showflow). See [examples](https://github.com/dataprofessor/showflow/tree/master/examples) for runnable demos and [tests](https://github.com/dataprofessor/showflow/tree/master/tests) for regression coverage.
 
 From the repository root, after installing FFmpeg and activating your virtual environment, run
 
