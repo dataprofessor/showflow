@@ -116,7 +116,14 @@ rec.export("tutorial.mp4")
 python first_demo.py
 ```
 
-Open **`tutorial.mp4`** to watch the silent 1080p video. The `narration` lines are saved in **`tutorial.project`** for later. Use a fresh folder for another take.
+### What does Showflow save?
+
+This browser example creates two outputs in your working folder.
+
+- **`tutorial.mp4`** is the silent 1080p video you can watch or share. You choose its filename in `rec.export()`.
+- **`tutorial.project/`** is the editable project folder. It stores the captured frames, scene timing and narration text. The name comes from the first argument to `Recorder`, so `Recorder("my_demo")` creates `my_demo.project/`.
+
+Keep the entire project folder to [export another version](docs/GUIDE.md#reuse-an-existing-capture) with narration or a different resolution without repeating the browser actions. Use a fresh folder for another take.
 
 <details>
 <summary>Add narration without recording again</summary>
