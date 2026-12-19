@@ -287,7 +287,26 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 
 ## Use with AI coding agents
 
-Copy a prompt from any [recording tutorial](https://dataprofessor.github.io/showflow/tutorials/) into Codex or Claude Code, or describe your own recording. Give it a public URL, the outcome you want and the output format.
+**1. Install Showflow.** Paste this prompt into Codex or Claude Code on the computer that will run the recording.
+
+```text
+Set up Showflow for browser recording. Detect my operating system and
+install any missing prerequisites. Use Python 3.11–3.13 in a new virtual
+environment. Make sure FFmpeg with libx264 and drawtext, plus FFprobe,
+are on PATH. In the activated environment, run these commands in order:
+
+python -m pip install showflow
+python -m playwright install chromium
+python -m pip check
+showflow doctor
+
+On Linux, install any missing Chromium system libraries. Fix failed
+checks and rerun them. Skip the optional voice files for silent videos.
+Tell me which checks passed, what remains blocked and how to reactivate
+the environment.
+```
+
+**2. Record a demo.** Use the prompt below, pick one from the [recording tutorials](https://dataprofessor.github.io/showflow/tutorials/) or describe your own recording. Include a public URL, the outcome you want and the output format.
 
 > Use Showflow to record the official Python documentation at https://docs.python.org/3/. Open Tutorial, show the chapter list and export a silent 1080p MP4. Check the final frame and return the video.
 
