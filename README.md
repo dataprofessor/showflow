@@ -63,21 +63,6 @@ with chart_demo(background="blue-green") as demo:
 
 </details>
 
-## Why Showflow?
-
-- **Guide the viewer.** Use natural cursor movement, automatic zoom, captions and keyboard sounds. Browser recordings default to 4K at 60 fps.
-- **Reuse your work.** [Bring an existing Playwright page](docs/GUIDE.md#bring-a-playwright-page) or write a new script. Re-export editable projects without repeating clicks.
-- **Work locally.** Record and [narrate with Kokoro](docs/GETTING_STARTED.md#add-local-narration) without an LLM, API key or hosted account.
-
-## How Showflow works
-
-Write a Python script yourself or describe the demo to an AI coding agent that writes and runs it for you. Either way, you can choose between two recording paths.
-
-![Showflow’s editable browser project and direct capture paths both produce MP4 video, with optional GIF conversion.](docs/media/how-showflow-works.png)
-
-- **Editable project** — Use `Recorder` for a browser walkthrough. Showflow saves the frames and timing in a `.project` folder so you can add narration or change captions later without repeating the clicks.
-- **Direct capture** — Record a Playwright page, a Linux desktop or a terminal session straight to MP4 when you only need the finished video.
-
 ## Installation
 
 Use [Python 3.11–3.13 in a virtual environment](docs/GETTING_STARTED.md#create-a-virtual-environment) with [FFmpeg and FFprobe](docs/GETTING_STARTED.md#install-ffmpeg).
@@ -103,6 +88,21 @@ showflow doctor
 | Multiple desktop windows together | — | — | [X11](docs/GETTING_STARTED.md#desktop-capture) |
 
 A dash means native capture is unavailable. For Apple Terminal, [install from source](#get-the-examples). To reproduce the desktop demo from a Mac or Windows PC, you can use a [Linux cloud computer](#use-with-ai-coding-agents).
+
+## Why Showflow?
+
+- **Guide the viewer.** Use natural cursor movement, automatic zoom, captions and keyboard sounds. Browser recordings default to 4K at 60 fps.
+- **Reuse your work.** [Bring an existing Playwright page](docs/GUIDE.md#bring-a-playwright-page) or write a new script. Re-export editable projects without repeating clicks.
+- **Work locally.** Record and [narrate with Kokoro](docs/GETTING_STARTED.md#add-local-narration) without an LLM, API key or hosted account.
+
+## How Showflow works
+
+Write a Python script yourself or describe the demo to an AI coding agent that writes and runs it for you. Either way, you can choose between two recording paths.
+
+![Showflow’s editable browser project and direct capture paths both produce MP4 video, with optional GIF conversion.](docs/media/how-showflow-works.png)
+
+- **Editable project** — Use `Recorder` for a browser walkthrough. Showflow saves the frames and timing in a `.project` folder so you can add narration or change captions later without repeating the clicks.
+- **Direct capture** — Record a Playwright page, a Linux desktop or a terminal session straight to MP4 when you only need the finished video.
 
 ## Quickstart
 
