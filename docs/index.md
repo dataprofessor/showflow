@@ -30,6 +30,18 @@ Record a browser walkthrough once. Export a silent demo, add a voiceover or shar
 
 </div>
 
+## Install Showflow
+
+Use [Python 3.11–3.13 and FFmpeg](GETTING_STARTED.md#installation) in a virtual environment. Local recording needs no API key.
+
+```sh
+pip install showflow
+python -m playwright install chromium
+showflow doctor
+```
+
+[Follow the Quickstart](GETTING_STARTED.md#quickstart) · [Add narration](GETTING_STARTED.md#add-local-narration) · [Use a coding agent](GUIDE.md#intent-and-agent-tools)
+
 ## What do you want to record?
 
 <div class="sf-choices" markdown>
@@ -65,15 +77,3 @@ Show a command, diagnose an error and verify the fix in Apple Terminal, GNOME Te
 </div>
 
 </div>
-
-## Install Showflow
-
-Use [Python 3.11–3.13 and FFmpeg](GETTING_STARTED.md#installation) in a virtual environment. Local recording needs no API key.
-
-```sh
-pip install showflow
-python -m playwright install chromium
-showflow doctor
-```
-
-[Follow the Quickstart](GETTING_STARTED.md#quickstart) · [Add narration](GETTING_STARTED.md#add-local-narration) · [Use a coding agent](GUIDE.md#intent-and-agent-tools)
