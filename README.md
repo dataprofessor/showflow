@@ -245,14 +245,11 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 </tr>
 </table>
 
-<details>
-<summary>Linux · GNOME Terminal and Bash on Ubuntu 24.04 LTS</summary>
-
-<blockquote>
-
 <table>
 <tr>
 <td width="42%" valign="middle">
+
+#### Linux · GNOME Terminal and Bash on Ubuntu 24.04 LTS
 
 - **Diagnose the error** — Run the Sunday query in GNOME Terminal and check [the CSV](examples/terminal/visits.csv) for available days.
 - **Verify the fix** — Retry with Friday and confirm the result is 210 visits.
@@ -268,18 +265,11 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 </tr>
 </table>
 
-</blockquote>
-
-</details>
-
-<details>
-<summary>Linux · Xfce Terminal and Bash on Debian 13</summary>
-
-<blockquote>
-
 <table>
 <tr>
 <td width="42%" valign="middle">
+
+#### Linux · Xfce Terminal and Bash on Debian 13
 
 - **Reproduce the issue** — Run the [weekday lookup](examples/terminal/visits.py) for Sunday in Xfce Terminal.
 - **Check the output** — Inspect the CSV and rerun the command for Friday to confirm 210 visits.
@@ -294,10 +284,6 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 </td>
 </tr>
 </table>
-
-</blockquote>
-
-</details>
 
 ## Use with AI coding agents
 
