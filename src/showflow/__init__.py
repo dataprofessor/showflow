@@ -1,5 +1,6 @@
 """Record once, narrate and export many times."""
 from .desktop import record_desktop
+from .privacy import Privacy, redact_video
 try:
     from .api import Audio, Browser, Camera, Caption, Cursor, Narration, Project, export
     from .session import Recorder

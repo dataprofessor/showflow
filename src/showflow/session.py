@@ -18,12 +18,16 @@ from .browser_runtime import launch_checked
 from .preferences import zoom_factor
 from . import keysound
 from .evidence import Guard, origin, sidecar
+from .privacy import Privacy, scrub, clean
 
 
 class Recorder:
     def __init__(self, project=None, *, page=None, resolution='4k', fps=60, browser=Browser(), environment=None, terminal_transparency=0.0,
                  camera=Camera(), cursor=Cursor(), captions=Caption(), audio=Audio(), authenticity="strict",
-                 provenance=False, pace="natural", **options):
+                 provenance=False, pace="natural", privacy=Privacy(), **options):
+        if not isinstance(privacy, Privacy):
+            raise TypeError("Use Privacy(mode='mask' or 'blur', selectors=(... ,))")
+        self.privacy = privacy
         if pace not in ("natural", "brisk", "guided", "fixed"):
             raise ValueError("Unknown pacing")
         self.auto_labels = self.auto_voice = False
@@ -101,11 +105,16 @@ class Recorder:
                 stack.callback(b.close)
                 self.page=b.new_page(viewport=c.viewport,color_scheme=None if c.toolbar.theme=='system' else c.toolbar.theme)
             p=self.page
+            init = p.add_init_script(script=self.privacy._script())
+            if init is not None:
+                stack.callback(init.close)
             self.guard.attach(p)
             stack.callback(self.guard.detach)
             original=p.viewport_size
             if self.external:
                 stack.callback(self._restore,original,{k:v for k,v in vars(p).items() if k in self._attrs})
+                for frame in p.frames:
+                    frame.evaluate(self.privacy._script())
                 if original!=c.viewport:
                     p.set_viewport_size(c.viewport)
             c.toolbar.setup(b)
@@ -131,6 +140,9 @@ class Recorder:
             vars(p).pop(k,None)
         vars(p).update(attrs)
         if not p.is_closed():
+            for frame in p.frames:
+                if not frame.is_detached():
+                    frame.evaluate("window.__sfPrivacy?.dispose()")
             p.evaluate("""()=>{window.__tourCursor?.dispose?.();
               const z=window.__recorderZoom;
               if(z){document.documentElement.style.setProperty('zoom',...z);delete window.__recorderZoom}}""")
@@ -138,12 +150,13 @@ class Recorder:
                 p.set_viewport_size(viewport)
 
     def _ready(self):
+        self.page.evaluate(self.privacy._script())
         ready(self.page,self.plan)
 
     def _save(self,action,caption,narration,geometry):
         w=self.writer
         w.actions.append(action)
-        w.captions.append(caption)
+        w.captions.append(scrub(caption))
         mode=self.camera.mode
         shot=dict(geometry=geometry,camera={'smart':'smart','fixed':self.camera.max_zoom,'off':1}[mode],
                   max_zoom=self.camera.max_zoom,smooth=self.camera.smooth)
@@ -153,6 +166,7 @@ class Recorder:
             shot['keystrokes']=sorted(self.cap.keystrokes)
         w.shots.append(shot)
         if narration:
+            narration = clean(narration)
             self.script[str(len(w.shots))]=dict(text=narration) if isinstance(narration,str) else narration
 
     def _finish(self):
@@ -165,7 +179,7 @@ class Recorder:
             self.guard.require_result()
             self.writer.info["evidence"] = dict(
                 self.guard.report(), presentation=dict(
-                    frame=self.plan["browser_frame"], camera=self.camera.mode,
+                    frame=self.plan["browser_frame"], camera=self.camera.mode, redaction=self.privacy.mode,
                     cursor=self.plan["cursor_style"], captions=self.plan["captions"],
                     keyboard_volume=self.plan["keyboard_volume"]))
             self.writer.finish()
@@ -267,6 +281,8 @@ class Recorder:
 
     def run(self, command, *, check=True, timeout=30, expect_output=None):
         studio = self._studio()
+        if scrub(command) != command:
+            raise ValueError("Possible credential in terminal command. Use a safe command.")
         if hasattr(studio, "field") or hasattr(studio, "window"):
             result = studio.command(command, check=check, timeout=timeout)
             if expect_output is not None and (not expect_output or expect_output not in result.stdout):
@@ -330,9 +346,14 @@ class Recorder:
             if not caption and action in ("show", "click", "scroll"):
                 from .record import locate
                 label = p.title() if options.get("overview") else locate(p, target).inner_text(timeout=3000)
-                caption = " ".join(label.split())[:90]
+                if not options.get("overview") and locate(p, target).evaluate(
+                    "e=>!!(e.closest('[data-showflow-private]') || e.querySelector('[data-showflow-private]'))"
+                ):
+                    label = "[redacted]"
+                caption = scrub(" ".join(label.split()))[:90]
             if self.auto_voice and narration is None:
                 narration = caption
+        caption = scrub(caption)
         step=dict(options,action=action,target=target,caption=caption)
         before = p.url
         try:
@@ -452,6 +473,7 @@ class Recorder:
         self._ready()
         if hold is not None and not .05<=hold<=60:
             raise ValueError('Hold must be between 0.05 and 60 seconds')
+        caption = scrub(caption)
         self.inside=True
         c.keystrokes=[]
         start=c.elapsed

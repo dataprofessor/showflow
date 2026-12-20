@@ -44,3 +44,22 @@ Project.load("tutorial").export("spoken.mp4", narration=True)
 Use a fresh project name for a new take. A different click or a changed web page needs a new recording. Direct helpers such as `record_page` and `record_desktop` produce a video without this editable timeline.
 
 [Choose a voice](features/narration.md) · [Export settings](features/export.md) · [Project API](api/project.md#project)
+
+## Replace one recorded scene
+
+**Source only.** Run `python examples/verified.py` from the repository root to create `verified.project`. Then record the new destination and replace scene 2. Showflow copies the other scenes without repeating their browser actions.
+
+```python
+import showflow as sf
+
+with sf.Recorder("redo", resolution="1080p", fps=30, browser=sf.Browser(name="none")) as rec:
+    rec.open("https://docs.python.org/3/tutorial/index.html", caption="The Python Tutorial")
+    rec.expect_text("The Python Tutorial")
+
+updated = sf.Project.load("verified").replace_scene(2, rec.project, output="updated")
+updated.export("updated.mp4", quality="fast", provenance=True)
+```
+
+Both original projects stay intact. Use one-based capture numbers, even if you reordered the timeline. The replacement defaults to the first scene of the new recording. Pass `source_scene=2` to choose its second scene. Each selected scene must occur once in its timeline.
+
+Use strict, editable browser projects with matching capture settings, including resolution, frame rate, browser frame and cursor. Attach WAV narration after replacement. Review transitions and later steps to confirm they still make sense.

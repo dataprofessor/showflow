@@ -13,8 +13,10 @@ from time import monotonic
 
 from PIL import Image
 if __package__:
+    from .privacy import Privacy
     from .evidence import Guard, PROBE, sidecar
 else:
+    from privacy import Privacy
     from evidence import Guard, PROBE, sidecar
 
 
@@ -54,12 +56,15 @@ class _Session:
 
 
 @contextmanager
-def record_page(page, output, *, fps=60, show_actions=False, authenticity="strict", provenance=False):
+def record_page(page, output, *, fps=60, show_actions=False, authenticity="strict", provenance=False, privacy=Privacy()):
     """Yield the same sync Page and save a silent MP4 on successful exit."""
     guard = Guard(authenticity)
     with tempfile.TemporaryDirectory() as tmp:
+        init = page.add_init_script(script=privacy._script())
         guard.attach(page)
         try:
+            for frame in page.frames:
+                frame.evaluate(privacy._script())
             source = guard.check(page.url, page.evaluate(PROBE) if guard.enabled else "")
             session = _Session(tmp,output,fps,page.screenshot(type='jpeg',quality=94))
             cast = page.screencast
@@ -67,21 +72,29 @@ def record_page(page, output, *, fps=60, show_actions=False, authenticity="stric
                 with cast.show_actions() if show_actions else nullcontext():
                     yield page
             end = guard.check(page.url, page.evaluate(PROBE) if guard.enabled else "")
+            session.receive({'data':page.screenshot(type='jpeg',quality=94)})
         finally:
             guard.detach()
-        session.receive({'data':page.screenshot(type='jpeg',quality=94)})
+            if init is not None:
+                init.close()
+            for frame in page.frames:
+                if not frame.is_detached() and not page.is_closed():
+                    frame.evaluate("window.__sfPrivacy?.dispose()")
         session.finish()
         if provenance:
             sidecar(output, dict(guard.report("direct"), start_origin=source, end_origin=end))
 
 
 @asynccontextmanager
-async def async_record_page(page, output, *, fps=60, show_actions=False, authenticity="strict", provenance=False):
+async def async_record_page(page, output, *, fps=60, show_actions=False, authenticity="strict", provenance=False, privacy=Privacy()):
     """Async counterpart of record_page. Encoding runs off the event loop."""
     guard = Guard(authenticity)
     with tempfile.TemporaryDirectory() as tmp:
+        init = await page.add_init_script(script=privacy._script())
         guard.attach(page)
         try:
+            for frame in page.frames:
+                await frame.evaluate(privacy._script())
             source = guard.check(page.url, await page.evaluate(PROBE) if guard.enabled else "")
             session = _Session(tmp,output,fps,await page.screenshot(type='jpeg',quality=94))
             cast = page.screencast
@@ -89,9 +102,14 @@ async def async_record_page(page, output, *, fps=60, show_actions=False, authent
                 async with await cast.show_actions() if show_actions else nullcontext():
                     yield page
             end = guard.check(page.url, await page.evaluate(PROBE) if guard.enabled else "")
+            session.receive({'data':await page.screenshot(type='jpeg',quality=94)})
         finally:
             guard.detach()
-        session.receive({'data':await page.screenshot(type='jpeg',quality=94)})
+            if init is not None:
+                await init.close()
+            for frame in page.frames:
+                if not frame.is_detached() and not page.is_closed():
+                    await frame.evaluate("window.__sfPrivacy?.dispose()")
         await asyncio.to_thread(session.finish)
         if provenance:
             await asyncio.to_thread(sidecar, output, dict(guard.report("direct"), start_origin=source, end_origin=end))

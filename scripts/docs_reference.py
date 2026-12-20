@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 pages = {
+    'privacy': {'Privacy': '**Source only.** Mask sensitive browser elements by default.', 'redact_video': '**Source only.** Write a separate MP4 with selected regions hidden.'},
     'quick': {'record': 'Capture and export a single MP4 on successful exit.'},
     'session': {'Recorder':'Capture a browser project or drive a supported native session. Use a context manager, then export the finished recording.'},
     'api': {'Project':'Load an existing project directory and export without repeating actions.', 'export':'Render a saved project as an MP4. Narration is off by default.', 'Browser':'Choose the browser frame, platform appearance, theme and page zoom.', 'Camera':'Control framing and maximum zoom.', 'Cursor':'Choose cursor style, movement and speed.', 'Caption':'Configure caption placement and styling.', 'Audio':'Configure keyboard and click sounds.', 'Narration':'Select a local voice or hosted speech provider.'},
@@ -23,6 +24,8 @@ out = [
 # The examples use the public package namespace. Signatures come from the source
 # so documenting a new argument never requires importing browser dependencies.
 guides = {
+    'Privacy': 'Use CSS selectors to cover additional fields. See [privacy and redaction](features/privacy.md).',
+    'redact_video': 'Returns the sample count, regions, mode and audio setting. See [local OCR and manual regions](features/privacy.md).',
     'record': 'Use `with showflow.record("demo.mp4") as rec:` with a fresh output path. See [presets and verification](features/verification.md).',
     'Recorder': """**Returns** a context manager. Use a new project name or path (a unique name is generated if omitted). Pass a synchronous Playwright `page` to use your own browser. Capture at `1080p` or `4k`, at 30 or 60 fps. Set `browser`, `camera`, `cursor`, `captions` and `audio` with the configuration objects below. A boolean also works for captions.
 
@@ -156,6 +159,7 @@ from showflow import {name}
 [Complete Playwright example](features/browser.md#record-an-existing-playwright-page) · [Editable alternative](#recorder)"""
 
 methods = {
+    'Project.replace_scene': ('**Source only.** Replace one capture scene in a new project. See [project editing](projects.md).', 'updated = project.replace_scene(2, "redo", output="updated")'),
     'Recorder.review': ('**Source only.** Inspect the latest MP4 and optionally check expected text with Tesseract. See [Visual review](features/review.md).', 'report = rec.review()\nreport.save("review.html")'),
     'Recorder.validate': ('Return capture evidence after successful completion.', 'report = rec.validate()'),
     'Recorder.scroll_to': ('Scroll to a live target.', 'rec.scroll_to("css=h2 >> nth=1")'),
@@ -202,9 +206,9 @@ def signature(fn):
 sections = {
     'recorder': ('Recorder sessions', ['record', 'Recorder']),
     'project': ('Projects and export', ['Project', 'export']),
-    'settings': ('Appearance and sound', ['Browser', 'Camera', 'Cursor', 'Caption', 'Audio']),
+    'settings': ('Appearance and sound', ['Browser', 'Camera', 'Cursor', 'Caption', 'Audio', 'Privacy']),
     'narration': ('Speech synthesis', ['Narration']),
-    'capture': ('Direct capture', ['record_page', 'async_record_page', 'record_desktop']),
+    'capture': ('Direct capture', ['record_page', 'async_record_page', 'record_desktop', 'redact_video']),
     'agent': ('Python automation', ['Agent']),
 }
 index = out

@@ -6,14 +6,15 @@ from importlib.metadata import version
 from . import credentials, stock_voice
 
 
-COMMANDS = ("agent", "demo", "export", "instructions", "record", "repair",
+COMMANDS = ("agent", "demo", "export", "instructions", "record", "redact", "repair",
             "stock-voice", "tutorial", "verify")
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] in COMMANDS:
-        module = import_module("." + argv[0].replace("-", "_"), __package__)
+        name = "privacy" if argv[0] == "redact" else argv[0].replace("-", "_")
+        module = import_module("." + name, __package__)
         return module.main(argv[1:])
 
     parser = argparse.ArgumentParser(

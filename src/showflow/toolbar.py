@@ -1,8 +1,10 @@
 """Single-tab browser appearance, rendered on an isolated page."""
 if __package__:
+    from .privacy import scrub
     from . import polish
     from .preferences import CHROME_SCALES, DEFAULT_CHROME_SCALE
 else:
+    from privacy import scrub
     import polish
     from preferences import CHROME_SCALES, DEFAULT_CHROME_SCALE
 if __package__:
@@ -72,7 +74,8 @@ class Toolbar:
         if not self.top or getattr(page,'_native',False):
             return
         host,path=address(page.url)
-        title=page.title()[:256]
+        title=scrub(page.title())[:256]
+        path=scrub(path)
         source=page.evaluate("""() => document.querySelector('link[rel~="icon"]')?.href || ''""")
         key=(host,path,title,source)
         if key==self.last:

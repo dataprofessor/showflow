@@ -10,10 +10,12 @@ if __package__:
     from .keysound import RATE
     from . import hosted_voice
     from .credentials import child_env
+    from .privacy import scrub
 else:
     from keysound import RATE
     import hosted_voice
     from credentials import child_env
+    from privacy import scrub
 
 PROVIDERS = ("kokoro", "piper", *hosted_voice.KEYS)
 
@@ -58,6 +60,8 @@ def prepare(manifest, edits, count, tmp, model=None, rate=1, *, kokoro_voice=Non
             import re
             pattern='|'.join(re.escape(k) for k in sorted(pronunciation,key=len,reverse=True))
             text=re.sub(r'(?<!\w)(?:'+pattern+r')(?!\w)',lambda m:pronunciation[m.group()],text)
+        if text and scrub(text) != text:
+            raise ValueError(f"Remove possible credentials from narration for scene {key}")
         pending.append((index,delay,source,text))
     lines = [text for _,_,_,text in pending if text is not None]
     if tts is None:

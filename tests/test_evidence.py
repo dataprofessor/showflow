@@ -118,3 +118,14 @@ class EvidenceTests(unittest.TestCase):
             self.assertNotIn("secret", data)
             self.assertEqual(json.loads(data)["output_sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
             self.assertEqual(rec.validate()["events"][-1]["outcome"], "text in viewport")
+            original = rec.project.root / "project.json"
+            before = original.read_bytes()
+            updated = rec.project.replace_scene(1, rec.project, source_scene=2, output=root/"redo")
+            info = json.loads((updated.root/"project.json").read_text())
+            self.assertEqual(info["scenes"][0], json.loads(before)["scenes"][1])
+            self.assertEqual(info["evidence"]["events"][0]["replacement_source_scene"], 2)
+            self.assertEqual({p.stem for p in (updated.root/"capture").glob("*.jpg")},
+                             {key for _, key, _ in info["scenes"][1]["runs"]})
+            with self.assertRaises(FileExistsError):
+                rec.project.replace_scene(1, updated, output=updated.root)
+            self.assertEqual(original.read_bytes(), before)

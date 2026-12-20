@@ -1,11 +1,13 @@
 if __package__:
     from .browser_runtime import launch_checked
+    from .privacy import scrub
     from . import keysound
     from .credentials import child_env
     from . import polish
     from . import pacing
 else:
     from browser_runtime import launch_checked
+    from privacy import scrub
     import keysound
     from credentials import child_env
     import polish
@@ -223,6 +225,9 @@ def run_step(page, plan, step, cap, workspace=None):
             target.wait_for(state='visible')
         except PlaywrightTimeout:
             raise StaleTarget('Fallback missing') from None
+    if action in ("type", "fill") and (scrub(step["value"]) != step["value"] or
+            target.evaluate("el=>el.type==='password' || !!el.closest('[data-showflow-private]')")):
+        raise ValueError("Do not enter credentials or type in protected fields while recording")
     pace=plan.get('pace','fixed')
     if action=='show' and not step.get('overview') and not target.evaluate('''el=>{
         const r=el.getBoundingClientRect();
@@ -436,8 +441,10 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
     start = monotonic()
     plan=apply_preset(plan)
     if __package__:
+        from .privacy import Privacy
         from .evidence import Guard, origin, sidecar
     else:
+        from privacy import Privacy
         from evidence import Guard, origin, sidecar
     guard = Guard(plan.get("authenticity", "strict"))
     if not workspace and guard.enabled:
@@ -527,6 +534,7 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                             cap.project.atlas(style_name,sprites(browser,POINTER,scale,style_name))
                     page._scale = scale
                     page.set_default_timeout(plan.get('timeout_ms',25000))
+                    page.add_init_script(script=Privacy(**plan.get("privacy", {}))._script())
                     guard.attach(page)
                     page.goto(plan['url'],wait_until='domcontentloaded')
                     guard.inspect(page)
@@ -552,6 +560,8 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                                 const right = scroll?.getBoundingClientRect().left || r.right;
                                 return [r.left/innerWidth,r.top/innerHeight,right/innerWidth,r.bottom/innerHeight];
                             }''')
+                        if not workspace and step.get("caption"):
+                            step["caption"] = scrub(step["caption"])
                         before = page.url
                         stats=run_step(page,plan,step,cap,workspace)
                         if not workspace:

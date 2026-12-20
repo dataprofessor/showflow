@@ -184,6 +184,11 @@ class Project:
             raise FileNotFoundError(f'No saved project at {p}')
         return cls(p.resolve())
 
+    def replace_scene(self, number, replacement, *, output, source_scene=1):
+        """Copy one freshly recorded scene into a new project without replay."""
+        from .splice import replace_scene
+        return replace_scene(self, number, Project.load(replacement), source_scene, output)
+
     def export(self,output,**kwargs):
         return export(self,output,**kwargs)
 

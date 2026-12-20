@@ -1,5 +1,9 @@
 """Browser tools for a supervising agent. Only dispatched steps enter the video."""
 import json
+if __package__:
+    from .privacy import clean
+else:
+    from privacy import clean
 from urllib.parse import urlsplit
 if __package__:
     from .feedback import StaleTarget
@@ -33,7 +37,7 @@ SCAN=r"""([query,skip])=>{
  const matches=[];
  for(const el of nodes){
     if(!el.getClientRects().length || getComputedStyle(el).visibility==='hidden' ||
-       el.closest('[aria-hidden=true]'))continue;
+       el.closest('[aria-hidden=true],[data-showflow-private]') || el.querySelector('[data-showflow-private]'))continue;
     const tag=el.localName;
     const name=norm(el.getAttribute('aria-label') || el.labels?.[0]?.innerText ||
         el.placeholder || (el.matches('input,textarea,[contenteditable]')?'':el.innerText) || el.title || '');
@@ -73,7 +77,7 @@ class Tools:
             css=item.pop('css')
             self.refs[i]=(self.page.url,css,dict(item))
             item['id']=i
-        return dict(path=urlsplit(self.page.url).path,title=self.page.title(),**batch)
+        return clean(dict(path=urlsplit(self.page.url).path,title=self.page.title(),**batch))
 
     def resolve(self,i):
         if type(i) is not int or i not in self.refs:
@@ -179,7 +183,7 @@ def drive(page,plan,steps,output,perform):
             continue
         # Never retry an action that may already have taken effect.
         accepted.append(step)
-        output.with_suffix('.accepted.json').write_text(json.dumps(dict(plan,steps=accepted),indent=2))
+        output.with_suffix('.accepted.json').write_text(json.dumps(clean(dict(plan,steps=accepted)),indent=2))
         tools.refs.clear()
         emit(event='recorded',scene=len(accepted),timing=stats['timing'],
              elapsed=round(stats['video_end'],2),stable=stats['geometry'].get('settled'),
