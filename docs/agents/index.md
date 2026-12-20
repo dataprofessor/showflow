@@ -1,0 +1,43 @@
+# Use Showflow with a coding agent
+
+Codex or Claude Code can plan and run a Python script on the computer where it has access. Showflow handles capture and export. For a manual workflow, use the [Python Quickstart](../GETTING_STARTED.md#quickstart).
+
+## Installation prompt
+
+Paste this prompt into Codex or Claude Code on the computer that will run the recording.
+
+```text
+Set up Showflow for browser recording. Detect my operating system and
+install any missing prerequisites. Use Python 3.11–3.13 in a new virtual
+environment. Make sure FFmpeg with libx264 and drawtext, plus FFprobe,
+are on PATH. In the activated environment, run these commands in order:
+
+python -m pip install showflow
+python -m playwright install chromium
+python -m pip check
+showflow doctor
+
+On Linux, install any missing Chromium system libraries. Fix failed
+checks and rerun them. Skip the optional voice files for silent videos.
+Tell me which checks passed, what remains blocked and how to reactivate
+the environment.
+```
+
+## Recording prompt
+
+```text
+Use Showflow to record the official Python docs at https://docs.python.org/3/.
+Open Tutorial and show the chapter list. Choose the timing automatically.
+Save a silent 1080p MP4 and keep the editable project. Verify the final
+frame, then return the file paths and the Python script.
+```
+
+For a different demo, specify the real URL or application, the result viewers should see and the output format. Keep credentials and private windows out of the capture.
+
+## Choose the computer
+
+- **Browser** — Use macOS, Windows or Linux with Chromium.
+- **Editor and browser together** — Use a private Linux X11 display. From a Mac or Windows PC you can ask an agent to run the [VS Code tutorial](../tutorials/streamlit.md) on a Linux cloud machine. A job can continue with your laptop off if that machine and job remain active.
+- **Apple Terminal** — Use a compatible Mac and the [source installation](../GETTING_STARTED.md#install-showflow).
+
+[More prompts](../tutorials/index.md) · [Python Agent tools](tools.md)

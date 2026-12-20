@@ -1,0 +1,46 @@
+# What is a .project folder?
+
+The [browser Quickstart](GETTING_STARTED.md#quickstart) saves two outputs. Share **tutorial.mp4** with viewers. Keep **tutorial.project/** to make another version without opening the site again.
+
+`Recorder("tutorial")` chooses the project name. `rec.export("tutorial.mp4")` chooses the video filename independently.
+
+| Keep together | What it contains |
+| --- | --- |
+| `project.json` and capture assets | Scene information and the recorded frames |
+| `timeline.json` | The order and timing of the scenes |
+| `narration.json` | Speech text supplied during capture |
+
+Copy the **entire folder** if you move the project. Keep it private if the recording contains sensitive text or screenshots.
+
+## Edit a scene
+
+Open `editor.html` inside the project folder in a browser. Select `timeline.json`, adjust a caption or scene duration and download the edited timeline. Keep the original file for comparison. To render with your changes, run this beside the project and the downloaded `edited.json` file.
+
+```sh
+showflow export tutorial.project edited.mp4 --timeline edited.json --captions
+```
+
+## Make a review copy
+
+Run this beside `tutorial.project/`. It reads the original frames and leaves your first MP4 intact.
+
+```python
+from showflow import Project
+
+project = Project.load("tutorial")
+project.export("review.mp4", quality="draft")
+```
+
+## Add a voiceover
+
+Run `showflow download` once for local Kokoro voices. Then use the narration lines saved by the Quickstart.
+
+```python
+from showflow import Project
+
+Project.load("tutorial").export("spoken.mp4", narration=True)
+```
+
+Use a fresh project name for a new take. A different click or a changed web page needs a new recording. Direct helpers such as `record_page` and `record_desktop` produce a video without this editable timeline.
+
+[Choose a voice](features/narration.md) · [Export settings](features/export.md) · [Project API](api/project.md#project)

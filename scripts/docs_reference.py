@@ -1,5 +1,6 @@
-"""Generate a static API index using Showflow's Python signatures."""
+"""Generate a API reference using Showflow's Python signatures."""
 import ast
+import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 pages = {
@@ -9,25 +10,252 @@ pages = {
     'desktop':{'record_desktop':'Capture a private X11 display to a silent MP4.'},
     'workflow':{'Agent':'Plan and record a walkthrough from an intent and trusted sources.'}
 }
-out=['# Python API reference','Import these names from `showflow`. This reference follows the repository checkout. See the [user guide](GUIDE.md) for examples and [installation](GETTING_STARTED.md#install-showflow) for source-only features.']
+out = [
+    '# Python API reference',
+    'Use Python 3.11–3.13 on macOS, Windows or Linux. These signatures follow the repository. '
+    'Unless marked **Source only**, these APIs are available in PyPI 0.1.9. '
+    'Check your version with `showflow --version`. '
+    '[Install from source](GETTING_STARTED.md#install-showflow) for the 0.1.10 development API.',
+
+]
+
+# The examples use the public package namespace. Signatures come from the source
+# so documenting a new argument never requires importing browser dependencies.
+guides = {
+    'Recorder': """**Returns** a context manager. Use a new project name or path (a unique name is generated if omitted). Pass a synchronous Playwright `page` to use your own browser. Capture at `1080p` or `4k`, at 30 or 60 fps. Set `browser`, `camera`, `cursor`, `captions` and `audio` with the configuration objects below. A boolean also works for captions.
+
+On the development version, `environment` selects `macos` or `ubuntu` styling and the default terminal shell. Linux X11 supports Bash and zsh. Apple Terminal requires macOS appearance and zsh. `terminal_transparency` is a fraction from 0 to 1. Styling cannot enable a different operating system's capture APIs.
+
+```python
+from showflow import Recorder
+
+with Recorder("lesson", resolution="1080p", fps=30, captions=True) as rec:
+    rec.open("https://docs.python.org/3/")
+    rec.click("Tutorial", caption="Open the Python tutorial")
+    rec.page.wait_for_url("**/tutorial/index.html")
+    rec.show("css=h1")
+rec.export("lesson.mp4")
+```
+
+**Browser actions** return a dictionary with timing or geometry data. Call them inside the context. A target can be unique exact text, a selector such as `css=h1` or a synchronous Playwright locator. Optional scene arguments include `caption` (one line), `narration` (saved for export) and `hold` (seconds). See [browser automation](features/browser.md).
+
+**Native sessions** require the source install. Use a fresh recorder and open the editor or terminal first. After the context exits, call `rec.export("session.mp4")` with a new filename. [Desktop setup](features/desktop.md) · [Terminal example](tutorials/mac-terminal.md)""",
+    'Project': """Use a **path** to a complete folder. The examples assume you ran the [Quickstart](GETTING_STARTED.md#quickstart).
+
+```python
+from showflow import Project
+
+project = Project.load("tutorial")
+project.export("review.mp4", quality="draft")
+```
+
+[What to keep](projects.md) · [Render options](#export)""",
+    'export': """**Returns** a statistics dictionary. Supply a Project or project path, then an MP4 destination. With `preflight=True`, pass `None` as output to get an estimate without rendering.
+
+| Option | Accepted values |
+| --- | --- |
+| narration | Boolean or [Narration](#narration). True selects local Kokoro. |
+| quality | `draft` (720p30), `fast`, `balanced` or `quality` |
+| resolution | `source`, `720p`, `1080p`, `vertical`, or `4k` from 4K input |
+| fps | 30 or 60. Omit to keep the source cadence. |
+| captions | Boolean or [Caption](#caption). Omit to use the saved settings. |
+| caption_opacity | Number from 0 to 1 or percentage string |
+| pacing | `original`, `reading`, `adaptive` or `compact` |
+
+```python
+from showflow import export
+
+stats = export("tutorial", "small.mp4", resolution="720p", fps=30)
+```
+
+[Re-export a capture](features/export.md)""",
+    'Browser': 'Choose a Chromium frame (`chrome`, `safari` or `none`). Use `macos` or `ubuntu` for os. Safari styling needs macOS appearance. Theme accepts `light`, `dark` or `system`. Zoom is a factor, so 1.2 means 120%. [Browser styling](features/appearance.md)',
+    'Camera': 'Mode accepts `smart`, `fixed` or `off`. Limit magnification to 1–3 with max_zoom. Enable smooth to ease transitions. [Camera guide](features/camera.md)',
+    'Cursor': 'Style follows the frame with `auto` or use `mac` or `ubuntu`. Speed ranges from 0.05 to 5. Choose `natural` or `direct` movement. [Pointer controls](features/cursor.md)',
+    'Caption': 'Enable captions to display scene text. Combine top or bottom with left, center or right, e.g. `top-left`. Pick a font and a hex badge color. Opacity overrides transparency. The default panel opacity is 50%. [Caption styling](features/captions.md)',
+    'Audio': 'Enable keyboard and click sounds independently. Set keyboard_volume from 0 to 1. Voice settings belong to Narration. [Keyboard sound](features/cursor.md#keyboard-sound)',
+    'Narration': """**Returns** a speech configuration. Run `showflow download` once for Kokoro. Pass the object to [export](#export). Hosted calls send text to the provider and can incur charges.
+
+| Field | Meaning |
+| --- | --- |
+| provider, voice, model | `kokoro` uses stock voices. `piper` takes an ONNX model path without a voice. `fish`, `assemblyai` and `elevenlabs` use provider IDs. |
+| speed, volume | Speech rate from 0.5 to 2 and gain from 0 to 1 |
+| cache, persistent | Reuse speech. Persistent storage requires a hosted provider and caching enabled. |
+| credentials | Optional path to a private credentials file |
+| pronunciation | Map words to spoken replacements. Defaults to an empty dictionary. |
+| script | Optional JSON path overriding the project's narration lines |
+
+```python
+from showflow import Narration
+
+voice = Narration(voice="af_heart", speed=1.05)
+voice.preview("Open the Python tutorial.", "voice.wav")
+```
+
+[Voices and credentials](features/narration.md)""",
+    'Agent': """**Returns** a Python controller. Choose the `dataprofessor` preset or None. Supply a trusted planner callable for custom actions, an optional lesson environment path (`env`), and recorder fps and resolution plus optional export narration. Browser tours run across platforms. Native coding lessons require Linux. No hosted language model is required.
+
+```python
+from showflow import Agent
+
+agent = Agent()
+print(agent.plan("Tour the Python documentation"))
+```
+
+[Planner examples](agents/tools.md) · [Coding agent prompts](agents/index.md)""",
+    'record_desktop': """**Linux X11 only.** Yields the absolute output Path. Pass a private display string and an MP4 path. Use 30 or 60 fps and a scale above 0 through 1. Every visible window is recorded.
+
+**Source only** — Omit `xauthority` (Xauthority file path) and `draw_mouse` (include the pointer) on PyPI 0.1.9.
+
+```python
+import os
+import time
+from showflow import record_desktop
+
+# Set PRIVATE_DISPLAY to a prepared, isolated X11 display.
+with record_desktop("desktop.mp4", display=os.environ["PRIVATE_DISPLAY"]):
+    time.sleep(3)
+```
+
+[Prepare a private display](GETTING_STARTED.md#desktop-capture) · [Record two windows](tutorials/streamlit.md)""",
+}
+
+for name, settings, arg in [
+    ('Browser', 'theme="dark", zoom=1.2', 'browser'),
+    ('Camera', 'mode="smart", max_zoom=1.25', 'camera'),
+    ('Cursor', 'speed=0.4', 'cursor'),
+    ('Caption', 'enabled=True, opacity="70%"', 'captions'),
+    ('Audio', 'keyboard=False, clicks=True', 'audio'),
+]:
+    guides[name] += f"""
+
+Returns a configuration object. Pass it to [Recorder](#recorder).
+
+```python
+from showflow import Recorder, {name}
+
+with Recorder("{arg}-demo", {arg}={name}({settings})) as rec:
+    rec.open("https://docs.python.org/3/", caption="Python documentation")
+rec.export("{arg}-demo.mp4")
+```"""
+
+for name in ('record_page', 'async_record_page'):
+    prefix, wait = ('async ', 'await ') if name.startswith('async') else ('', '')
+    guides[name] = f"""Yields the caller's Playwright page. Keep the viewport fixed and the page open. Supply the MP4 destination, fps (30 or 60) and show_actions to include Playwright annotations. Use this inside your existing {prefix or 'sync '}script with a live `page`.
+
+```python
+from showflow import {name}
+
+{prefix}with {name}(page, "docs.mp4"):
+    {wait}page.goto("https://docs.python.org/3/")
+    {wait}page.wait_for_timeout(1500)
+```
+
+[Complete Playwright example](features/browser.md#record-an-existing-playwright-page) · [Editable alternative](#recorder)"""
+
+methods = {
+    'Recorder.export': ('Write an MP4. Browser projects accept [export options](#export) and return statistics. Native sessions accept only a destination and return a Path.', 'rec.export("demo.mp4")'),
+    'Recorder.open_editor': ('**Source only · Linux** — Open a disposable copy of a file and adjacent CSVs in VS Code. Returns None.', 'rec.open_editor("app.py")'),
+    'Recorder.open_terminal': ('**Source only** — Open a terminal first or use integrated Bash after open_editor. Use zsh on macOS 15+ or Bash or zsh on Linux. Returns None.', 'rec.open_terminal(shell="zsh")'),
+    'Recorder.run': ('**Source only** — Run a trusted shell command. Returns CompletedProcess. Set check=False for an expected failure. Timeout is in seconds. In editor mode without a terminal, only launching Streamlit on the open file is supported and returns None.', 'result = rec.run("pwd")'),
+    'Recorder.layout': ('**Source only · Linux** — Start capture after opening the editor, launching Streamlit and opening its local URL. Only side-by-side is supported. Returns None.', 'rec.layout("side-by-side")'),
+    'Recorder.replace': ('**Source only · Linux** — Replace a unique string during editor capture. Use a distinct alphanumeric ASCII replacement. Returns None.', 'rec.replace("22C55E", "3A8EEE")'),
+    'Recorder.save': ('**Source only · Linux** — Save the replacement and wait for the app. Returns None.', 'rec.save()'),
+    'Recorder.open': ('Navigate to a URL and capture the overview. In source-only editor mode, open the local Streamlit server on port 8501 and return None.', 'rec.open("https://docs.python.org/3/")'),
+    'Recorder.click': ('Click the matching target.', 'rec.click("Tutorial")'),
+    'Recorder.hover': ('Move to the target without clicking.', 'rec.hover("Tutorial")'),
+    'Recorder.show': ('Frame a target for reading without activating it.', 'rec.show("css=h1", hold=2)'),
+    'Recorder.fill': ('Replace the field contents with a string. Password inputs are blocked.', 'rec.fill("css=input[name=q]", "pathlib")'),
+    'Recorder.type': ('Type a string at the insertion point. Avoid sensitive data.', 'rec.type("css=input[name=q]", "pathlib")'),
+    'Recorder.press': ('Send a Playwright key name to the target.', 'rec.press("css=input[name=q]", "Enter")'),
+    'Recorder.scroll': ('Move up or down by a positive pixel amount. A target switches to scrolling to that element.', 'rec.scroll("down", 350)'),
+    'Recorder.highlight': ('Select a literal text match. Scope the search with a CSS selector or locator.', 'rec.highlight("Python", target="h1")'),
+    'Recorder.scene': ('Group native sync actions. Yields the page. Optional hold is 0.05–60 seconds.', 'with rec.scene(hold=1) as page:\n    page.goto("https://docs.python.org/3/")'),
+    'Project.load': ('Return a Project from a name, directory or Project. Missing metadata raises FileNotFoundError.', 'project = Project.load("tutorial")'),
+    'Project.export': ('Write an MP4 from stored frames. Returns [export](#export) statistics.', 'project.export("small.mp4", resolution="720p")'),
+    'Caption.options': ('Return a dictionary of renderer settings.', 'Caption(enabled=True).options()'),
+    'Narration.from_config': ('Read a TOML file with a [tts] section and return a Narration object. Keyword overrides win.', 'voice = Narration.from_config("config.toml", speed=1.1)'),
+    'Narration.validate': ('Return True or raise an error for missing local assets or invalid settings. Does not make a paid request.', 'voice.validate()'),
+    'Narration.voices': ('Return a list of installed English Kokoro voice names.', 'Narration.voices()'),
+    'Narration.clear_cache': ('Remove cached speech WAVs and release the stock engine. Returns None.', 'Narration.clear_cache()'),
+    'Narration.preview': ('Synthesize a text string to WAV. Returns its Path. A hosted voice can incur charges.', 'voice.preview("Welcome", "welcome.wav")'),
+    'Narration.compare': ('Generate WAVs for a sequence of voice IDs. Returns a mapping of IDs to Paths. Extra options configure Narration.', 'Narration.compare("Welcome", ["af_heart", "am_michael"])'),
+    'Narration.estimate': ('Return preflight statistics without synthesizing speech. Supply a nonnegative rate per thousand characters to estimate cost.', 'voice.estimate("tutorial", price_per_thousand=0.1)'),
+    'Agent.plan': ('Return a plan dictionary for a nonempty intent string without recording.', 'agent.plan("Tour the Python docs")'),
+    'Agent.record': ('Record a goal to an MP4 path. Provide public HTTPS sources, an optional project name and export quality. For coding tasks use a verified lesson or planner. Returns export statistics.', 'agent.record("Tour Python docs", output="docs.mp4",\n             sources=["https://docs.python.org/3/"])'),
+}
+
+
 def signature(fn):
-    if fn.args.args and fn.args.args[0].arg in ('self','cls'):
-        fn.args.args.pop(0)
-    return fn.name+'('+ast.unparse(fn.args)+')'
-for mod,names in pages.items():
-    tree=ast.parse((root/'src/showflow'/f'{mod}.py').read_text(encoding='utf-8'))
-    for name,desc in names.items():
-        node=next(n for n in tree.body if getattr(n,'name',None)==name)
-        out.extend(['## '+name,desc])
-        if isinstance(node,ast.ClassDef):
-            methods=[f for f in node.body if isinstance(f,ast.FunctionDef)]
-            init=next((f for f in methods if f.name=='__init__'),None)
-            if init:
-                out.append('```python\n'+signature(init).replace('__init__',name)+'\n```')
-            fields=[ast.unparse(n) for n in node.body if isinstance(n,ast.AnnAssign) and not n.target.id.startswith('_')]
-            if fields:out.append('### '+name+' fields\n\n```python\n'+'\n'.join(fields)+'\n```')
-            for f in methods:
-                if not f.name.startswith('_'):out.append('### '+name+'.'+f.name+'\n\n```python\n'+signature(f)+'\n```')
-        else:out.append('```python\n'+signature(node)+'\n```')
-        out.append(f'[View source](https://github.com/dataprofessor/showflow/blob/master/src/showflow/{mod}.py#L{node.lineno})')
-(root/'docs/reference.md').write_text('\n\n'.join(out)+'\n',encoding='utf-8')
+    args = fn.args
+    if args.args and args.args[0].arg in ('self', 'cls'):
+        args.args.pop(0)
+    return fn.name + '(' + ast.unparse(args) + ')'
+
+
+sections = {
+    'recorder': ('Recorder sessions', ['Recorder']),
+    'project': ('Projects and export', ['Project', 'export']),
+    'settings': ('Appearance and sound', ['Browser', 'Camera', 'Cursor', 'Caption', 'Audio']),
+    'narration': ('Speech synthesis', ['Narration']),
+    'capture': ('Direct capture', ['record_page', 'async_record_page', 'record_desktop']),
+    'agent': ('Python automation', ['Agent']),
+}
+index = out
+entries = {}
+for module, names in pages.items():
+    tree = ast.parse((root / 'src/showflow' / f'{module}.py').read_text(encoding='utf-8'))
+    for name, description in names.items():
+        node = next(n for n in tree.body if getattr(n, 'name', None) == name)
+        out = entries[name] = ['## ' + name, description]
+        functions = [f for f in node.body if isinstance(f, ast.FunctionDef)]
+        init = next((f for f in functions if f.name == '__init__'), None)
+        if init or not isinstance(node, ast.ClassDef):
+            sig = signature(init or node).replace('__init__', name)
+            if name == 'Recorder':
+                out.append('**Source only** — Omit `environment` and `terminal_transparency` on PyPI 0.1.9.')
+            out.append(f'```text\n{sig}\n```')
+        fields = [ast.unparse(n) for n in node.body if isinstance(n, ast.AnnAssign)
+                  and not n.target.id.startswith('_')]
+        if fields:
+            out.append('### ' + name + ' fields\n\n```text\n' + '\n'.join(fields) + '\n```')
+        out.append(guides[name])
+        for fn in functions:
+            if fn.name.startswith('_'):
+                continue
+            key = name + '.' + fn.name
+            summary, example = methods[key]
+            out.extend(['### ' + key, '`' + signature(fn) + '`', summary,
+                        f'```python\n{example}\n```'])
+        out.append(f'[View source](https://github.com/dataprofessor/showflow/blob/master/src/showflow/{module}.py#L{node.lineno})')
+
+
+# Preserve the original /reference/#method bookmarks as visible index links.
+directory = root / 'docs/api'
+directory.mkdir(exist_ok=True)
+paths = {name.lower(): slug for slug, (_, names) in sections.items() for name in names}
+assert set(paths) == {name.lower() for name in entries}
+
+
+def api_link(match):
+    anchor = match[1]
+    return f']({paths[anchor]}.md#{anchor})'
+
+
+for slug, (title, names) in sections.items():
+    index.append(f'## [{title}](api/{slug}.md)')
+    blocks = ['# ' + title, '[API overview](../reference.md) · [Installation](../GETTING_STARTED.md#install-showflow)']
+    for name in names:
+        blocks.extend(entries[name])
+        headings = re.findall(r'^##+ (.+)$', '\n'.join(entries[name]), re.M)
+        links = []
+        for heading in headings:
+            anchor = heading.lower().replace('.', '').replace(' ', '-')
+            links.append(f'<span id="{anchor}"></span>[{heading}](api/{slug}.md#{anchor})')
+        index.append(' · '.join(links))
+    page = '\n\n'.join(blocks) + '\n'
+    page = re.sub(r'\]\(#(\w+)\)', api_link, page)
+    page = re.sub(r'\]\((features/|tutorials/|agents/|projects.md|GETTING_STARTED.md)', r'](../\1', page)
+    (directory / f'{slug}.md').write_text(page, encoding='utf-8')
+
+(root / 'docs/reference.md').write_text('\n\n'.join(index) + '\n', encoding='utf-8')

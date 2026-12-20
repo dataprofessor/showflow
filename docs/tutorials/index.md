@@ -2,7 +2,11 @@
 
 Each tutorial includes the actual recording, a copyable prompt and the Python script. Choose a platform you can run locally or on a cloud computer.
 
+For a first recording on any supported OS, try the [browser Quickstart](../GETTING_STARTED.md#quickstart). These demos include the actual application controls.
+
 ## Browser and editor
+
+All three use Linux X11. The VS Code example needs a private display with both windows positioned before capture.
 
 <div class="sf-gallery" markdown>
 
@@ -33,6 +37,8 @@ Each tutorial includes the actual recording, a copyable prompt and the Python sc
 </div>
 
 ## Terminal sessions
+
+Apple Terminal needs macOS 15+ and a [source install](../GETTING_STARTED.md#install-showflow). The Linux demos use X11.
 
 <div class="sf-gallery" markdown>
 

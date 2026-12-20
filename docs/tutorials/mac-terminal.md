@@ -1,8 +1,8 @@
 # Record Apple Terminal
 
-Diagnose a missing day with zsh on macOS 15 or later.
+Diagnose a missing day with zsh on macOS 15 or later. **Source install required.** PyPI 0.1.9 lacks `Recorder.open_terminal()`. See [setup](#setup) below.
 
-![Diagnose a missing day with zsh on macOS 15 or later.](../media/mac-terminal.gif)
+![Apple Terminal runs a weekday lookup on macOS.](../media/mac-terminal.gif)
 
 [Python instructions](#python-instructions) · [Agent prompt](#agent-prompt) · [Recording notes](#recording-notes)
 

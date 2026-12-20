@@ -8,7 +8,7 @@ extra_css = ["assets/showflow.css"]
 exclude_docs = "PYPI.md"
 nav = [
   {"Home" = "index.md"},
-  {"Get started" = "GETTING_STARTED.md"},
+  {"Get started" = [{"Installation and Quickstart" = "GETTING_STARTED.md"}, {"Editable projects" = "projects.md"}]},
   {"Tutorials" = [
     {"Gallery" = "tutorials/index.md"},
     {"VS Code and Streamlit" = "tutorials/streamlit.md"},
@@ -18,8 +18,28 @@ nav = [
     {"Ubuntu GNOME Terminal" = "tutorials/ubuntu-terminal.md"},
     {"Debian Xfce Terminal" = "tutorials/terminal.md"}
   ]},
-  {"User guide" = "GUIDE.md"},
-  {"API reference" = "reference.md"},
+  {"Features" = [
+    {"Overview" = "GUIDE.md"},
+    {"Browser automation" = "features/browser.md"},
+    {"Desktop capture" = "features/desktop.md"},
+    {"Camera and zoom" = "features/camera.md"},
+    {"Captions" = "features/captions.md"},
+    {"Frames and backgrounds" = "features/appearance.md"},
+    {"Cursor and keyboard sounds" = "features/cursor.md"},
+    {"Narration" = "features/narration.md"},
+    {"Export and performance" = "features/export.md"},
+    {"Recording plans" = "features/plans.md"}
+  ]},
+  {"AI agents" = [{"Setup and prompts" = "agents/index.md"}, {"Python Agent tools" = "agents/tools.md"}]},
+  {"API reference" = [
+    {"Overview" = "reference.md"},
+    {"Recorder" = "api/recorder.md"},
+    {"Project and export" = "api/project.md"},
+    {"Appearance and sound" = "api/settings.md"},
+    {"Narration" = "api/narration.md"},
+    {"Direct capture" = "api/capture.md"},
+    {"Agent" = "api/agent.md"}
+  ]},
   {"Development" = [
     {"Architecture" = "development/architecture.md"},
     {"Design decisions" = "development/design-decisions.md"},

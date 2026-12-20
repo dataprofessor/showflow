@@ -2,7 +2,7 @@
 
 ## Installation
 
-Use **Python 3.11–3.13** in a fresh virtual environment. These steps cover browser recordings. Desktop tutorials have [additional Linux requirements](GUIDE.md#planning-and-recording-a-coding-tutorial).
+Use **Python 3.11–3.13** in a fresh virtual environment. These steps cover browser recordings. Desktop tutorials have [additional Linux requirements](features/desktop.md#planning-and-recording-a-coding-tutorial).
 
 ### Install FFmpeg
 
@@ -31,7 +31,15 @@ Start in an empty working folder. Use an interpreter in the supported range.
 pip install showflow
 ```
 
-To try unreleased features, clone the repository with Git and run `python -m pip install .` from its root.
+**PyPI 0.1.9** supports browser projects, Playwright capture and Linux X11 display recording. The browser Quickstart works with this release.
+
+**Source install · 0.1.10 development** adds editor and terminal methods on `Recorder`, plus `environment` and `terminal_transparency`. For those features, use the following commands in your virtual environment instead of installing from PyPI. If you already have a checkout, run just the final command from its root.
+
+```sh
+git clone https://github.com/dataprofessor/showflow.git
+cd showflow
+python -m pip install .
+```
 
 The wheel includes fonts for captions and inline code. Kokoro ONNX and its Python dependencies are installed even for silent recordings. The voice data is a separate download.
 
@@ -64,7 +72,7 @@ with Recorder("tutorial", browser=Browser(name="none"), resolution="1080p", fps=
 rec.export("tutorial.mp4")
 ```
 
-Open **tutorial.mp4** to see the result. Showflow also saves the editable project in `tutorial.project`. Keep this folder if you want to change the timing, captions or speech later.
+Open **tutorial.mp4** to see the result. Showflow also saves the editable project in `tutorial.project`. [Keep this folder](projects.md) if you want to change the timing, captions or speech later.
 
 ### Add local narration
 
@@ -184,11 +192,11 @@ Keep this shell open. In a second shell, start Streamlit from the temporary `dai
 - Check that the six hex digits for green span (974, 1196) to (1188, 1200) in physical pixels. Close banners and notifications. The demo uses a 20 px editor font, 32 px line height, 28 px top padding, no breadcrumbs and no minimap. Adjust the helper for any layout differences. The movement helper uses half-resolution coordinates.
 - In the first shell, run `python "$repo/examples/live/capture_desktop.py"` from `$work`, the parent of `daily-visits`. It writes `take.mp4`. To encode your own take, substitute that path for the bundled MP4 in the GIF script.
 
-For a guided workflow with separate editor and browser scenes, see [recording a coding tutorial](GUIDE.md#planning-and-recording-a-coding-tutorial).
+For a guided workflow with separate editor and browser scenes, see [recording a coding tutorial](features/desktop.md#planning-and-recording-a-coding-tutorial).
 
 ## Make it yours
 
-Replace the sample dashboard with your own URL. Use the visible button text or a Playwright locator. This example saves a named project so you can export it again.
+Start with the live Streamlit documentation or substitute your own URL and link text. Use the visible button text or a Playwright locator. This example saves a named project so you can export it again.
 
 ```python
 from showflow import Recorder
@@ -224,7 +232,7 @@ Captions and speech are off by default. Keep project folders private if they con
 
 ## Guides
 
-[Full guide](GUIDE.md) · [Existing Playwright pages](GUIDE.md#bring-a-playwright-page) · [Narration and credentials](GUIDE.md#narration-and-credentials) · [Agent workflows](GUIDE.md#intent-and-agent-tools) · [Desktop tutorials](GUIDE.md#planning-and-recording-a-coding-tutorial)
+[Full guide](GUIDE.md) · [Existing Playwright pages](features/browser.md#bring-a-playwright-page) · [Narration and credentials](features/narration.md#narration-and-credentials) · [Agent workflows](agents/tools.md#intent-and-agent-tools) · [Desktop tutorials](features/desktop.md#planning-and-recording-a-coding-tutorial)
 
 ## Development
 

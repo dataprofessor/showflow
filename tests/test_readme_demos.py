@@ -1,5 +1,7 @@
 """Keep the recording snippets and the published examples in sync."""
+import ast
 from pathlib import Path
+import re
 import unittest
 
 
@@ -30,7 +32,21 @@ class ReadmeDemos(unittest.TestCase):
 
     def test_quickstart_matches_installation_guides(self):
         source = (ROOT / "examples/quickstart.py").read_text(encoding="utf-8")
-        for guide in ("GETTING_STARTED.md", "PYPI.md"):
+        for guide in ("index.md", "GETTING_STARTED.md", "PYPI.md"):
             with self.subTest(guide=guide):
                 text = (ROOT / "docs" / guide).read_text(encoding="utf-8")
                 self.assertIn(f"```python\n{source.rstrip()}\n```", text)
+
+    def test_feature_examples_use_packaged_imports(self):
+        for page in (ROOT / "docs/features").glob("*.md"):
+            blocks = re.findall(r"```python\n(.*?)```", page.read_text(encoding="utf-8"), re.S)
+            for block in blocks:
+                with self.subTest(page=page.name):
+                    for node in ast.walk(ast.parse(block)):
+                        if isinstance(node, ast.ImportFrom):
+                            self.assertNotIn(node.module, {"export", "playwright_record"})
+
+    def test_walkthrough_matches_plan(self):
+        plan = (ROOT / "examples/plans/walkthrough.txt").read_text(encoding="utf-8")
+        page = (ROOT / "docs/features/plans.md").read_text(encoding="utf-8")
+        self.assertIn(plan.strip(), page)

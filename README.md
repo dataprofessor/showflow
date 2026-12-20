@@ -48,7 +48,7 @@ A dash means native capture is unavailable. For Apple Terminal, [install from so
 ## Why Showflow?
 
 - **Guide the viewer.** Use natural cursor movement, automatic zoom, captions and keyboard sounds. Browser recordings default to 4K at 60 fps.
-- **Reuse your work.** [Bring an existing Playwright page](docs/GUIDE.md#bring-a-playwright-page) or write a new script. Re-export editable projects without repeating clicks.
+- **Reuse your work.** [Bring an existing Playwright page](docs/features/browser.md#bring-a-playwright-page) or write a new script. Re-export editable projects without repeating clicks.
 - **Work locally.** Record and [narrate with Kokoro](docs/GETTING_STARTED.md#add-local-narration) without an LLM, API key or hosted account.
 
 ## How Showflow works
@@ -88,7 +88,7 @@ This browser example creates two outputs in your working folder.
 - **`tutorial.mp4`** is the silent 1080p video you can watch or share. You choose its filename in `rec.export()`.
 - **`tutorial.project/`** is the editable project folder. It stores the captured frames, scene timing and narration text. The name comes from the first argument to `Recorder`, so `Recorder("my_demo")` creates `my_demo.project/`.
 
-Keep the entire project folder to [export another version](docs/GUIDE.md#reuse-an-existing-capture) with narration or a different resolution without repeating the browser actions. Use a fresh folder for another take.
+Keep the entire project folder to [export another version](docs/features/export.md#reuse-an-existing-capture) with narration or a different resolution without repeating the browser actions. Use a fresh folder for another take.
 
 <details>
 <summary>Add narration without recording again</summary>
@@ -101,7 +101,7 @@ Download the local Kokoro model and voices once (about 115 MiB).
 showflow download
 ```
 
-Run this Python snippet in the folder containing `tutorial.project`. It creates `spoken.mp4` using the default voice. [Choose another voice or adjust the speed](docs/GUIDE.md#narration-and-credentials).
+Run this Python snippet in the folder containing `tutorial.project`. It creates `spoken.mp4` using the default voice. [Choose another voice or adjust the speed](docs/features/narration.md#narration-and-credentials).
 
 ```python
 from showflow import Project
@@ -182,7 +182,7 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 
 - **Onboarding** — Guide new users through setup with a [tour of Streamlit’s installation guide](examples/live/installation.py).
 - **Coding tutorials** — Show a [VS Code edit and the resulting Streamlit chart](examples/live/capture_desktop.py) side by side.
-- **Course videos** — [Reuse one browser recording](docs/GUIDE.md#reuse-an-existing-capture) to make a silent clip and a narrated lesson.
+- **Course videos** — [Reuse one browser recording](docs/features/export.md#reuse-an-existing-capture) to make a silent clip and a narrated lesson.
 
 </td>
 <td width="58%" valign="middle">
@@ -204,7 +204,7 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 #### macOS · Apple Terminal and zsh
 
 - **Command-line guides** — Record a standalone terminal session showing a failed command, the fix, and the resulting output.
-- **Bug reports** — Record the steps that trigger a bug using an [existing Playwright page](docs/GUIDE.md#bring-a-playwright-page).
+- **Bug reports** — Record the steps that trigger a bug using an [existing Playwright page](docs/features/browser.md#bring-a-playwright-page).
 
 </td>
 <td width="58%" valign="middle">
@@ -282,13 +282,13 @@ the environment.
 
 > Use Showflow to record the official Python documentation at https://docs.python.org/3/. Open Tutorial, show the chapter list and export a silent 1080p MP4. Check the final frame and return the video.
 
-For multi-window demos, choose a Linux environment that can run X11, VS Code and Chrome. The apps run on that computer. A background job can continue after you turn off your laptop if the remote instance stays active. See [agent tools](docs/GUIDE.md#intent-and-agent-tools) and [desktop setup](docs/GETTING_STARTED.md#desktop-capture).
+For multi-window demos, choose a Linux environment that can run X11, VS Code and Chrome. The apps run on that computer. A background job can continue after you turn off your laptop if the remote instance stays active. See [agent tools](docs/agents/tools.md#intent-and-agent-tools) and [desktop setup](docs/GETTING_STARTED.md#desktop-capture).
 
 ## Explore
 
 - [Setup and troubleshooting](docs/GETTING_STARTED.md#troubleshooting)
-- [Playwright integration](docs/GUIDE.md#bring-a-playwright-page)
-- [Desktop tutorials](docs/GUIDE.md#planning-and-recording-a-coding-tutorial)
+- [Playwright integration](docs/features/browser.md#bring-a-playwright-page)
+- [Desktop tutorials](docs/features/desktop.md#planning-and-recording-a-coding-tutorial)
 - [Terminal recording](docs/GETTING_STARTED.md#terminal-recording)
 - [Full guide](docs/GUIDE.md)
 

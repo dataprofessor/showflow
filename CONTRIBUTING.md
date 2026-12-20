@@ -50,4 +50,4 @@ zensical build --strict
 zensical serve
 ```
 
-Edit pages in `docs/` and navigation in `zensical.toml`. Regenerate `docs/reference.md` after changing public signatures. The [Documentation workflow](.github/workflows/docs.yml) builds the site and publishes it to GitHub Pages on relevant pushes to `master`. To publish manually, select **Actions → Documentation → Run workflow** on `master`. The repository's Pages source must be **GitHub Actions**.
+Edit pages in `docs/` and navigation in `zensical.toml`. For API pages, edit the explanations and examples in `scripts/docs_reference.py`. Regenerate `docs/reference.md` and `docs/api/` after changing public signatures. The [Documentation workflow](.github/workflows/docs.yml) builds the site and publishes it to GitHub Pages on relevant pushes to `master`. To publish manually, select **Actions → Documentation → Run workflow** on `master`. The repository's Pages source must be **GitHub Actions**.
