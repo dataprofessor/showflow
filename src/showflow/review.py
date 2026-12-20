@@ -52,7 +52,7 @@ def observations(cap):
             if previous and dist(previous,state)>.035 and 'Abrupt camera change' not in notes:
                 notes.append('Abrupt camera change')
             previous=state
-        if 'box' in meta:
+        if 'box' in meta and not meta.get('overview'):
             x,y,w,h=project(meta['box'],shot,event)
             if min(x,y)<-.01 or max(x+w,y+h)>1.01:
                 notes.append('Interaction target extends beyond the visible page')

@@ -1,0 +1,55 @@
+"""Single-output recording with presentation defaults."""
+from contextlib import contextmanager
+from dataclasses import replace
+from pathlib import Path
+
+from .api import Browser, Camera, Caption, Cursor
+from .session import Recorder
+
+
+def presets():
+    auto = Caption(enabled=True, position="auto", opacity=.75)
+    return {
+        "tutorial": dict(captions=auto, pace="guided"),
+        "product": dict(browser_padding="6%", background="aurora", cursor=Cursor(speed=.65)),
+        "developer": dict(camera=Camera(max_zoom=1.2), pace="guided", theme="dark"),
+        "social": dict(captions=auto, pace="brisk", cursor=Cursor(speed=.85)),
+        "minimal": dict(camera=Camera(mode="off")),
+        "dataprofessor": dict(theme="dark", captions=replace(auto, badge_color="#3A8EEE"),
+                              browser_padding="6%", background="aurora"),
+    }
+
+
+@contextmanager
+def record(output, *, preset="tutorial", project=None, theme=None, narration=False,
+           quality="balanced", provenance=False, authenticity="strict", **options):
+    """Record browser scenes and export once, after the block succeeds."""
+    path = Path(output).expanduser().resolve()
+    if path.suffix.lower() != ".mp4":
+        raise ValueError("Choose an MP4 output")
+    if path.exists() or (provenance and path.with_suffix(".provenance.json").exists()):
+        raise FileExistsError("Choose unused output paths")
+    styles = presets()
+    if preset not in styles:
+        raise ValueError("Choose a preset from " + ", ".join(styles))
+    settings = styles[preset]
+    default_theme = settings.pop("theme", "light")
+    settings.update(options)
+    if "background" in options or "background_image" in options:
+        settings.setdefault("browser_padding", "6%")
+    browser = settings.pop("browser", Browser(name="none", theme=default_theme))
+    if theme is not None:
+        browser = replace(browser, theme=theme)
+    settings.setdefault("qa", True)
+    rec = Recorder(project or path.with_suffix(""), browser=browser, provenance=provenance,
+                   authenticity=authenticity, **settings)
+    rec.auto_labels = rec.plan["captions"] or bool(narration)
+    rec.auto_voice = bool(narration)
+    with rec:
+        yield rec
+    if rec.desktop:
+        if narration:
+            raise ValueError("Desktop export does not support narration")
+        rec.export(path)
+    else:
+        rec.export(path, quality=quality, narration=narration)

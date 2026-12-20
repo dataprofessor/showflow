@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 pages = {
+    'quick': {'record': '**Source only.** Capture and export a single MP4 on successful exit.'},
     'session': {'Recorder':'Capture a browser project or drive a supported native session. Use a context manager, then export the finished recording.'},
     'api': {'Project':'Load an existing project directory and export without repeating actions.', 'export':'Render a saved project as an MP4. Narration is off by default.', 'Browser':'Choose the browser frame, platform appearance, theme and page zoom.', 'Camera':'Control framing and maximum zoom.', 'Cursor':'Choose cursor style, movement and speed.', 'Caption':'Configure caption placement and styling.', 'Audio':'Configure keyboard and click sounds.', 'Narration':'Select a local voice or hosted speech provider.'},
     'playwright_record':{'record_page':'Capture an existing synchronous Playwright page as MP4.', 'async_record_page':'Capture an existing asynchronous Playwright page as MP4.'},
@@ -14,6 +15,7 @@ out = [
     '# Python API reference',
     'Use Python 3.11–3.13 on macOS, Windows or Linux. These signatures follow the repository. '
     'Unless marked **Source only**, these APIs are available in PyPI 0.1.9. '
+    'The authenticity, provenance, expect_output and Recorder pace keywords require the development version. '
     'Check your version with `showflow --version`. '
     '[Install from source](GETTING_STARTED.md#install-showflow) for the 0.1.10 development API.',
 
@@ -22,6 +24,7 @@ out = [
 # The examples use the public package namespace. Signatures come from the source
 # so documenting a new argument never requires importing browser dependencies.
 guides = {
+    'record': 'Use `with showflow.record("demo.mp4") as rec:` with a fresh output path. See [presets and verification](features/verification.md).',
     'Recorder': """**Returns** a context manager. Use a new project name or path (a unique name is generated if omitted). Pass a synchronous Playwright `page` to use your own browser. Capture at `1080p` or `4k`, at 30 or 60 fps. Set `browser`, `camera`, `cursor`, `captions` and `audio` with the configuration objects below. A boolean also works for captions.
 
 On the development version, `environment` selects `macos` or `ubuntu` styling and the default terminal shell. Linux X11 supports Bash and zsh. Apple Terminal requires macOS appearance and zsh. `terminal_transparency` is a fraction from 0 to 1. Styling cannot enable a different operating system's capture APIs.
@@ -154,6 +157,9 @@ from showflow import {name}
 [Complete Playwright example](features/browser.md#record-an-existing-playwright-page) · [Editable alternative](#recorder)"""
 
 methods = {
+    'Recorder.validate': ('**Source only.** Return capture evidence after successful completion.', 'report = rec.validate()'),
+    'Recorder.scroll_to': ('**Source only.** Scroll to a live target.', 'rec.scroll_to("css=h2 >> nth=1")'),
+    'Recorder.expect_text': ('**Source only.** Require an exact text match in the viewport.', 'rec.expect_text("The Python Tutorial")'),
     'Recorder.export': ('Write an MP4. Browser projects accept [export options](#export) and return statistics. Native sessions accept only a destination and return a Path.', 'rec.export("demo.mp4")'),
     'Recorder.open_editor': ('**Source only · Linux** — Open a disposable copy of a file and adjacent CSVs in VS Code. Returns None.', 'rec.open_editor("app.py")'),
     'Recorder.open_terminal': ('**Source only** — Open a terminal first or use integrated Bash after open_editor. Use zsh on macOS 15+ or Bash or zsh on Linux. Returns None.', 'rec.open_terminal(shell="zsh")'),
@@ -194,7 +200,7 @@ def signature(fn):
 
 
 sections = {
-    'recorder': ('Recorder sessions', ['Recorder']),
+    'recorder': ('Recorder sessions', ['record', 'Recorder']),
     'project': ('Projects and export', ['Project', 'export']),
     'settings': ('Appearance and sound', ['Browser', 'Camera', 'Cursor', 'Caption', 'Audio']),
     'narration': ('Speech synthesis', ['Narration']),

@@ -29,6 +29,8 @@ Follow the complete [recording workflow](docs/development/recording.md) when pla
 
 Use Google Colab for notebooks. For Streamlit coding lessons, use desktop VS Code, its integrated Bash terminal and the running app in a browser. Inspect exported frames and verify the result against the code. Never replay an action with external effects just to improve the recording.
 
+Keep strict mode enabled for demonstrations. Check expected paths and visible results or terminal transcripts. Inspect exported frames and QA flags. Never use fixture mode or intercepted responses to work around a failed recording. Report any outcome that could not be verified.
+
 ## Release policy
 
 Keep Showflow on 0.1.x until the owner explicitly changes this instruction. Increment only the patch number. Never publish to production as part of a test release. Follow [RELEASING.md](docs/RELEASING.md) for authorized publication.

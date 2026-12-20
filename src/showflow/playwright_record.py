@@ -12,6 +12,10 @@ import tempfile
 from time import monotonic
 
 from PIL import Image
+if __package__:
+    from .evidence import Guard, PROBE, sidecar
+else:
+    from evidence import Guard, PROBE, sidecar
 
 
 class _Session:
@@ -50,26 +54,44 @@ class _Session:
 
 
 @contextmanager
-def record_page(page, output, *, fps=60, show_actions=False):
+def record_page(page, output, *, fps=60, show_actions=False, authenticity="strict", provenance=False):
     """Yield the same sync Page and save a silent MP4 on successful exit."""
+    guard = Guard(authenticity)
     with tempfile.TemporaryDirectory() as tmp:
-        session = _Session(tmp,output,fps,page.screenshot(type='jpeg',quality=94))
-        cast = page.screencast
-        with cast.start(on_frame=session.receive,quality=94,size=session.size):
-            with cast.show_actions() if show_actions else nullcontext():
-                yield page
+        guard.attach(page)
+        try:
+            source = guard.check(page.url, page.evaluate(PROBE) if guard.enabled else "")
+            session = _Session(tmp,output,fps,page.screenshot(type='jpeg',quality=94))
+            cast = page.screencast
+            with cast.start(on_frame=session.receive,quality=94,size=session.size):
+                with cast.show_actions() if show_actions else nullcontext():
+                    yield page
+            end = guard.check(page.url, page.evaluate(PROBE) if guard.enabled else "")
+        finally:
+            guard.detach()
         session.receive({'data':page.screenshot(type='jpeg',quality=94)})
         session.finish()
+        if provenance:
+            sidecar(output, dict(guard.report("direct"), start_origin=source, end_origin=end))
 
 
 @asynccontextmanager
-async def async_record_page(page, output, *, fps=60, show_actions=False):
+async def async_record_page(page, output, *, fps=60, show_actions=False, authenticity="strict", provenance=False):
     """Async counterpart of record_page. Encoding runs off the event loop."""
+    guard = Guard(authenticity)
     with tempfile.TemporaryDirectory() as tmp:
-        session = _Session(tmp,output,fps,await page.screenshot(type='jpeg',quality=94))
-        cast = page.screencast
-        async with await cast.start(on_frame=session.receive,quality=94,size=session.size):
-            async with await cast.show_actions() if show_actions else nullcontext():
-                yield page
+        guard.attach(page)
+        try:
+            source = guard.check(page.url, await page.evaluate(PROBE) if guard.enabled else "")
+            session = _Session(tmp,output,fps,await page.screenshot(type='jpeg',quality=94))
+            cast = page.screencast
+            async with await cast.start(on_frame=session.receive,quality=94,size=session.size):
+                async with await cast.show_actions() if show_actions else nullcontext():
+                    yield page
+            end = guard.check(page.url, await page.evaluate(PROBE) if guard.enabled else "")
+        finally:
+            guard.detach()
         session.receive({'data':await page.screenshot(type='jpeg',quality=94)})
         await asyncio.to_thread(session.finish)
+        if provenance:
+            await asyncio.to_thread(sidecar, output, dict(guard.report("direct"), start_origin=source, end_origin=end))

@@ -36,7 +36,7 @@ class Agent:
     def plan(self,intent):
         return tutorial.plan_goal(intent,self.profile)
 
-    def record(self,intent,*,output,sources=(),project=None,quality='balanced',lesson=None):
+    def record(self,intent,*,output,sources=(),project=None,quality='balanced',lesson=None,provenance=False):
         output=Path(output).resolve()
         name=Path(project).resolve() if project else output.with_suffix('')
         outline=self.plan(intent)
@@ -45,7 +45,12 @@ class Agent:
         if lesson or (not self.planner and outline['requires_execution'] and
                       'streamlit' in intent.lower() and not outline.get('notebook_url') and
                       not any(s['surface']=='notebook' for s in outline['outline'])):
-            return self._desktop(intent,output,name,quality,lesson,sources)
+            result = self._desktop(intent,output,name,quality,lesson,sources)
+            if provenance:
+                from .evidence import sidecar
+                sidecar(output, dict(version=1, capture_method="desktop lesson",
+                                     narration_requested=bool(self.narration)))
+            return result
         if not self.planner and outline['requires_execution']:
             raise ValueError('Supply a planner or a verified lesson for this coding task')
         urls=list(sources) or re.findall(r'https?://[^\s]+',intent)
@@ -56,7 +61,7 @@ class Agent:
             raise ValueError('Use public HTTPS documentation links without credentials or queries')
         style=self.preset=='dataprofessor'
         with Recorder(name,resolution=self.resolution,fps=self.fps,
-                      browser=Browser(theme='dark' if style else 'light'),
+                      browser=Browser(name='none', theme='dark' if style else 'light'),qa=True,
                       captions=Caption(enabled=style,position='auto',badge_color='#3A8EEE'),
                       browser_padding='6%' if style else 0) as rec:
             self.project=rec.project
@@ -68,7 +73,7 @@ class Agent:
             else:
                 for url in urls:
                     self._tour(rec,intent,url,docs)
-        return export(self.project,output,narration=self.narration,quality=quality)
+        return export(self.project,output,narration=self.narration,quality=quality,provenance=provenance)
 
     @staticmethod
     def _tour(rec,intent,url,docs):
@@ -96,7 +101,9 @@ class Agent:
             chosen.append(label)
 
     def _desktop(self,intent,output,name,quality,lesson,sources):
-        if not lesson and re.search(r'\b(scatter|line chart|pie chart|chatbot|login|map|database)\b',intent,re.I):
+        if not lesson and (not re.search(r'\bCSV\b', intent, re.I)
+                           or not re.search(r'\bbar[ _-]?chart\b', intent, re.I)
+                           or re.search(r'\b(scatter|line chart|pie chart|chatbot|login|map|database)\b', intent, re.I)):
             raise ValueError('Supply a verified lesson for this app. The built-in demo shows a CSV bar chart.')
         if not self.env:
             raise ValueError('Pass env=Path(...) for a prepared Streamlit lesson environment with desktop VS Code')

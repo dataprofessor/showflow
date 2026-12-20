@@ -189,7 +189,7 @@ class Project:
 
 
 def export(project,output,*,narration=False,quality='balanced',resolution='source',
-           fps=None,captions=None,caption_opacity=None,preflight=False,**options):
+           fps=None,captions=None,caption_opacity=None,preflight=False,provenance=False,**options):
     """Re-render a capture without speech unless narration=True or a Narration is supplied."""
     root=Project.load(project).root
     info=json.loads((root/'project.json').read_text())
@@ -223,5 +223,15 @@ def export(project,output,*,narration=False,quality='balanced',resolution='sourc
         options.update(voice_volume=0)
     else:
         raise TypeError('Use a Narration instance or a boolean')
-    return render_project(root,Path('check.mp4') if preflight else Path(output),profile=quality,
+    from .evidence import audit, sidecar
+    evidence = info.get("evidence")
+    if evidence and evidence["authenticity"] == "strict" and not preflight:
+        audit(root, info)
+    if provenance and not evidence:
+        raise ValueError("No capture evidence available for this project")
+    result = render_project(root,Path('check.mp4') if preflight else Path(output),profile=quality,
                           resolution=resolution,output_fps=fps,preflight=preflight,**options)
+    if provenance and not preflight:
+        sidecar(output, dict(evidence, narration_requested=bool(narration),
+                             qa_flags=result.get("qa_flags")))
+    return result

@@ -90,7 +90,7 @@ def workbench(engine,endpoint,scale):
 
 
 @contextmanager
-def record_desktop(output, *, display, fps=60, scale=1.0, xauthority=None, draw_mouse=True):
+def record_desktop(output, *, display, fps=60, scale=1.0, xauthority=None, draw_mouse=True, provenance=False):
     """Record a whole local X11 display, including its pointer, to a silent MP4."""
     import re
     import select
@@ -144,3 +144,7 @@ def record_desktop(output, *, display, fps=60, scale=1.0, xauthority=None, draw_
                 reader.join()
         if video.returncode:
             raise subprocess.CalledProcessError(video.returncode, cmd)
+    if provenance:
+        from .evidence import sidecar
+        sidecar(path, dict(version=1, capture_method="x11grab", fps=fps,
+                           draw_mouse=draw_mouse, scale=scale))

@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     print(detail)
     page = browser.new_page(viewport={"width": 900, "height": 600})
     page.set_content("<button onclick=\"this.textContent='Done'\">Run</button>")
-    with Recorder(page=page, resolution="1080p", fps=30, captions=True) as wrapper:
+    with Recorder(page=page, authenticity="fixture", resolution="1080p", fps=30, captions=True) as wrapper:
         with wrapper.scene(caption="Run `st.slider`"):
             page.get_by_role("button").click()
     assert page.viewport_size["width"] == 900 and page.inner_text("button") == "Done"

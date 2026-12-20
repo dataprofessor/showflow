@@ -34,7 +34,7 @@ class MacSurfaces(unittest.TestCase):
     def test_safari_form(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            with Recorder(environment='macos',browser=Browser(name='safari',theme='light'),
+            with Recorder(authenticity="fixture", environment='macos',browser=Browser(name='safari',theme='light'),
                           project=root/'browser',resolution='1080p',fps=30,
                           background='#3A8EEE,#8B5CF6',browser_padding='5%') as rec:
                 rec.page.set_content("""<style>body{margin:14% 25%;font:26px sans-serif;background:#f4f6fd}input,button{padding:16px;font-size:26px;border-radius:12px}button{background:#573de6;color:white;border:0;cursor:pointer}</style>

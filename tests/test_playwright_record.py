@@ -30,7 +30,7 @@ class ExistingPageTests(unittest.TestCase):
             page=b.new_page(viewport=dict(width=640,height=360))
             page.set_content(HTML)
             path=Path(d)/'sync.mp4'
-            with record_page(page,path,show_actions=True) as same:
+            with record_page(page,path,authenticity="fixture",show_actions=True) as same:
                 self.assertIs(page,same)
                 page.locator('input').fill('Hello')
                 page.get_by_role('button').click()
@@ -38,7 +38,7 @@ class ExistingPageTests(unittest.TestCase):
             self.assertEqual(page.locator('button').inner_text(),'1')
             self.check_video(path)
             with self.assertRaisesRegex(ValueError,'original'):
-                with record_page(page,path):
+                with record_page(page,path,authenticity="fixture"):
                     raise ValueError('original')
             page.locator('button').click()
             b.close()
@@ -51,7 +51,7 @@ class ExistingPageTests(unittest.TestCase):
                 await page.set_content(HTML)
                 with tempfile.TemporaryDirectory() as d:
                     path=Path(d)/'async.mp4'
-                    async with async_record_page(page,path):
+                    async with async_record_page(page,path,authenticity="fixture"):
                         await page.get_by_role('button').click()
                     self.assertEqual(await page.locator('button').inner_text(),'1')
                     self.check_video(path)

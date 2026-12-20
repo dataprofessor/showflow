@@ -34,7 +34,7 @@ package-dir = {"" = "src"}
 include-package-data = false
 
 [tool.setuptools.package-data]
-showflow = ["terminal.swift", "demo.html", "lab.html", "lab.json", "cursor.js", "editor.html", "toolbar.html", "recorder-profile.json", "fonts/*", "examples/csv/*.py", "examples/csv/*.csv", "examples/csv/*.json", "examples/csv/requirements.txt"]
+showflow = ["terminal.swift", "cursor.js", "editor.html", "toolbar.html", "recorder-profile.json", "fonts/*", "examples/csv/*.py", "examples/csv/*.csv", "examples/csv/*.json", "examples/csv/requirements.txt"]
 
 [project.urls]
 Repository = "https://github.com/dataprofessor/showflow"

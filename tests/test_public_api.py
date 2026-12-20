@@ -116,7 +116,7 @@ class PublicTests(unittest.TestCase):
             browser=pw.chromium.launch(executable_path=shutil.which('chromium'))
             page=browser.new_page(viewport=dict(width=720,height=480))
             page.set_content('<h1>Test</h1><button onclick="this.textContent=Number(this.textContent)+1">0</button>')
-            with Recorder(page=page,project=self.root/'new',resolution='1080p',fps=30,
+            with Recorder(authenticity="fixture", page=page,project=self.root/'new',resolution='1080p',fps=30,
                           captions=True,audio=Audio(keyboard=False,clicks=True)) as rec:
                 with rec.scene(caption='Click once'):
                     page.get_by_role('button').click()

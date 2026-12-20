@@ -2,6 +2,20 @@
 
 Codex or Claude Code can plan and run a Python script on the computer where it has access. Showflow handles capture and export. For a manual workflow, use the [Python Quickstart](../GETTING_STARTED.md#quickstart).
 
+## Recording instructions
+
+```text
+Inspect the live target and check the relevant official documentation first.
+Record only the actual browser, application or shell. Keep strict checks on.
+Verify the destination, visible result or shell output of each important action.
+Never replace a missing target with mock HTML, intercepted responses, generated
+screenshots or invented output. Stop and report any blocker. Do not repeat
+actions with external effects. Inspect exported frames and QA warnings before
+sharing. Report which outcomes you verified and what remains uncertain.
+```
+
+See [verified recordings](../features/verification.md) for the development API and its limits.
+
 ## Installation prompt
 
 Paste this prompt into Codex or Claude Code on the computer that will run the recording.

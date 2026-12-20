@@ -435,6 +435,13 @@ def run_step(page, plan, step, cap, workspace=None):
 def run(plan, steps, output, insecure=False, interactive=False, review=False, workspace=None):
     start = monotonic()
     plan=apply_preset(plan)
+    if __package__:
+        from .evidence import Guard, origin, sidecar
+    else:
+        from evidence import Guard, origin, sidecar
+    guard = Guard(plan.get("authenticity", "strict"))
+    if not workspace and guard.enabled:
+        origin(plan["url"])
     plan['keyboard_volume']=keysound.volume(plan.get('keyboard_volume',keysound.DEFAULT))
     if workspace and plan.get('os','mac')=='mac':
         from datetime import datetime
@@ -520,7 +527,9 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                             cap.project.atlas(style_name,sprites(browser,POINTER,scale,style_name))
                     page._scale = scale
                     page.set_default_timeout(plan.get('timeout_ms',25000))
+                    guard.attach(page)
                     page.goto(plan['url'],wait_until='domcontentloaded')
+                    guard.inspect(page)
                     locate(page,plan.get('ready','body')).wait_for(state='visible')
                     ready(page,plan)
                 report['startup_s'] = monotonic()-start
@@ -543,7 +552,22 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                                 const right = scroll?.getBoundingClientRect().left || r.right;
                                 return [r.left/innerWidth,r.top/innerHeight,right/innerWidth,r.bottom/innerHeight];
                             }''')
+                        before = page.url
                         stats=run_step(page,plan,step,cap,workspace)
+                        if not workspace:
+                            outcome = next((k for k in ("expect", "path") if k in step), None)
+                            if step["action"] == "fill" or (step["action"] == "type" and "result" in step):
+                                outcome = "value"
+                            if not outcome and before != page.url:
+                                outcome = "URL changed"
+                            if step["action"] == "click" and not outcome:
+                                target = locate(page, step["target"])
+                                if target.count() == 1 and target.evaluate(
+                                    "e => e === document.activeElement && e.matches('input,textarea,[contenteditable=true]')"
+                                ):
+                                    outcome = "field focused"
+                            guard.observe(page, step["action"], outcome)
+                            guard.require_result()
                         if workspace:
                             stats['surface']=step['surface']
                             if step['surface']=='app':
@@ -623,6 +647,8 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
             raise ValueError('No steps')
         try:
             if plan.get('project') or classic_camera:
+                if not workspace:
+                    cap.project.info["evidence"] = guard.report()
                 cap.project.finish()
             if classic_camera:
                 if __package__:
@@ -655,6 +681,8 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
             else:
                 from sources import save_sources
             report['sourced_scenes']=save_sources(output,report['steps'])
+            if not workspace and plan.get("provenance"):
+                sidecar(output, dict(guard.report(), qa_flags=report.get("qa_flags")))
             report.update(status='complete',total_s=monotonic()-start)
             if accelerated:
                 report.update(encode_s=cap.encoder_s,finish_s=monotonic()-render_start,
@@ -684,6 +712,7 @@ def main(argv=None):
     appearance_flags(parser)
     polish.flags(parser)
     parser.add_argument('output',type=Path,nargs='?',help='Project directory or explicit MP4 path')
+    parser.add_argument('--provenance', action='store_true', default=None)
     parser.add_argument('--interactive',action='store_true',help='Read steps on stdin and return page observations')
     parser.add_argument('--review',action='store_true',help='Save change-gated frames')
     parser.add_argument('--stdin',action='store_true',help='Read one JSON step per line instead of steps array')
@@ -697,7 +726,7 @@ def main(argv=None):
     args=parser.parse_args(argv)
     plan=(compile_plan(args.plan.read_text()) if args.plan.suffix=='.txt'
           else json.loads(args.plan.read_text()))
-    for key in (*polish.OPTIONS,'keyboard_volume','pace','background_image','qa','preset','camera','workers','render_profile','encoder','cache_dir','pipeline','browser_frame','os','theme','zoom','project','chrome_ui_scale','cursor_style','scroll_style','typing_speed','caption_text_transparency','caption_transparency','caption_blur','caption_fade','badge_color','caption_font','caption_align','browser_padding','background','caption_position'):
+    for key in (*polish.OPTIONS,'provenance','keyboard_volume','pace','background_image','qa','preset','camera','workers','render_profile','encoder','cache_dir','pipeline','browser_frame','os','theme','zoom','project','chrome_ui_scale','cursor_style','scroll_style','typing_speed','caption_text_transparency','caption_transparency','caption_blur','caption_fade','badge_color','caption_font','caption_align','browser_padding','background','caption_position'):
         if getattr(args,key) is not None:
             plan[key]=getattr(args,key)
     if args.captions is not None:

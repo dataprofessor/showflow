@@ -48,7 +48,7 @@ class ReleaseTests(unittest.TestCase):
     def test_visible_keys_and_aac(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with Recorder(root/"typing", resolution="1080p", fps=30,
+            with Recorder(root/"typing", authenticity="fixture", resolution="1080p", fps=30,
                           browser=Browser(name="none"), camera=Camera(mode="off")) as rec:
                 rec.page.set_content('<input id="input" style="position:absolute;left:200px;top:200px;'
                                      'font:100px monospace;border:none;outline:none;caret-color:transparent">')
@@ -71,7 +71,7 @@ class ReleaseTests(unittest.TestCase):
     def test_direct_small_exports(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            with Recorder(root/"large", resolution="4k",fps=30,captions=True) as rec:
+            with Recorder(root/"large", authenticity="fixture", resolution="4k",fps=30,captions=True) as rec:
                 rec.page.set_content('<h1>demo</h1><a href="#">API reference</a><h2>API reference</h2>')
                 with self.assertRaisesRegex(ValueError, "unique Playwright locator"):
                     rec.click("API reference")

@@ -90,5 +90,12 @@ class Project:
     def finish(self):
         if not self.info['layered'] or hasattr(self.cap,'cursor_samples'):
             self.classic()
+        evidence = self.info.get("evidence")
+        if evidence and evidence["authenticity"] == "strict":
+            if __package__:
+                from .evidence import audit
+            else:
+                from evidence import audit
+            evidence["warnings"].extend(audit(self.root, self.info))
         (self.root/'project.json').write_text(json.dumps(self.info))
         (self.root/'timeline.json').write_text(json.dumps(self.timeline,indent=2))

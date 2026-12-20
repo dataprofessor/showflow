@@ -13,6 +13,18 @@ except ImportError as exc:
 
     def __getattr__(name):
         if name in {"Audio", "Browser", "Camera", "Caption", "Cursor", "Narration",
-                    "Project", "export", "Recorder", "record_page", "async_record_page", "Agent"}:
+                    "Project", "export", "Recorder", "record_page", "async_record_page", "Agent",
+                    "record", "CaptureError"}:
             raise ImportError("Recording dependency unavailable. Run showflow doctor.") from _dependency_error
         raise AttributeError(name)
+
+# Preserve existing imports of showflow.record and its CLI helpers.
+if "Recorder" in globals():
+    from types import ModuleType
+    from .quick import record as _record
+    from .evidence import CaptureError
+
+    class _RecordingModule(ModuleType):
+        __call__ = staticmethod(_record)
+
+    record.__class__ = _RecordingModule

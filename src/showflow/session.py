@@ -17,11 +17,19 @@ from .project import Project as Writer
 from .browser_runtime import launch_checked
 from .preferences import zoom_factor
 from . import keysound
+from .evidence import Guard, origin, sidecar
 
 
 class Recorder:
     def __init__(self, project=None, *, page=None, resolution='4k', fps=60, browser=Browser(), environment=None, terminal_transparency=0.0,
-                 camera=Camera(), cursor=Cursor(), captions=Caption(), audio=Audio(), **options):
+                 camera=Camera(), cursor=Cursor(), captions=Caption(), audio=Audio(), authenticity="strict",
+                 provenance=False, pace="natural", **options):
+        if pace not in ("natural", "brisk", "guided", "fixed"):
+            raise ValueError("Unknown pacing")
+        self.auto_labels = self.auto_voice = False
+        self.guard = Guard(authenticity)
+        self.provenance = provenance
+        self._report = None
         if resolution not in ('4k','1080p') or fps not in (30,60):
             raise ValueError('Choose 4k or 1080p and 30 or 60 fps')
         if camera.mode not in ('smart','off','fixed') or not 1<=camera.max_zoom<=3:
@@ -61,7 +69,7 @@ class Recorder:
         self.plan=dict(options,**captions.options(),cursor_style=style,cursor_speed=cursor_speed(cursor.speed),
                        os=os_name,browser_frame=browser.name,theme=browser.theme,zoom=zoom_factor(browser.zoom),
                        keyboard_volume=keysound.volume(audio.keyboard_volume) if audio.keyboard else 0,
-                       click_sounds=audio.clicks,pace='natural',optional_captions=True)
+                       click_sounds=audio.clicks,pace=pace,optional_captions=True)
         if cursor.movement=='direct':
             self.plan['motion']=dict(curve=0,overshoot=0,vary_clicks=False,approach=0)
         self.desktop=None
@@ -91,6 +99,8 @@ class Recorder:
                 stack.callback(b.close)
                 self.page=b.new_page(viewport=c.viewport,color_scheme=None if c.toolbar.theme=='system' else c.toolbar.theme)
             p=self.page
+            self.guard.attach(p)
+            stack.callback(self.guard.detach)
             original=p.viewport_size
             if self.external:
                 stack.callback(self._restore,original,{k:v for k,v in vars(p).items() if k in self._attrs})
@@ -148,7 +158,16 @@ class Recorder:
             if self.inside or not self.writer.shots:
                 raise ValueError('Finish at least one complete scene before exporting')
             self.cap.close()
+            if self.guard.failed:
+                self.guard.reject("Cannot finish a failed capture")
+            self.guard.require_result()
+            self.writer.info["evidence"] = dict(
+                self.guard.report(), presentation=dict(
+                    frame=self.plan["browser_frame"], camera=self.camera.mode,
+                    cursor=self.plan["cursor_style"], captions=self.plan["captions"],
+                    keyboard_volume=self.plan["keyboard_volume"]))
             self.writer.finish()
+            self._report = self.writer.info["evidence"]
             (self.project.root/'narration.json').write_text(json.dumps(self.script,indent=2))
             self.active=False
 
@@ -156,17 +175,35 @@ class Recorder:
         try:
             if self.desktop:
                 self.desktop.close(kind, error, tb)
+                if kind is None:
+                    self._report = dict(self.guard.report("desktop"),
+                                        presentation=dict(environment=self.environment))
             elif kind is None:
                 self._finish()
         finally:
             self.active=False
             self.stack.close()
 
-    def export(self,output,**options):
+    def validate(self):
+        """Return capture observations and warnings after successful completion."""
+        if self._report is None or self.guard.failed:
+            raise RuntimeError("No completed capture to validate")
+        return json.loads(json.dumps(self._report))
+
+    def export(self, output, *, provenance=None, **options):
+        enabled = self.provenance if provenance is None else provenance
         if self.desktop:
-            return self.desktop.export(output, **options)
+            self.validate()
+            result = self.desktop.export(output, **options)
+            if enabled:
+                sidecar(output, self.validate())
+            return result
         self._finish()
-        return export(self.project,output,**options)
+        self.validate()
+        result = export(self.project, output, provenance=enabled, **options)
+        if "qa_flags" in result:
+            self._report["qa_flags"] = result["qa_flags"]
+        return result
 
     def _check(self):
         if not self.active or self.inside:
@@ -203,11 +240,20 @@ class Recorder:
         default_shell = "zsh" if self.environment == "macos" else "bash"
         self.desktop.standalone(default_shell if shell is None else shell)
 
-    def run(self, command, *, check=True, timeout=30):
+    def run(self, command, *, check=True, timeout=30, expect_output=None):
         studio = self._studio()
         if hasattr(studio, "field") or hasattr(studio, "window"):
-            return studio.command(command, check=check, timeout=timeout)
-        return studio.run(command)
+            result = studio.command(command, check=check, timeout=timeout)
+            if expect_output is not None and (not expect_output or expect_output not in result.stdout):
+                self.guard.reject("Expected output missing from terminal transcript")
+            self.guard.events.append(dict(action="command", exit_code=result.returncode,
+                                          output_checked=expect_output is not None))
+            return result
+        if expect_output is not None:
+            raise ValueError("Open a terminal before checking command output")
+        result = studio.run(command)
+        self.guard.events.append(dict(action="server", outcome="health check"))
+        return result
 
     def layout(self, mode):
         self._studio().layout(mode)
@@ -222,7 +268,11 @@ class Recorder:
         if self.desktop:
             return self._studio().open(url, **scene)
         self._check()
+        self.guard.require_result()
+        if self.guard.enabled:
+            origin(url)
         self.page.goto(url,wait_until='domcontentloaded')
+        self.guard.inspect(self.page)
         self.page.locator('body').wait_for(state='attached')
         return self._act('show','body',overview=True,park_after=False,hold=scene.pop('hold',1.6),**scene)
 
@@ -231,6 +281,8 @@ class Recorder:
         if not isinstance(caption,str) or '\n' in caption:
             raise ValueError('Use a single-line caption')
         p=self.page
+        self.guard.require_result()
+        self.guard.inspect(p)
         self._ready()
         if isinstance(target,str):
             target=p.locator(target) if target=='body' or target.startswith(('css=','#','[','.','xpath=')) else p.get_by_text(target,exact=True)
@@ -241,10 +293,69 @@ class Recorder:
             target=locate(p,target)
         if action in ('fill','type') and target.evaluate("el=>el.type==='password'"):
             raise ValueError('Do not record password fields')
+        if action == "type" and "result" not in options and self.guard.enabled:
+            # Predict only ordinary text controls with a known selection.
+            expected = target.evaluate("""(e, text) => {
+              if (typeof e.selectionStart !== 'number') return null;
+              return e.value.slice(0, e.selectionStart) + text + e.value.slice(e.selectionEnd);
+            }""", options["value"])
+            if expected is not None:
+                options["result"] = expected
+        if self.auto_labels:
+            if not caption and action in ("show", "click", "scroll"):
+                from .record import locate
+                label = p.title() if options.get("overview") else locate(p, target).inner_text(timeout=3000)
+                caption = " ".join(label.split())[:90]
+            if self.auto_voice and narration is None:
+                narration = caption
         step=dict(options,action=action,target=target,caption=caption)
-        stat=run_step(p,self.plan,step,self.cap)
+        before = p.url
+        try:
+            stat=run_step(p,self.plan,step,self.cap)
+            evidence = next((k for k in ("expect", "path") if k in step), None)
+            if action == "type" and "result" in step:
+                evidence = "value"
+            if options.get("overview"):
+                stat["geometry"]["overview"] = True
+            if action == "fill":
+                evidence = "value"
+            if action == "click" and not evidence:
+                if before != p.url:
+                    evidence = "URL changed"
+                elif isinstance(target, Locator) and target.count() == 1 and target.evaluate("e => e === document.activeElement && e.matches('input,textarea,[contenteditable=true]')"):
+                    evidence = "field focused"
+            self.guard.observe(p, action, evidence)
+        except Exception:
+            self.guard.failed = True
+            raise
         self._save(action,caption,narration,stat['geometry'])
         return stat
+
+    def expect_text(self, text, *, timeout=5000):
+        """Require visible text in the viewport, without saving the text."""
+        from time import monotonic
+        self._check()
+        try:
+            if not text.strip() or not self.guard.events or self.desktop:
+                raise ValueError("Supply visible text after a browser action")
+            match = self.page.get_by_text(text, exact=True).filter(visible=True)
+            deadline = monotonic() + timeout / 1000
+            while not match.evaluate_all("""nodes => nodes.some(node => {
+                const r = node.getBoundingClientRect();
+                return r.width && r.height && r.right > 0 && r.bottom > 0 &&
+                    r.left < innerWidth && r.top < innerHeight;
+            })"""):
+                if monotonic() >= deadline:
+                    self.guard.reject("Expected text did not appear in the viewport")
+                self.page.wait_for_timeout(50)
+            self.guard.inspect(self.page)
+            self.guard.events[-1]["outcome"] = "text in viewport"
+        except Exception:
+            self.guard.failed = True
+            raise
+
+    def scroll_to(self, target, **kw):
+        return self.scroll(target=target, **kw)
 
     def click(self,target,**kw):
         return self._act('click',target,**kw)
@@ -310,6 +421,8 @@ class Recorder:
         """Capture native sync Playwright calls once, including intervening screen changes."""
         self._check()
         p,c=self.page,self.cap
+        self.guard.require_result()
+        self.guard.inspect(p)
         self._ready()
         if hold is not None and not .05<=hold<=60:
             raise ValueError('Hold must be between 0.05 and 60 seconds')
@@ -341,6 +454,10 @@ class Recorder:
             delay=hold if hold is not None else max(.65,.35+len(caption.split())/3)
             c.hold(last,delay)
             c.chapters.append((start,c.elapsed,caption))
+            self.guard.observe(p, "scene")
             self._save('show',caption,narration,{'action':'show'})
+        except Exception:
+            self.guard.failed = True
+            raise
         finally:
             self.inside=False
