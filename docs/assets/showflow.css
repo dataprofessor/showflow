@@ -10,6 +10,7 @@
 .sf-demo p:last-child{font-size:.7rem;text-align:right}.sf-demo p:last-child a{float:left;font-weight:650}
 .md-typeset .sf-copy .md-button{border-radius:.45rem;padding:.55em .9em;margin-right:.6rem;background:#1762d5;border-color:#1762d5;color:white}
 .sf-link{display:inline-block;font-weight:600;margin-top:.5rem}
+.sf-copy .sf-link:first-child{margin-right:.8rem}
 .sf-choices,.sf-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem}
 .sf-gallery{grid-template-columns:repeat(2,1fr)}
 .sf-choices>div,.sf-gallery>div{padding:1rem 1.15rem;border-radius:.65rem;border:1px solid var(--sf-line)}

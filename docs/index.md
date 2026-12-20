@@ -16,7 +16,9 @@ hide:
 Record a browser walkthrough once. Export a silent demo, add a voiceover or share a looping GIF without repeating the clicks.
 
 [Record your first video](GETTING_STARTED.md#quickstart){ .md-button .md-button--primary }
+
 [Explore tutorials →](tutorials/index.md){ .sf-link }
+[Visual Examples →](visual/index.md){ .sf-link }
 
 </div>
 
@@ -41,6 +43,34 @@ pip install showflow
 python -m playwright install chromium
 showflow doctor
 ```
+
+## Visual Examples
+
+Play real recordings side by side to see how cursor speed, camera zoom, backgrounds and captions change a walkthrough. Compare narration voices or watch the same click at 30 and 60 fps.
+
+<div class="sf-gallery" markdown>
+
+<div markdown>
+
+[![Streamlit documentation in dark mode](media/visual/dark.webp)](visual/appearance.md)
+
+[Compare themes and backgrounds →](visual/appearance.md)
+
+</div>
+
+<div markdown>
+
+[![Streamlit documentation with a caption in the upper left](media/visual/top-left.webp)](visual/captions.md)
+
+[Compare caption positions and opacity →](visual/captions.md)
+
+</div>
+
+</div>
+
+Copy the Python script or coding agent prompt from each guide to recreate the comparison.
+
+[Explore all visual examples →](visual/index.md){ .md-button }
 
 ## Record your first video
 
