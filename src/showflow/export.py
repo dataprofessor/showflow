@@ -54,7 +54,7 @@ def retime(scene, edit, fps):
 
 def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,voice_script=None,voice_model=None,voice_rate=1,voice_volume=1,keyboard_volume=None,timeline=None,app_transition=None,qa=None,background_image=None,clicks=None,spotlight=None,shortcuts=None,watermark=None,intro=None,outro=None,cursor_size=None,draft=False,workers=1,captions=None,caption_text_transparency=None,caption_transparency=None,caption_blur=None,caption_fade=None,badge_color=None,caption_font=None,caption_align=None,cursor=None,frame=True,camera=None,
            browser_padding=None,background=None,caption_position=None,
-           resolution='source',pacing='original',encoder='auto',profile='balanced',speech_options=None,preflight=False,output_fps=None):
+           resolution='source',pacing='original',encoder='auto',profile='balanced',speech_options=None,preflight=False,output_fps=None,_review=None):
     start=monotonic()
     info=json.loads((root/'project.json').read_text())
     if qa is None:
@@ -236,7 +236,10 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
                 subprocess.run(['ffmpeg','-v','error','-y','-i',str(master),'-vf',filt,'-c:v','libx264',
                                 '-preset','veryfast','-crf','16','-threads','4','-movflags','+faststart',str(target.resolve())],check=True,env=child_env())
             keyboard=info.get('keyboard_volume',keysound.DEFAULT) if keyboard_volume is None else keyboard_volume
-            voice=list(narration.place(clips,keysound.scene_starts(cap)))
+            starts = keysound.scene_starts(cap)
+            for i, row in enumerate(timing, 1):
+                row.update(start=starts[i], end=starts[i] + cap.lengths[i] / cap.fps)
+            voice=list(narration.place(clips,starts))
             keysound.mux(target,cap,keyboard,voice,level)
             stats=dict(pacing=pacing,scene_timing=timing,narration=speech,positions=cap.positions,draft=draft,workers=workers,encoder=cap.args[1],**vars(cap.layout),caption_fonts=fonts,scenes=len(edits),**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_align=cap.caption_align,cache_hits=cap.hits,switches=cap.switches,frames=tick+cap.title_frames()+sum(cap.switches.values()),fps=fps,seconds=round(monotonic()-start,3))
             if output_fps and output_fps!=fps:
@@ -253,6 +256,10 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
                 from sources import save_sources
             stats['sourced_scenes']=save_sources(target,edits)
             target.with_suffix('.export.json').write_text(json.dumps(stats,indent=2))
+            if cap.captions and _review is not None:
+                # Keep the caption text out of the persisted export log.
+                _review["review_captions"] = {i: e["caption"] for i, e in enumerate(edits, 1)
+                                            if e.get("caption")}
             return stats
         finally:
             cap.close()

@@ -38,7 +38,7 @@ All three use Linux X11. The VS Code example needs a private display with both w
 
 ## Terminal sessions
 
-Apple Terminal needs macOS 15+ and a [source install](../GETTING_STARTED.md#install-showflow). The Linux demos use X11.
+Apple Terminal needs macOS 15+ and [Showflow 0.1.10 or later](../GETTING_STARTED.md#install-showflow). The Linux demos use X11.
 
 <div class="sf-gallery" markdown>
 

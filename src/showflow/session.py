@@ -30,6 +30,8 @@ class Recorder:
         self.guard = Guard(authenticity)
         self.provenance = provenance
         self._report = None
+        self._expectations = {}
+        self._exported = None
         if resolution not in ('4k','1080p') or fps not in (30,60):
             raise ValueError('Choose 4k or 1080p and 30 or 60 fps')
         if camera.mode not in ('smart','off','fixed') or not 1<=camera.max_zoom<=3:
@@ -190,17 +192,40 @@ class Recorder:
             raise RuntimeError("No completed capture to validate")
         return json.loads(json.dumps(self._report))
 
+    def review(self, *, expected=None, ocr=True):
+        """Inspect the last exported MP4. Expected text uses 1-based output scenes."""
+        from .visual_review import review
+        if not self._exported:
+            raise RuntimeError("Export an MP4 before calling review()")
+        return review(*self._exported, self.validate(), self._expectations, expected, ocr)
+
+    def _remember(self, output, stats):
+        path = Path(output).resolve()
+        if path.suffix.lower() == ".mp4":
+            stat = path.stat()
+            snapshot = dict(stats)
+            if "qa_flags" in stats:
+                qa = json.loads(path.with_suffix(".qa.json").read_text())
+                snapshot["review_issues"] = {row["scene"]: row["issues"] for row in qa["scenes"]}
+            self._exported = (path, stat.st_size, stat.st_mtime_ns, snapshot)
+
     def export(self, output, *, provenance=None, **options):
         enabled = self.provenance if provenance is None else provenance
         if self.desktop:
             self.validate()
             result = self.desktop.export(output, **options)
+            self._remember(output, {})
             if enabled:
                 sidecar(output, self.validate())
             return result
         self._finish()
         self.validate()
-        result = export(self.project, output, provenance=enabled, **options)
+        metadata = {}
+        result = export(self.project, output, provenance=enabled, _review=metadata, **options)
+        if options.get("preflight"):
+            return result
+        self._remember(output, {**result, **metadata})
+        self._report.pop("qa_flags", None)
         if "qa_flags" in result:
             self._report["qa_flags"] = result["qa_flags"]
         return result
@@ -350,6 +375,7 @@ class Recorder:
                 self.page.wait_for_timeout(50)
             self.guard.inspect(self.page)
             self.guard.events[-1]["outcome"] = "text in viewport"
+            self._expectations.setdefault(len(self.guard.events), []).append(text)
         except Exception:
             self.guard.failed = True
             raise

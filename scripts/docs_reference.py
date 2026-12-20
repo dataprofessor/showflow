@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 pages = {
-    'quick': {'record': '**Source only.** Capture and export a single MP4 on successful exit.'},
+    'quick': {'record': 'Capture and export a single MP4 on successful exit.'},
     'session': {'Recorder':'Capture a browser project or drive a supported native session. Use a context manager, then export the finished recording.'},
     'api': {'Project':'Load an existing project directory and export without repeating actions.', 'export':'Render a saved project as an MP4. Narration is off by default.', 'Browser':'Choose the browser frame, platform appearance, theme and page zoom.', 'Camera':'Control framing and maximum zoom.', 'Cursor':'Choose cursor style, movement and speed.', 'Caption':'Configure caption placement and styling.', 'Audio':'Configure keyboard and click sounds.', 'Narration':'Select a local voice or hosted speech provider.'},
     'playwright_record':{'record_page':'Capture an existing synchronous Playwright page as MP4.', 'async_record_page':'Capture an existing asynchronous Playwright page as MP4.'},
@@ -14,10 +14,9 @@ pages = {
 out = [
     '# Python API reference',
     'Use Python 3.11–3.13 on macOS, Windows or Linux. These signatures follow the repository. '
-    'Unless marked **Source only**, these APIs are available in PyPI 0.1.9. '
-    'The authenticity, provenance, expect_output and Recorder pace keywords require the development version. '
+    'Unless marked **Source only**, these APIs are available in PyPI 0.1.10. '
     'Check your version with `showflow --version`. '
-    '[Install from source](GETTING_STARTED.md#install-showflow) for the 0.1.10 development API.',
+    '[Install from source](GETTING_STARTED.md#install-showflow) for the 0.1.11 development API.',
 
 ]
 
@@ -27,7 +26,7 @@ guides = {
     'record': 'Use `with showflow.record("demo.mp4") as rec:` with a fresh output path. See [presets and verification](features/verification.md).',
     'Recorder': """**Returns** a context manager. Use a new project name or path (a unique name is generated if omitted). Pass a synchronous Playwright `page` to use your own browser. Capture at `1080p` or `4k`, at 30 or 60 fps. Set `browser`, `camera`, `cursor`, `captions` and `audio` with the configuration objects below. A boolean also works for captions.
 
-On the development version, `environment` selects `macos` or `ubuntu` styling and the default terminal shell. Linux X11 supports Bash and zsh. Apple Terminal requires macOS appearance and zsh. `terminal_transparency` is a fraction from 0 to 1. Styling cannot enable a different operating system's capture APIs.
+The argument `environment` selects `macos` or `ubuntu` styling and the default terminal shell. Linux X11 supports Bash and zsh. Apple Terminal requires macOS appearance and zsh. `terminal_transparency` is a fraction from 0 to 1. Styling cannot enable a different operating system's capture APIs.
 
 ```python
 from showflow import Recorder
@@ -42,7 +41,7 @@ rec.export("lesson.mp4")
 
 **Browser actions** return a dictionary with timing or geometry data. Call them inside the context. A target can be unique exact text, a selector such as `css=h1` or a synchronous Playwright locator. Optional scene arguments include `caption` (one line), `narration` (saved for export) and `hold` (seconds). See [browser automation](features/browser.md).
 
-**Native sessions** require the source install. Use a fresh recorder and open the editor or terminal first. After the context exits, call `rec.export("session.mp4")` with a new filename. [Desktop setup](features/desktop.md) · [Terminal example](tutorials/mac-terminal.md)""",
+**Native sessions** require Showflow 0.1.10 or later. Use a fresh recorder and open the editor or terminal first. After the context exits, call `rec.export("session.mp4")` with a new filename. [Desktop setup](features/desktop.md) · [Terminal example](tutorials/mac-terminal.md)""",
     'Project': """Use a **path** to a complete folder. The examples assume you ran the [Quickstart](GETTING_STARTED.md#quickstart).
 
 ```python
@@ -108,7 +107,7 @@ print(agent.plan("Tour the Python documentation"))
 [Planner examples](agents/tools.md) · [Coding agent prompts](agents/index.md)""",
     'record_desktop': """**Linux X11 only.** Yields the absolute output Path. Pass a private display string and an MP4 path. Use 30 or 60 fps and a scale above 0 through 1. Every visible window is recorded.
 
-**Source only** — Omit `xauthority` (Xauthority file path) and `draw_mouse` (include the pointer) on PyPI 0.1.9.
+Use `xauthority` for the Xauthority file path and `draw_mouse` to include the pointer.
 
 ```python
 import os
@@ -157,17 +156,18 @@ from showflow import {name}
 [Complete Playwright example](features/browser.md#record-an-existing-playwright-page) · [Editable alternative](#recorder)"""
 
 methods = {
-    'Recorder.validate': ('**Source only.** Return capture evidence after successful completion.', 'report = rec.validate()'),
-    'Recorder.scroll_to': ('**Source only.** Scroll to a live target.', 'rec.scroll_to("css=h2 >> nth=1")'),
-    'Recorder.expect_text': ('**Source only.** Require an exact text match in the viewport.', 'rec.expect_text("The Python Tutorial")'),
+    'Recorder.review': ('**Source only.** Inspect the latest MP4 and optionally check expected text with Tesseract. See [Visual review](features/review.md).', 'report = rec.review()\nreport.save("review.html")'),
+    'Recorder.validate': ('Return capture evidence after successful completion.', 'report = rec.validate()'),
+    'Recorder.scroll_to': ('Scroll to a live target.', 'rec.scroll_to("css=h2 >> nth=1")'),
+    'Recorder.expect_text': ('Require an exact text match in the viewport.', 'rec.expect_text("The Python Tutorial")'),
     'Recorder.export': ('Write an MP4. Browser projects accept [export options](#export) and return statistics. Native sessions accept only a destination and return a Path.', 'rec.export("demo.mp4")'),
-    'Recorder.open_editor': ('**Source only · Linux** — Open a disposable copy of a file and adjacent CSVs in VS Code. Returns None.', 'rec.open_editor("app.py")'),
-    'Recorder.open_terminal': ('**Source only** — Open a terminal first or use integrated Bash after open_editor. Use zsh on macOS 15+ or Bash or zsh on Linux. Returns None.', 'rec.open_terminal(shell="zsh")'),
-    'Recorder.run': ('**Source only** — Run a trusted shell command. Returns CompletedProcess. Set check=False for an expected failure. Timeout is in seconds. In editor mode without a terminal, only launching Streamlit on the open file is supported and returns None.', 'result = rec.run("pwd")'),
-    'Recorder.layout': ('**Source only · Linux** — Start capture after opening the editor, launching Streamlit and opening its local URL. Only side-by-side is supported. Returns None.', 'rec.layout("side-by-side")'),
-    'Recorder.replace': ('**Source only · Linux** — Replace a unique string during editor capture. Use a distinct alphanumeric ASCII replacement. Returns None.', 'rec.replace("22C55E", "3A8EEE")'),
-    'Recorder.save': ('**Source only · Linux** — Save the replacement and wait for the app. Returns None.', 'rec.save()'),
-    'Recorder.open': ('Navigate to a URL and capture the overview. In source-only editor mode, open the local Streamlit server on port 8501 and return None.', 'rec.open("https://docs.python.org/3/")'),
+    'Recorder.open_editor': ('**Linux** — Open a disposable copy of a file and adjacent CSVs in VS Code. Returns None.', 'rec.open_editor("app.py")'),
+    'Recorder.open_terminal': ('Open a terminal first or use integrated Bash after open_editor. Use zsh on macOS 15+ or Bash or zsh on Linux. Returns None.', 'rec.open_terminal(shell="zsh")'),
+    'Recorder.run': ('Run a trusted shell command. Returns CompletedProcess. Set check=False for an expected failure. Timeout is in seconds. In editor mode without a terminal, only launching Streamlit on the open file is supported and returns None.', 'result = rec.run("pwd")'),
+    'Recorder.layout': ('**Linux** — Start capture after opening the editor, launching Streamlit and opening its local URL. Only side-by-side is supported. Returns None.', 'rec.layout("side-by-side")'),
+    'Recorder.replace': ('**Linux** — Replace a unique string during editor capture. Use a distinct alphanumeric ASCII replacement. Returns None.', 'rec.replace("22C55E", "3A8EEE")'),
+    'Recorder.save': ('**Linux** — Save the replacement and wait for the app. Returns None.', 'rec.save()'),
+    'Recorder.open': ('Navigate to a URL and capture the overview. In editor mode, open the local Streamlit server on port 8501 and return None.', 'rec.open("https://docs.python.org/3/")'),
     'Recorder.click': ('Click the matching target.', 'rec.click("Tutorial")'),
     'Recorder.hover': ('Move to the target without clicking.', 'rec.hover("Tutorial")'),
     'Recorder.show': ('Frame a target for reading without activating it.', 'rec.show("css=h1", hold=2)'),
@@ -218,8 +218,6 @@ for module, names in pages.items():
         init = next((f for f in functions if f.name == '__init__'), None)
         if init or not isinstance(node, ast.ClassDef):
             sig = signature(init or node).replace('__init__', name)
-            if name == 'Recorder':
-                out.append('**Source only** — Omit `environment` and `terminal_transparency` on PyPI 0.1.9.')
             out.append(f'```text\n{sig}\n```')
         fields = [ast.unparse(n) for n in node.body if isinstance(n, ast.AnnAssign)
                   and not n.target.id.startswith('_')]

@@ -1,6 +1,6 @@
 # Desktop capture
 
-Use [Linux X11](../GETTING_STARTED.md#desktop-capture) for multiple windows or [Apple Terminal](../tutorials/mac-terminal.md) on a Mac. Recorder editor and terminal methods require the [source install](../GETTING_STARTED.md#install-showflow).
+Use [Linux X11](../GETTING_STARTED.md#desktop-capture) for multiple windows or [Apple Terminal](../tutorials/mac-terminal.md) on a Mac. Recorder editor and terminal methods require [Showflow 0.1.10 or later](../GETTING_STARTED.md#install-showflow).
 
 ## Streamlit app framing
 

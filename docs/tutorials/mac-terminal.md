@@ -1,6 +1,6 @@
 # Record Apple Terminal
 
-Diagnose a missing day with zsh on macOS 15 or later. **Source install required.** PyPI 0.1.9 lacks `Recorder.open_terminal()`. See [setup](#setup) below.
+Diagnose a missing day with zsh on macOS 15 or later. Use Showflow 0.1.10 or later. See [setup](#setup) below.
 
 ![Apple Terminal runs a weekday lookup on macOS.](../media/mac-terminal.gif)
 
@@ -29,10 +29,10 @@ cd showflow
 
 ## Python instructions
 
-**1. Prepare a Mac.** Use macOS 15 or later with Xcode Command Line Tools, Python 3.11–3.13, and [FFmpeg](../GETTING_STARTED.md#install-ffmpeg). From the cloned repository, install the checkout for native Terminal support. Allow Screen Recording for the launching app in System Settings if prompted.
+**1. Prepare a Mac.** Use macOS 15 or later with Xcode Command Line Tools, Python 3.11–3.13, and [FFmpeg](../GETTING_STARTED.md#install-ffmpeg). Allow Screen Recording for the launching app in System Settings if prompted.
 
 ```sh
-python -m pip install .
+python -m pip install "showflow>=0.1.10"
 python -m playwright install chromium
 cd examples/terminal
 ```

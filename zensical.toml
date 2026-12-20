@@ -31,6 +31,7 @@ nav = [
     {"Overview" = "GUIDE.md"},
     {"Browser automation" = "features/browser.md"},
     {"Verified recordings" = "features/verification.md"},
+    {"Visual review" = "features/review.md"},
     {"Desktop capture" = "features/desktop.md"},
     {"Camera and zoom" = "features/camera.md"},
     {"Captions" = "features/captions.md"},

@@ -1,6 +1,6 @@
 # Verified recordings
 
-**Development version (0.1.10).** [Install from source](../GETTING_STARTED.md#install-showflow) to use these options. The PyPI 0.1.9 release predates the checks.
+[Install Showflow 0.1.10 or later](../GETTING_STARTED.md#install-showflow). For a separate check of the exported frames, see [visual review](review.md).
 
 ## Record and verify a tutorial
 

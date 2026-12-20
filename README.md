@@ -43,7 +43,7 @@ showflow doctor
 | Standalone terminal | [Apple Terminal](docs/GETTING_STARTED.md#macos) | — | [X11](docs/GETTING_STARTED.md#linux) |
 | Multiple desktop windows together | — | — | [X11](docs/GETTING_STARTED.md#desktop-capture) |
 
-A dash means native capture is unavailable. For Apple Terminal, [install from source](#get-the-examples). To reproduce the desktop demo from a Mac or Windows PC, you can use a [Linux cloud computer](#use-with-ai-coding-agents).
+A dash means native capture is unavailable. Apple Terminal requires macOS 15 or later and Showflow 0.1.10 or later. To reproduce the desktop demo from a Mac or Windows PC, you can use a [Linux cloud computer](#use-with-ai-coding-agents).
 
 ## Why Showflow?
 

@@ -31,9 +31,9 @@ Start in an empty working folder. Use an interpreter in the supported range.
 pip install showflow
 ```
 
-**PyPI 0.1.9** supports browser projects, Playwright capture and Linux X11 display recording. The browser Quickstart works with this release.
+**PyPI 0.1.10** includes [recording presets and verification](features/verification.md), editor and terminal methods, Playwright capture and Linux X11 display recording.
 
-**Source install · 0.1.10 development** adds editor and terminal methods on `Recorder`, plus `environment` and `terminal_transparency`. For those features, use the following commands in your virtual environment instead of installing from PyPI. If you already have a checkout, run just the final command from its root.
+**Source install · 0.1.11 development** adds [visual review](features/review.md). To try it, use the following commands in your virtual environment instead of installing from PyPI. If you already have a checkout, run just the final command from its root.
 
 ```sh
 git clone https://github.com/dataprofessor/showflow.git
@@ -126,7 +126,7 @@ From the repository root, run `python examples/live/make_gif.py` with FFmpeg on 
 
 ### Terminal recording
 
-Install the repository checkout with `python -m pip install .` and complete the Chromium setup above. The 0.1.9 release predates the standalone terminal API.
+Use Showflow 0.1.10 or later and complete the Chromium setup above.
 
 #### macOS
 
