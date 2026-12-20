@@ -116,4 +116,4 @@ frame and return the video and the editable project folder.
 
 ## Explore further
 
-[Example gallery](tutorials/index.md) · [Feature guides](GUIDE.md) · [Python API](reference.md) · [GitHub](https://github.com/dataprofessor/showflow)
+[Compare recording settings](visual/index.md) · [Example gallery](tutorials/index.md) · [Feature guides](GUIDE.md) · [Python API](reference.md) · [GitHub](https://github.com/dataprofessor/showflow)

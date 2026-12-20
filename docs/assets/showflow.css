@@ -37,3 +37,41 @@
 .md-typeset .sf-repo:hover,.md-typeset .sf-version:hover {border-color:currentColor}
 .md-typeset span[id] {scroll-margin-top:7rem}
 .md-typeset .sf-intro:first-child {margin-top:0}
+
+/* Visual examples */
+.sf-compare { margin: 1rem 0 1.6rem; }
+.sf-clips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .6rem;
+}
+.sf-clips article {
+  border: 1px solid var(--sf-line);
+  border-radius: .55rem;
+  overflow: hidden;
+  font-size: .71rem;
+  font-weight: 600;
+}
+.sf-clips header { padding: .55rem; }
+.sf-clips small {
+  color: var(--md-accent-fg-color);
+  background: #27bda516;
+  padding: .1rem .35rem;
+  border-radius: .3rem;
+  margin-left: .25rem;
+}
+.sf-clips video { width: 100%; aspect-ratio: 16/9; display: block; }
+.sf-compare button, .sf-compare select {
+  border-radius: .35rem;
+  font: inherit;
+  font-size: .68rem;
+  padding: .35rem .65rem;
+  border: 1px solid var(--sf-line);
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  cursor: pointer;
+  margin: .5rem .3rem 0 0;
+}
+.sf-compare button:first-child { background: #165ac2; color: white; }
+.sf-compare button:hover { border-color: var(--md-accent-fg-color); }
+.sf-compare output { display: block; font-size: .7rem; }

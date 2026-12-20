@@ -5,6 +5,7 @@ site_description = "Record real browser and desktop demos with Python."
 repo_url = "https://github.com/dataprofessor/showflow"
 repo_name = "dataprofessor/showflow"
 extra_css = ["assets/showflow.css"]
+extra_javascript = ["assets/visual.js"]
 exclude_docs = "PYPI.md"
 nav = [
   {"Home" = "index.md"},
@@ -17,6 +18,14 @@ nav = [
     {"Apple Terminal" = "tutorials/mac-terminal.md"},
     {"Ubuntu GNOME Terminal" = "tutorials/ubuntu-terminal.md"},
     {"Debian Xfce Terminal" = "tutorials/terminal.md"}
+  ]},
+  {"Visual Examples" = [
+    {"Compare settings" = "visual/index.md"},
+    {"Cursor and camera" = "visual/motion.md"},
+    {"Appearance" = "visual/appearance.md"},
+    {"Captions" = "visual/captions.md"},
+    {"Audio" = "visual/audio.md"},
+    {"Video quality" = "visual/quality.md"}
   ]},
   {"Features" = [
     {"Overview" = "GUIDE.md"},
