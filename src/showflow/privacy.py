@@ -22,7 +22,11 @@ LABEL = r"(?:api[ _-]?(?:key|token|secret)|access[ _-]?(?:key|token)|auth[ _-]?t
 SECRET = (
     r"(?:sk-(?:proj-|ant-)?[a-z0-9_-]{12,}|(?:gh[pousr]_|github_pat_|xox[baprs]-|sk_live_)[a-z0-9_-]{10,}"
     r"|AKIA[A-Z0-9]{16}|AIza[0-9a-z_-]{25,}|eyJ[\w-]{8,}\.[\w-]{5,}\.[\w-]+"
-    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:Bearer|Basic)\s+[\w.+/=-]{6,}"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----|Bearer\s+[\w.+/=-]{6,}"
+    # Ordinary phrases such as "basic concepts" are common in tutorials.
+    # Authorization headers also match the assignment rule below.
+    r"|(?:^|[\r\n])\s*Basic\s+[a-z0-9+/]{12,}={0,2}"
+    r"|\bBasic\s+(?=[a-z0-9+/]*[0-9+/=])[a-z0-9+/]{4,}={0,2}"
     r"|://[^/\s:@]+:[^/\s@]+@|" + LABEL + r"""["']?\s*[:=]\s*["']?[^\s"']+)"""
 )
 _PATTERN = re.compile(SECRET, re.I)

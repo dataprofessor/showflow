@@ -28,9 +28,10 @@ class PrivacyTests(unittest.TestCase):
             prepare(manifest, [{"scene": 1}], 1, self.root, tts="elevenlabs", dry_run=True)
 
     def test_patterns(self):
-        for value in ("TOKEN=testing123", "api_key: example", "Bearer placeholder",
+        for value in ("Basic dXNlcjpwYXNz", "TOKEN=testing123", "api_key: example", "Bearer placeholder",
                       "sk-proj-EXAMPLE123456789", "https://user:example@localhost"):
             self.assertEqual(scrub(value), "[redacted]")
+        self.assertEqual(scrub("basic concepts and basic understanding"), "basic concepts and basic understanding")
         self.assertEqual(scrub("API reference"), "API reference")
         with self.assertRaises(ValueError):
             sf.Privacy(selectors="#personal")
