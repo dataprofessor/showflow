@@ -62,6 +62,12 @@ Fix any failures and rerun the checks. Skip optional voice downloads.
 Tell me what passed, what’s still blocked and how to reactivate the environment.
 ```
 
+## How Showflow works
+
+Write the script yourself or ask a coding agent to run it. Both can save a browser project for editing or record a live session directly to MP4.
+
+[![Two paths through Showflow. Recorder saves a reusable browser timeline. Direct capture writes video from a page, desktop or terminal. Both produce MP4 with optional GIF conversion.](media/how-showflow-works.png)](development/architecture.md)
+
 ## Visual Examples
 
 Play real recordings side by side to see how cursor speed, camera zoom, backgrounds and captions change a walkthrough. Compare narration voices or watch the same click at 30 and 60 fps.
@@ -108,12 +114,6 @@ rec.export("tutorial.mp4")
 ```
 
 Watch `tutorial.mp4` and keep [the editable project](projects.md) to add narration later. [Troubleshoot setup](GETTING_STARTED.md#troubleshooting).
-
-## How Showflow works
-
-Write the script yourself or ask a coding agent to run it. Both can save a browser project for editing or record a live session directly to MP4.
-
-[![Two paths through Showflow. Recorder saves a reusable browser timeline. Direct capture writes video from a page, desktop or terminal. Both produce MP4 with optional GIF conversion.](media/how-showflow-works.png)](development/architecture.md)
 
 ## What do you want to record?
 
