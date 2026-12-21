@@ -68,31 +68,95 @@ Write the script yourself or ask a coding agent to run it. Both can save a brows
 
 [![Two paths through Showflow. Recorder saves a reusable browser timeline. Direct capture writes video from a page, desktop or terminal. Both produce MP4 with optional GIF conversion.](media/how-showflow-works.png)](development/architecture.md)
 
-## Visual Examples
+## Explore Showflow
 
-Play real recordings side by side to see how cursor speed, camera zoom, backgrounds and captions change a walkthrough. Compare narration voices or watch the same click at 30 and 60 fps.
+Choose a real recording to recreate or compare settings side by side. Each guide includes Python code and a prompt for your coding agent.
 
-<div class="sf-gallery" markdown>
+### What do you want to record?
 
-<div markdown>
-
-[![Streamlit documentation in dark mode](media/visual/dark.webp)](visual/appearance.md)
-
-[Compare themes and backgrounds →](visual/appearance.md)
-
-</div>
+<div class="sf-choices" markdown>
 
 <div markdown>
 
-[![Streamlit documentation with a caption in the upper left](media/visual/top-left.webp)](visual/captions.md)
+[![Chromium opens the Streamlit installation guide](media/installation.gif)](tutorials/installation.md)
 
-[Compare caption positions and opacity →](visual/captions.md)
+**Browser walkthrough**
+
+Find Streamlit’s install commands in Chromium on Linux, or [bring your own Playwright page](features/browser.md#bring-a-playwright-page) on any supported OS.
+
+[View browser tutorial →](tutorials/installation.md)
+
+</div>
+
+<div markdown>
+
+[![A chart changes in Chrome after a VS Code edit](media/streamlit.gif)](tutorials/streamlit.md)
+
+**Coding tutorial**
+
+Edit a Streamlit app in VS Code and watch the chart update in Chrome on a Linux desktop.
+
+[View coding tutorial →](tutorials/streamlit.md)
+
+</div>
+
+<div markdown>
+
+[![A weekday lookup in Apple Terminal](media/mac-terminal.gif)](tutorials/mac-terminal.md)
+
+**Terminal session**
+
+Trace a failed lookup in Apple Terminal on macOS 15+ or [see the Linux demos](tutorials/index.md#terminal-sessions).
+
+[View terminal tutorial →](tutorials/mac-terminal.md)
 
 </div>
 
 </div>
 
-Copy the Python script or coding agent prompt from each guide to recreate the comparison.
+<span id="visual-examples"></span>
+
+### Customize your recording
+
+<div class="sf-choices" markdown>
+
+<div markdown>
+
+<video controls muted playsinline preload="metadata" aria-label="Smart zoom follows a click on the Streamlit docs" poster="media/visual/smart.webp" src="media/visual/smart.mp4"></video>
+
+**Cursor and camera**
+
+Compare pointer speeds and see how the camera zooms in on a click.
+
+[Compare cursor and camera →](visual/motion.md)
+
+</div>
+
+<div markdown>
+
+<video controls muted playsinline preload="metadata" aria-label="A browser window on a gradient background" poster="media/visual/gradient.webp" src="media/visual/gradient.mp4"></video>
+
+**Appearance**
+
+Try light and dark themes, change the background or adjust the space around the browser.
+
+[Compare appearance →](visual/appearance.md)
+
+</div>
+
+<div markdown>
+
+<video controls muted playsinline preload="metadata" aria-label="A caption at the top left of the browser" poster="media/visual/top-left.webp" src="media/visual/top-left.mp4"></video>
+
+**Captions**
+
+Move captions around the screen and adjust opacity to keep the page readable.
+
+[Compare captions →](visual/captions.md)
+
+</div>
+
+</div>
 
 [Explore all visual examples →](visual/index.md){ .md-button }
 
@@ -114,43 +178,6 @@ rec.export("tutorial.mp4")
 ```
 
 Watch `tutorial.mp4` and keep [the editable project](projects.md) to add narration later. [Troubleshoot setup](GETTING_STARTED.md#troubleshooting).
-
-## What do you want to record?
-
-<div class="sf-choices" markdown>
-
-<div markdown>
-
-### A browser walkthrough
-
-Drive a live page with Python or bring an existing Playwright script. Works on macOS, Windows and Linux.
-
-[Record a browser page →](features/browser.md#bring-a-playwright-page)
-
-</div>
-
-<div markdown>
-
-### A coding tutorial
-
-Capture a real code edit and the running app side by side on a private Linux desktop.
-
-[Record two windows →](tutorials/streamlit.md)
-
-</div>
-
-<div markdown>
-
-### A terminal session
-
-Record a command and its fix. Apple Terminal requires macOS 15 or later.
-
-[Compare terminal demos →](tutorials/index.md#terminal-sessions)
-
-</div>
-
-</div>
-
 
 ## Use a coding agent
 
