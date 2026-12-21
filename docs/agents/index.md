@@ -21,20 +21,19 @@ See [verified recordings](../features/verification.md) for the capture checks an
 Paste this prompt into Codex or Claude Code on the computer that will run the recording.
 
 ```text
-Set up Showflow for browser recording. Detect my operating system and
-install any missing prerequisites. Use Python 3.11–3.13 in a new virtual
-environment. Make sure FFmpeg with libx264 and drawtext, plus FFprobe,
-are on PATH. In the activated environment, run these commands in order:
+Set up Showflow for browser recording on this computer. Detect my OS
+and use Python 3.11–3.13 in a project virtual environment. Create one
+if needed. Install any missing prerequisites, including FFprobe and
+FFmpeg with libx264 and drawtext. On Linux, check Chromium dependencies.
 
+In the activated environment, run:
 python -m pip install showflow
 python -m playwright install chromium
 python -m pip check
 showflow doctor
 
-On Linux, install any missing Chromium system libraries. Fix failed
-checks and rerun them. Skip the optional voice files for silent videos.
-Tell me which checks passed, what remains blocked and how to reactivate
-the environment.
+Fix any failures and rerun the checks. Skip optional voice downloads.
+Tell me what passed, what’s still blocked and how to reactivate the environment.
 ```
 
 ## Recording prompt

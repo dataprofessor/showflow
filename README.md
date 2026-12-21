@@ -34,6 +34,24 @@ python -m playwright install chromium
 showflow doctor
 ```
 
+**Install with an AI agent** — Copy this prompt into Codex, Claude Code or another coding agent on the computer where you’ll record.
+
+```text
+Set up Showflow for browser recording on this computer. Detect my OS
+and use Python 3.11–3.13 in a project virtual environment. Create one
+if needed. Install any missing prerequisites, including FFprobe and
+FFmpeg with libx264 and drawtext. On Linux, check Chromium dependencies.
+
+In the activated environment, run:
+python -m pip install showflow
+python -m playwright install chromium
+python -m pip check
+showflow doctor
+
+Fix any failures and rerun the checks. Skip optional voice downloads.
+Tell me what passed, what’s still blocked and how to reactivate the environment.
+```
+
 ### What can I record on my computer?
 
 | Task | macOS | Windows | Linux |
@@ -259,24 +277,7 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 
 ## Use with AI coding agents
 
-**1. Install Showflow.** Paste this prompt into Codex or Claude Code on the computer that will run the recording.
-
-```text
-Set up Showflow for browser recording. Detect my operating system and
-install any missing prerequisites. Use Python 3.11–3.13 in a new virtual
-environment. Make sure FFmpeg with libx264 and drawtext, plus FFprobe,
-are on PATH. In the activated environment, run these commands in order:
-
-python -m pip install showflow
-python -m playwright install chromium
-python -m pip check
-showflow doctor
-
-On Linux, install any missing Chromium system libraries. Fix failed
-checks and rerun them. Skip the optional voice files for silent videos.
-Tell me which checks passed, what remains blocked and how to reactivate
-the environment.
-```
+**1. Install Showflow.** Copy the [installation prompt](#installation) into your coding agent.
 
 **2. Record a demo.** Use the prompt below, pick one from the [recording tutorials](https://dataprofessor.github.io/showflow/tutorials/) or describe your own recording. Include a public URL, the outcome you want and the output format.
 

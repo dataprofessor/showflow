@@ -44,6 +44,24 @@ python -m playwright install chromium
 showflow doctor
 ```
 
+**Install with an AI agent** — Copy this prompt into Codex, Claude Code or another coding agent on the computer where you’ll record.
+
+```text
+Set up Showflow for browser recording on this computer. Detect my OS
+and use Python 3.11–3.13 in a project virtual environment. Create one
+if needed. Install any missing prerequisites, including FFprobe and
+FFmpeg with libx264 and drawtext. On Linux, check Chromium dependencies.
+
+In the activated environment, run:
+python -m pip install showflow
+python -m playwright install chromium
+python -m pip check
+showflow doctor
+
+Fix any failures and rerun the checks. Skip optional voice downloads.
+Tell me what passed, what’s still blocked and how to reactivate the environment.
+```
+
 ## Visual Examples
 
 Play real recordings side by side to see how cursor speed, camera zoom, backgrounds and captions change a walkthrough. Compare narration voices or watch the same click at 30 and 60 fps.

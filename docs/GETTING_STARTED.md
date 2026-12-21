@@ -31,6 +31,24 @@ Start in an empty working folder. Use an interpreter in the supported range.
 pip install showflow
 ```
 
+**Install with an AI agent** — Copy this prompt into Codex, Claude Code or another coding agent on the computer where you’ll record.
+
+```text
+Set up Showflow for browser recording on this computer. Detect my OS
+and use Python 3.11–3.13 in a project virtual environment. Create one
+if needed. Install any missing prerequisites, including FFprobe and
+FFmpeg with libx264 and drawtext. On Linux, check Chromium dependencies.
+
+In the activated environment, run:
+python -m pip install showflow
+python -m playwright install chromium
+python -m pip check
+showflow doctor
+
+Fix any failures and rerun the checks. Skip optional voice downloads.
+Tell me what passed, what’s still blocked and how to reactivate the environment.
+```
+
 **PyPI 0.1.10** includes [recording presets and verification](features/verification.md), editor and terminal methods, Playwright capture and Linux X11 display recording.
 
 **Source install · 0.1.11 development** adds [visual review](features/review.md). To try it, use the following commands in your virtual environment instead of installing from PyPI. If you already have a checkout, run just the final command from its root.
