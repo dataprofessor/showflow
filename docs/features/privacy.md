@@ -1,6 +1,6 @@
 # Privacy and redaction
 
-**Source only.** [Install from source](../GETTING_STARTED.md#install-showflow) for these features. Use a demo account with limited access. Keep originals and review files private.
+[Install Showflow 0.1.11 or later](../GETTING_STARTED.md#install-showflow). Use a demo account with limited access. Keep originals and review files private.
 
 ## Protect browser recordings
 

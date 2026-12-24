@@ -34,7 +34,7 @@ Record a browser walkthrough once. Export a silent demo, add a voiceover or shar
 
 ## Install Showflow
 
-[PyPI · 0.1.10](https://pypi.org/project/showflow/0.1.10/){ .sf-version } &nbsp; [View on GitHub →](https://github.com/dataprofessor/showflow){ .sf-repo }
+[PyPI · 0.1.11](https://pypi.org/project/showflow/0.1.11/){ .sf-version } &nbsp; [View on GitHub →](https://github.com/dataprofessor/showflow){ .sf-repo }
 
 Use [Python 3.11–3.13 and FFmpeg with FFprobe](GETTING_STARTED.md#installation) in a virtual environment. Local recording needs no API key.
 

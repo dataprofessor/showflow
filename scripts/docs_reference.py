@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 pages = {
-    'privacy': {'Privacy': '**Source only.** Mask sensitive browser elements by default.', 'redact_video': '**Source only.** Write a separate MP4 with selected regions hidden.'},
+    'privacy': {'Privacy': '**Since 0.1.11.** Mask sensitive browser elements by default.', 'redact_video': '**Since 0.1.11.** Write a separate MP4 with selected regions hidden.'},
     'quick': {'record': 'Capture and export a single MP4 on successful exit.'},
     'session': {'Recorder':'Capture a browser project or drive a supported native session. Use a context manager, then export the finished recording.'},
     'api': {'Project':'Load an existing project directory and export without repeating actions.', 'export':'Render a saved project as an MP4. Narration is off by default.', 'Browser':'Choose the browser frame, platform appearance, theme and page zoom.', 'Camera':'Control framing and maximum zoom.', 'Cursor':'Choose cursor style, movement and speed.', 'Caption':'Configure caption placement and styling.', 'Audio':'Configure keyboard and click sounds.', 'Narration':'Select a local voice or hosted speech provider.'},
@@ -15,9 +15,9 @@ pages = {
 out = [
     '# Python API reference',
     'Use Python 3.11–3.13 on macOS, Windows or Linux. These signatures follow the repository. '
-    'Unless marked **Source only**, these APIs are available in PyPI 0.1.10. '
+    'The current PyPI release is 0.1.11. '
     'Check your version with `showflow --version`. '
-    '[Install from source](GETTING_STARTED.md#install-showflow) for the 0.1.11 development API.',
+    '[Install from source](GETTING_STARTED.md#install-showflow) for the 0.1.12 development API.',
 
 ]
 
@@ -159,8 +159,8 @@ from showflow import {name}
 [Complete Playwright example](features/browser.md#record-an-existing-playwright-page) · [Editable alternative](#recorder)"""
 
 methods = {
-    'Project.replace_scene': ('**Source only.** Replace one capture scene in a new project. See [project editing](projects.md).', 'updated = project.replace_scene(2, "redo", output="updated")'),
-    'Recorder.review': ('**Source only.** Inspect the latest MP4 and optionally check expected text with Tesseract. See [Visual review](features/review.md).', 'report = rec.review()\nreport.save("review.html")'),
+    'Project.replace_scene': ('**Since 0.1.11.** Replace one capture scene in a new project. See [project editing](projects.md).', 'updated = project.replace_scene(2, "redo", output="updated")'),
+    'Recorder.review': ('**Since 0.1.11.** Inspect the latest MP4 and optionally check expected text with Tesseract. See [Visual review](features/review.md).', 'report = rec.review()\nreport.save("review.html")'),
     'Recorder.validate': ('Return capture evidence after successful completion.', 'report = rec.validate()'),
     'Recorder.scroll_to': ('Scroll to a live target.', 'rec.scroll_to("css=h2 >> nth=1")'),
     'Recorder.expect_text': ('Require an exact text match in the viewport.', 'rec.expect_text("The Python Tutorial")'),

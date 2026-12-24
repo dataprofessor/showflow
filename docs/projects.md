@@ -47,7 +47,7 @@ Use a fresh project name for a new take. A different click or a changed web page
 
 ## Replace one recorded scene
 
-**Source only.** Run `python examples/verified.py` from the repository root to create `verified.project`. Then record the new destination and replace scene 2. Showflow copies the other scenes without repeating their browser actions.
+**Since 0.1.11.** Run `python examples/verified.py` from the repository root to create `verified.project`. Then record the new destination and replace scene 2. Showflow copies the other scenes without repeating their browser actions.
 
 ```python
 import showflow as sf

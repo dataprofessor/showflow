@@ -1,6 +1,6 @@
 # Visual review
 
-**Source only · 0.1.11 development.** [Install from source](../GETTING_STARTED.md#install-showflow) and optionally install Tesseract with English language data on the recording computer. Check `tesseract --version` before using text recognition.
+[Install Showflow 0.1.11 or later](../GETTING_STARTED.md#install-showflow) and optionally install Tesseract with English language data on the recording computer. Check `tesseract --version` before using text recognition.
 
 `rec.validate()` reports what the recorder observed during capture. **`rec.review()` checks the exported MP4.** This matters when a page finishes loading after the recorded scene ends.
 

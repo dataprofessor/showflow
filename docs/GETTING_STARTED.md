@@ -49,9 +49,9 @@ Fix any failures and rerun the checks. Skip optional voice downloads.
 Tell me what passed, what’s still blocked and how to reactivate the environment.
 ```
 
-**PyPI 0.1.10** includes [recording presets and verification](features/verification.md), editor and terminal methods, Playwright capture and Linux X11 display recording.
+**PyPI 0.1.11** adds [privacy and redaction](features/privacy.md), [visual review](features/review.md) and [scene replacement](projects.md#replace-one-recorded-scene). It also includes [recording presets and verification](features/verification.md), editor and terminal methods, Playwright capture and Linux X11 display recording.
 
-**Source install · 0.1.11 development** adds [visual review](features/review.md). To try it, use the following commands in your virtual environment instead of installing from PyPI. If you already have a checkout, run just the final command from its root.
+**Source install · 0.1.12 development**. To work with the latest checkout, use the following commands in your virtual environment instead of installing from PyPI. If you already have a checkout, run just the final command from its root.
 
 ```sh
 git clone https://github.com/dataprofessor/showflow.git
