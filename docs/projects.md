@@ -47,6 +47,8 @@ Use a fresh project name for a new take. A different click or a changed web page
 
 ## Replace one recorded scene
 
+**Since 0.1.12.** Use [`project.rerecord_scene()`](features/verification.md#record-a-replacement-scene) to capture a fresh scene and insert it into a new project in one call. To reuse a scene from another saved project, follow the steps below.
+
 **Since 0.1.11.** Run `python examples/verified.py` from the repository root to create `verified.project`. Then record the new destination and replace scene 2. Showflow copies the other scenes without repeating their browser actions.
 
 ```python

@@ -15,7 +15,13 @@ def measure(target):
         const style=getComputedStyle(node);
         const clipped=(node.scrollWidth>node.clientWidth+2 && ['clip','hidden'].includes(style.overflowX))
             || (node.scrollHeight>node.clientHeight+2 && ['clip','hidden'].includes(style.overflowY));
-        return {box:norm(rect),element:norm(el.getBoundingClientRect()),clipped,
+        const group=el.closest('figure,form,fieldset,[role=group],article,main,[role=main]');
+        const bounds=group?.getBoundingClientRect();
+        const context=bounds && bounds.width>0 && bounds.height>0 &&
+            bounds.width<innerWidth*.92 && bounds.height<innerHeight*.92 &&
+            bounds.left>=0 && bounds.right<=innerWidth && bounds.top>=0 && bounds.bottom<=innerHeight
+            ? {content_box:norm(bounds)} : {};
+        return {...context,box:norm(rect),element:norm(el.getBoundingClientRect()),clipped,
             role:code?'code':input?'form':el.matches('a,button,[role=button]')?'control':'content',
             pointer:[c.x/innerWidth,c.y/innerHeight],shape:c.hidden?null:c.kind,
             expected:css==='pointer'?'hand':css==='text'?'text':null};

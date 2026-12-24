@@ -4,6 +4,12 @@ Record a browser walkthrough in Python. Save the capture as an editable project 
 
 You can also [record a standalone terminal](https://github.com/dataprofessor/showflow/blob/master/docs/GETTING_STARTED.md#terminal-recording) using Apple Terminal with zsh on macOS 15+, or Bash or zsh on Linux. Linux also supports the VS Code integrated terminal.
 
+## New in 0.1.12
+
+[Rehearse a read-only browser tour](https://dataprofessor.github.io/showflow/features/verification/#rehearse-and-check-a-walkthrough) before recording. Use [automatic page zoom](https://dataprofessor.github.io/showflow/features/camera/#automatic-page-zoom) and adaptive pauses for code and charts. After export, review `rec.report()` for interaction checks, privacy observations and visual warnings. [Retake one scene](https://dataprofessor.github.io/showflow/features/verification/#record-a-replacement-scene) while keeping the rest of the recording.
+
+Upgrading? Run `python -m pip install --upgrade showflow`, then refresh Chromium with `python -m playwright install chromium`. Strict verification now rejects clicks when the only evidence is an unchanged path, element or visible message.
+
 ## Installation
 
 Use **Python 3.11–3.13** in a fresh virtual environment. These steps cover browser recordings. Desktop tutorials have [additional Linux requirements](https://github.com/dataprofessor/showflow/blob/master/docs/GUIDE.md#planning-and-recording-a-coding-tutorial).

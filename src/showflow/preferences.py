@@ -23,6 +23,10 @@ def apply_preset(plan):
     return {**STYLES[name], **plan}
 
 
+def page_zoom(value):
+    return "auto" if value == "auto" else zoom_factor(value)
+
+
 def zoom_factor(value):
     """Accept factors (1.25), percentages (125) and strings ('125%')."""
     if isinstance(value, bool) or not isinstance(value, (str, int, float)):
@@ -63,8 +67,8 @@ def appearance_flags(parser):
                         help='Visual browser frame OS (default mac)')
     parser.add_argument('--theme', '--color-scheme', choices=THEMES,
                         help='Page and toolbar color preference (default system)')
-    parser.add_argument('--zoom', type=zoom_factor,
-                        help='Page-only zoom, for example 125%%, 125 or 1.25')
+    parser.add_argument('--zoom', type=page_zoom,
+                        help='Page-only zoom, for example auto, 125%%, 125 or 1.25')
 
 
 def project_output(requested, name, root=Path('renders')):

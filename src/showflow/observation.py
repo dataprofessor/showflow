@@ -95,6 +95,7 @@ def outcomes(evidence):
             "text in viewport",
             "value",
             "health check",
+            "panel moved",
         ):
             state = "verified"
         elif action in ("click", "type", "press", "scene", "command"):

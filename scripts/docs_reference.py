@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 pages = {
-    'planning': {'preflight': '**Source only.** Check a read-only browser plan and local dependencies.'},
+    'planning': {'preflight': '**Since 0.1.12.** Check a read-only browser plan and local dependencies.'},
     'privacy': {'Privacy': '**Since 0.1.11.** Mask sensitive browser elements by default.', 'redact_video': '**Since 0.1.11.** Write a separate MP4 with selected regions hidden.'},
     'quick': {'record': 'Capture and export a single MP4 on successful exit.'},
     'session': {'Recorder':'Capture a browser project or drive a supported native session. Use a context manager, then export the finished recording.'},
@@ -16,19 +16,19 @@ pages = {
 out = [
     '# Python API reference',
     'Use Python 3.11–3.13 on macOS, Windows or Linux. These signatures follow the repository. '
-    'The current PyPI release is 0.1.11. '
+    'These examples cover Showflow 0.1.12. '
     'Check your version with `showflow --version`. '
-    '[Install from source](GETTING_STARTED.md#install-showflow) for the 0.1.12 development API.',
+    '[Install or upgrade Showflow](GETTING_STARTED.md#install-showflow).',
 
 ]
 
 # The examples use the public package namespace. Signatures come from the source
 # so documenting a new argument never requires importing browser dependencies.
 guides = {
-    'preflight': 'With inspect=True, visit the starting URL without performing the steps. See [recording plans](agents/local.md).',
+    'preflight': 'Use `inspect=True` to visit the starting URL or `follow=True` to check approved destinations without clicking. See [recording plans](agents/local.md).',
     'Privacy': 'Use CSS selectors to cover additional fields. See [privacy and redaction](features/privacy.md).',
     'redact_video': 'Returns the sample count, regions, mode and audio setting. See [local OCR and manual regions](features/privacy.md).',
-    'record': '**Source only** for `dry_run`, `diagnostics`, `isolated` and adaptive capture. See [plans and checks](agents/local.md). Use `with showflow.record("demo.mp4") as rec:` with a fresh output path. See [presets and verification](features/verification.md).',
+    'record': 'Use `rehearsal=True` for read-only browser plans and `quality_check=True` for export checks. Call `rec.report()` after the recording block. See [plans and checks](agents/local.md). Use `with showflow.record("demo.mp4") as rec:` with a fresh output path. See [presets and verification](features/verification.md).',
     'Recorder': """**Returns** a context manager. Use a new project name or path (a unique name is generated if omitted). Pass a synchronous Playwright `page` to use your own browser. Capture at `1080p` or `4k`, at 30 or 60 fps. Set `browser`, `camera`, `cursor`, `captions` and `audio` with the configuration objects below. A boolean also works for captions.
 
 The argument `environment` selects `macos` or `ubuntu` styling and the default terminal shell. Linux X11 supports Bash and zsh. Apple Terminal requires macOS appearance and zsh. `terminal_transparency` is a fraction from 0 to 1. Styling cannot enable a different operating system's capture APIs.
@@ -76,7 +76,7 @@ stats = export("tutorial", "small.mp4", resolution="720p", fps=30)
 ```
 
 [Re-export a capture](features/export.md)""",
-    'Browser': 'Choose a Chromium frame (`chrome`, `safari` or `none`). Use `macos` or `ubuntu` for os. Safari styling needs macOS appearance. Theme accepts `light`, `dark` or `system`. Zoom is a factor, so 1.2 means 120%. [Browser styling](features/appearance.md)',
+    'Browser': 'Choose a Chromium frame (`chrome`, `safari` or `none`). Use `macos` or `ubuntu` for os. Safari styling needs macOS appearance. Theme accepts `light`, `dark` or `system`. Set `zoom="auto"` for automatic page fitting or choose a factor such as 1.2 for 120%. [Browser styling](features/appearance.md)',
     'Camera': 'Mode accepts `smart`, `fixed` or `off`. Limit magnification to 1–3 with max_zoom. Enable smooth to ease transitions. [Camera guide](features/camera.md)',
     'Cursor': 'Style follows the frame with `auto` or use `mac` or `ubuntu`. Speed ranges from 0.05 to 5. Choose `natural` or `direct` movement. [Pointer controls](features/cursor.md)',
     'Caption': 'Enable captions to display scene text. Combine top or bottom with left, center or right, e.g. `top-left`. Pick a font and a hex badge color. Opacity overrides transparency. The default panel opacity is 50%. [Caption styling](features/captions.md)',
@@ -161,8 +161,10 @@ from showflow import {name}
 [Complete Playwright example](features/browser.md#record-an-existing-playwright-page) · [Editable alternative](#recorder)"""
 
 methods = {
-    'Recorder.verify': ('**Source only.** Summarize each recorded action and its evidence in capture order.', 'report = rec.verify()'),
-    'Recorder.wait_until_stable': ('**Source only.** Wait for visual stillness. The timeout and quiet window use milliseconds. Region is a viewport rectangle in CSS pixels.', 'rec.wait_until_stable(timeout=3000, quiet=250)'),
+    'Recorder.report': ('Combine interaction evidence, framing, privacy observations and visual checks. See [recording reports](features/verification.md#read-the-report).', 'report = rec.report()'),
+    'Project.rerecord_scene': ('Record a replacement with a callback and insert its last scene in a new project. See [retakes](features/verification.md#record-a-replacement-scene).', 'updated = project.rerecord_scene(2, replacement, output="revised")'),
+    'Recorder.verify': ('**Since 0.1.12.** Summarize each recorded action and its evidence in capture order.', 'report = rec.verify()'),
+    'Recorder.wait_until_stable': ('**Since 0.1.12.** Wait for visual stillness. The timeout and quiet window use milliseconds. Region is a viewport rectangle in CSS pixels.', 'rec.wait_until_stable(timeout=3000, quiet=250)'),
     'Project.replace_scene': ('**Since 0.1.11.** Replace one capture scene in a new project. See [project editing](projects.md).', 'updated = project.replace_scene(2, "redo", output="updated")'),
     'Recorder.review': ('**Since 0.1.11.** Inspect the latest MP4 and optionally check expected text with Tesseract. See [Visual review](features/review.md).', 'report = rec.review()\nreport.save("review.html")'),
     'Recorder.validate': ('Return capture evidence after successful completion.', 'report = rec.validate()'),

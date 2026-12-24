@@ -2,6 +2,24 @@
 
 Keep releases on 0.1.x until the owner changes the version policy. Increment the patch in `pyproject.toml` for each published release. Never reuse a version already on PyPI.
 
+## 0.1.12 release plan
+
+Target one release for the recording improvements below. The [desktop platform roadmap](https://github.com/dataprofessor/showflow/issues/5) tracks separate work.
+
+Implemented in the development checkout
+
+- [x] Fit browser content automatically with `zoom="auto"`.
+- [x] Reject unchanged click outcomes in strict mode.
+- [x] Rehearse read-only steps before recording and flag missing or obstructed controls.
+- [x] Coordinate page zoom and camera framing around the main content.
+- [x] Position the cursor over the intended scrollable panel and verify that panel moved.
+- [x] Check exports for blank frames, clipped targets, abrupt zooms and cursor jumps.
+- [x] Re-record a selected scene without repeating completed actions.
+- [x] Adjust reading time for text, code and charts.
+- [x] Combine interaction verification, privacy findings and visual checks in one report.
+
+Before publishing, test the combined workflow on real sites, review a 4K recording at 60 fps and complete the release checks below.
+
 ## One-time setup
 
 1. Create the GitHub environment `pypi` under repository settings. Restrict deployments to the default branch and configure a required reviewer.

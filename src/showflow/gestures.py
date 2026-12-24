@@ -102,36 +102,50 @@ PANEL = """el => {
 def scroll(page, target, cap, speed, anchor, style='trackpad', delta=None):
     if not math.isfinite(speed) or speed <= 0:
         raise ValueError('scroll_speed must be positive')
-    start,end,factor = target.evaluate("""el => {
+    start,end,factor,maximum = target.evaluate("""el => {
         const panel=("""+PANEL+""")(el);
         const node=panel||document.scrollingElement;
         const k=panel ? panel.currentCSSZoom||1 : 1;
         const top=panel ? panel.getBoundingClientRect().top : 0;
         const dest=node.scrollTop+(el.getBoundingClientRect().top-top)/k-node.clientHeight*.26;
-        return [node.scrollTop,Math.max(0,Math.min(node.scrollHeight-node.clientHeight,dest)),k];
+        return [node.scrollTop,Math.max(0,Math.min(node.scrollHeight-node.clientHeight,dest)),k,node.scrollHeight-node.clientHeight];
     }""")
     if delta is not None:
-        end=max(0,start+delta/factor)
+        end=min(maximum,max(0,start+delta/factor))
     distance=abs(end-start)*factor*getattr(page,'_density',1)/cap.scale
     if distance < 1:
+        if delta:
+            raise ValueError("Scroll limit reached. The requested panel cannot move further")
         return 0
     duration=min(2.7,.38+distance*.00043)/speed
     count=max(2, round(duration*cap.fps))
+    owner = target.evaluate_handle("el => (" + PANEL + ")(el) || document.scrollingElement")
+    try:
+        return _move_panel(target, owner, cap, start, end, count, style, anchor)
+    finally:
+        owner.dispose()
+
+
+def _move_panel(target, owner, cap, start, end, count, style, anchor):
     previous_y = None
     for i in range(1,count+1):
         t=i/count
         # Quick acceleration followed by a long, gentle deceleration.
         u=progress(t,style)
-        y = target.evaluate("""(el,y) => {
+        y = target.evaluate("""(el,[owner,y]) => {
             const node=("""+PANEL+""")(el)||document.scrollingElement;
+            if (node !== owner) throw Error('Scroll panel changed during motion');
             node.scrollTo({top:y,behavior:'instant'});
             window.__tourCursor.paint();
             return node.scrollTop;
-        }""",start+(end-start)*u)
+        }""",[owner,start+(end-start)*u])
         if y != previous_y or not hasattr(cap,'snapshot'):
             image = anchor()
         previous_y = y
         cap.hold(image,1/cap.fps)
+    actual = owner.evaluate("node => node.scrollTop")
+    if abs(actual - end) > 1 or (actual - start) * (end - start) <= 0:
+        raise ValueError("The intended panel did not reach the requested scroll position")
     return count
 
 

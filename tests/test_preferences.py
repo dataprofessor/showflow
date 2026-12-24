@@ -44,3 +44,27 @@ class Preferences(unittest.TestCase):
                     self.assertAlmostEqual(rect['x'], 350, delta=.1)
                     self.assertAlmostEqual(rect['y'], 220, delta=.1)
             browser.close()
+
+
+class AutoZoom(unittest.TestCase):
+    def test_layout_fit(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
+            for scale in (1, 2):
+                page = browser.new_page(viewport={'width': 1920*scale, 'height': 1080*scale})
+                page._scale = scale
+                for width, height, expected in [(650, 300, 1.5), (1650, 500, 1), (600, 980, 1)]:
+                    with self.subTest(scale=scale, width=width, height=height):
+                        page.goto("about:blank")
+                        page.set_content(f'<body style="background:#111;color:white">'
+                                         f'<main style="width:{width}px;margin:auto"><h1>Chart</h1>'
+                                         f'<canvas width="{width}" height="{height}"></canvas>'
+                                         '<button>Compare</button></main>')
+                        ready(page, {'zoom': 'auto'})
+                        self.assertEqual(page._zoom, expected)
+                        self.assertLessEqual(page.locator('button').bounding_box()['y'], 1080*scale)
+                        page.locator('main').evaluate("e=>e.style.width='90%'")
+                        ready(page, {'zoom': 'auto'})
+                        self.assertEqual(page._zoom, expected)
+                page.close()
+            browser.close()

@@ -17,7 +17,7 @@ from .record import POINTER, ready, run_step, cursor_speed, trajectory
 from .pipeline import sprites
 from .project import Project as Writer
 from .browser_runtime import launch_checked
-from .preferences import zoom_factor
+from .preferences import page_zoom
 from . import keysound
 from .evidence import Guard, origin, sidecar
 from .privacy import Privacy, scrub, clean
@@ -26,7 +26,7 @@ from .privacy import Privacy, scrub, clean
 class Recorder:
     def __init__(self, project=None, *, page=None, resolution='4k', fps=60, browser=Browser(), environment=None, terminal_transparency=0.0,
                  camera=Camera(), cursor=Cursor(), captions=Caption(), audio=Audio(), authenticity="strict",
-                 provenance=False, pace="natural", privacy=Privacy(), diagnostics=False, isolated=False, **options):
+                 provenance=False, pace="natural", privacy=Privacy(), diagnostics=False, isolated=False, quality_check=None, **options):
         if not isinstance(privacy, Privacy):
             raise TypeError("Use Privacy(mode='mask' or 'blur', selectors=(... ,))")
         self.privacy = privacy
@@ -35,6 +35,13 @@ class Recorder:
         self.isolated = isolated
         if "exclude_apps" in options or "hide_notifications" in options:
             raise ValueError("System exclusions are unavailable. Use isolated=True for browser-only capture.")
+        if quality_check is not None:
+            if not isinstance(quality_check, bool):
+                raise ValueError("quality_check must be a boolean")
+            options["qa"] = quality_check
+        self.quality_check = quality_check
+        self.rehearsal = None
+        self._quality = None
         self.diagnostics = diagnostics
         self._timings = []
         self._capture_s = self._export_s = 0
@@ -83,7 +90,7 @@ class Recorder:
         if self.terminal_background is not None and not re.fullmatch(r"#[a-fA-F0-9]{6}", str(self.terminal_background)):
             raise ValueError("Use a #RRGGBB terminal_background")
         self.plan=dict(options,**captions.options(),cursor_style=style,cursor_speed=cursor_speed(cursor.speed),
-                       os=os_name,browser_frame=browser.name,theme=browser.theme,zoom=zoom_factor(browser.zoom),
+                       os=os_name,browser_frame=browser.name,theme=browser.theme,zoom=page_zoom(browser.zoom),
                        keyboard_volume=keysound.volume(audio.keyboard_volume) if audio.keyboard else 0,
                        click_sounds=audio.clicks,pace=pace,optional_captions=True)
         if cursor.movement=='direct':
@@ -156,6 +163,7 @@ class Recorder:
                 if not frame.is_detached():
                     frame.evaluate("window.__sfPrivacy?.dispose()")
             p.evaluate("""()=>{window.__tourCursor?.dispose?.();
+              delete window.__sfPageFit;
               const z=window.__recorderZoom;
               if(z){document.documentElement.style.setProperty('zoom',...z);delete window.__recorderZoom}}""")
             if p.viewport_size!=viewport:
@@ -238,6 +246,24 @@ class Recorder:
                     capture_s=round(self._capture_s, 4), export_s=round(self._export_s, 4),
                     timings=list(self._timings))
 
+    def report(self):
+        """Combine capture observations and last-export checks without page text."""
+        result = self.verify()
+        timings = result["timings"]
+        result.update(
+            rehearsal=self.rehearsal,
+            privacy=dict(mode=self.privacy.mode if not self.desktop else None,
+                         peak_marked_elements=max((t["marked"] for t in timings if "marked" in t), default=None),
+                         scope="main document at scene end" if not self.desktop else "not inspected"),
+            visual=self._quality,
+            framing=[dict(scene=t["scene"], zoom=t["zoom"], clipped=t["clipped"])
+                     for t in timings if "zoom" in t],
+        )
+        result["needs_review"] = bool(result["warnings"] or result["status"] == "failed" or
+            self._quality is None or result["qa_flags"] or
+            any(row["status"] == "inconclusive" for row in result["scenes"]))
+        return result
+
     def validate(self):
         """Return capture observations and warnings after successful completion."""
         if self._report is None or self.guard.failed:
@@ -252,12 +278,15 @@ class Recorder:
         return review(*self._exported, self.validate(), self._expectations, expected, ocr)
 
     def _remember(self, output, stats):
+        self._quality = self._exported = None
         path = Path(output).resolve()
         if path.suffix.lower() == ".mp4":
             stat = path.stat()
             snapshot = dict(stats)
             if "qa_flags" in stats:
                 qa = json.loads(path.with_suffix(".qa.json").read_text())
+                self._quality = dict(frames_checked=qa["frames_checked"], flags=qa["flags"],
+                                     scenes=qa["scenes"])
                 snapshot["review_issues"] = {row["scene"]: row["issues"] for row in qa["scenes"]}
             self._exported = (path, stat.st_size, stat.st_mtime_ns, snapshot)
 
@@ -277,6 +306,8 @@ class Recorder:
             return result
         self._finish()
         self.validate()
+        if self.quality_check is not None:
+            options.setdefault("qa", self.quality_check)
         metadata = {}
         result = export(self.project, output, provenance=enabled, _review=metadata, **options)
         if options.get("preflight"):
@@ -292,7 +323,7 @@ class Recorder:
         self._export_s = monotonic() - started
         if self.diagnostics:
             with path.open("x", encoding="utf-8") as f:
-                json.dump(self.verify(), f, indent=2)
+                json.dump(self.report(), f, indent=2)
 
     def _check(self):
         if not self.active or self.inside:
@@ -371,7 +402,9 @@ class Recorder:
         if "ready_selector" in scene:
             self.page.locator(scene.pop("ready_selector")).wait_for(state="visible")
         self.guard.inspect(self.page)
-        return self._act('show','body',overview=True,park_after=False,hold=scene.pop('hold',1.6),**scene)
+        if self.plan["pace"] != "adaptive":
+            scene.setdefault("hold", 1.6)
+        return self._act('show','body',overview=True,park_after=False,**scene)
 
     def _act(self,action,target,*,caption='',narration=None,**options):
         self._check()
@@ -413,7 +446,9 @@ class Recorder:
         step=dict(options,action=action,target=target,caption=caption)
         before = p.url
         try:
-            stat=run_step(p,self.plan,step,self.cap)
+            stat=run_step(p,self.plan,step,self.cap,guard=self.guard)
+            if action == "click" and self.guard.enabled:
+                before = self.guard.click_url
             evidence = next((k for k in ("expect", "path") if k in step), None)
             if action == "type" and "result" in step:
                 evidence = "value"
@@ -424,12 +459,17 @@ class Recorder:
             if action == "click" and not evidence:
                 if before != p.url:
                     evidence = "URL changed"
-                elif isinstance(target, Locator) and target.count() == 1 and target.evaluate("e => e === document.activeElement && e.matches('input,textarea,[contenteditable=true]')"):
+                elif (not self.guard.enabled or not self.guard.was_focused) and isinstance(target, Locator) and target.count() == 1 and target.evaluate("e => e === document.activeElement && e.matches('input,textarea,[contenteditable=true]')"):
                     evidence = "field focused"
+            if stat["geometry"].get("scroll_verified"):
+                evidence = "panel moved"
             self.guard.observe(p, action, evidence)
             self._timings.append(dict(scene=len(self.guard.events),
                                       **{k: round(stat[k], 4) for k in
                                          ("locate_s", "action_s", "verify_s", "video_start", "video_end")},
+                                      zoom=stat["zoom"], clipped=stat["geometry"].get("clipped", False),
+                                      marked=p.locator("[data-showflow-private]").count(),
+                                      hold=stat["timing"]["hold"], reason=stat["timing"]["reason"],
                                       observation=stat["geometry"].get("observation")))
         except Exception:
             self.guard.failed = True
@@ -455,6 +495,7 @@ class Recorder:
                     self.guard.reject("Expected text did not appear in the viewport")
                 self.page.wait_for_timeout(50)
             self.guard.inspect(self.page)
+            self.guard.check_text_change(text)
             self.guard.events[-1]["outcome"] = "text in viewport"
             self._expectations.setdefault(len(self.guard.events), []).append(text)
         except Exception:

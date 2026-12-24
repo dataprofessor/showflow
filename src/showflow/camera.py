@@ -64,6 +64,8 @@ def tracking_edit(edit, frames, fps, viewport, previous=None):
             cx,cy,cw,ch=meta['context']
             if 0<=cx and cx+cw<=1 and cw<.84:
                 x,y,w,h=cx,cy,cw,ch
+        if meta.get('content_box') and not selection:
+            x,y,w,h=meta['content_box']
         if meta.get('tooltip_box'):
             tx,ty,tw,th=meta['tooltip_box']
             right,bottom=max(x+w,tx+tw),max(y+h,ty+th)
@@ -101,6 +103,9 @@ def tracking_edit(edit, frames, fps, viewport, previous=None):
                 focus=previous.focus
         if selection and (meta.get('sidebar_resize') or meta.get('panel_resize')):
             z,delay=1,0
+        # Limit combined CSS and camera enlargement for already enlarged pages.
+        if meta.get("page_zoom", 1) > 1:
+            z=min(z,max(1,1.25/meta["page_zoom"]))
         if not fits(focus,z):
             z=1
         if meta['action']=='scroll':

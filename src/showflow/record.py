@@ -14,11 +14,13 @@ else:
     import pacing
 import argparse
 if __package__:
+    from .page_fit import FIT
     from .targets import measure
-    from .preferences import STYLES, apply_preset, THEMES, appearance_flags, project_output, zoom_factor
+    from .preferences import STYLES, apply_preset, THEMES, appearance_flags, project_output, page_zoom
 else:
+    from page_fit import FIT
     from targets import measure
-    from preferences import STYLES, apply_preset, THEMES, appearance_flags, project_output, zoom_factor
+    from preferences import STYLES, apply_preset, THEMES, appearance_flags, project_output, page_zoom
 if __package__:
     from .toolbar import Toolbar, HEIGHT
     from .project import Project
@@ -79,7 +81,9 @@ def pause(page, cap, frame, duration):
 def ready(page, plan):
     if getattr(page,'_recorder_restore',False):
         page.evaluate('''()=>{const s=document.documentElement.style; window.__recorderZoom??=[s.getPropertyValue('zoom'),s.getPropertyPriority('zoom')]}''')
-    page._zoom = zoom_factor(plan.get('zoom',1))
+    requested = page_zoom(plan.get('zoom',1))
+    cached = page.evaluate("window.__sfPageFit") if requested == 'auto' else None
+    page._zoom = (cached or 1) if requested == 'auto' else requested
     page.evaluate("z=>document.documentElement.style.setProperty('zoom',z,'important')",
                   page._scale * page._zoom)
     if plan.get('hide'):
@@ -88,6 +92,8 @@ def ready(page, plan):
       await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1800))]);
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     }""")
+    if requested == 'auto' and cached is None:
+        page._zoom = page.evaluate(FIT, page._scale)
     page.evaluate(POINTER,[*getattr(page,'_tour_xy',[480*page._scale,380*page._scale]),page._scale,
                            plan.get('cursor_style','mac'),getattr(page,'_layered',False)])
     if not getattr(page,'_accelerated',False) and plan.get('cursor_size'):
@@ -187,12 +193,13 @@ def change_page_zoom(page, plan, cap, anchor):
     return count
 
 
-def run_step(page, plan, step, cap, workspace=None):
+def run_step(page, plan, step, cap, workspace=None, *, guard=None):
     start = monotonic()
     chapter = cap.key_start = cap.elapsed
     cap.keystrokes = []
     samples = 0
     action = step['action']
+    verify_click = action == 'click' and guard is not None and guard.enabled
     geometry={'action':action}
     opts = settings(plan,step,len(cap.chapters))
     scroll_frames = 0
@@ -201,7 +208,11 @@ def run_step(page, plan, step, cap, workspace=None):
         raise StaleTarget("Unexpected source page")
     if cap.captions and not plan.get('optional_captions') and (not step.get('caption') or '\n' in step['caption']):
         raise ValueError('Supply a single-line caption')
-    plan = dict(plan,zoom=zoom_factor(step.get('zoom',plan.get('zoom',1))))
+    requested = page_zoom(step.get('zoom', plan.get('zoom', 1)))
+    factor = requested
+    if requested == 'auto':
+        factor = page.evaluate("window.__sfPageFit") or page._zoom
+    plan = dict(plan, zoom=factor)
     def anchor():
         i=cap.add(page.screenshot(type='jpeg',quality=94,timeout=10000,caret='initial',style=':focus { caret-animation: manual !important }'))
         if hasattr(cap,'cursor_samples'):
@@ -300,8 +311,11 @@ def run_step(page, plan, step, cap, workspace=None):
             samples += glide(page,*entry,speed,cap,opts)
             cap.hold(anchor(),.18)
         geometry['wrong_panel']=bool(scroll_entry(target))
+        if geometry['wrong_panel']:
+            raise StaleTarget("The pointer could not reach the intended scroll panel")
         scroll_start = cap.elapsed
         scroll_frames = scroll(page,target,cap,opts['scroll_speed'],anchor,step.get('scroll_style',plan.get('scroll_style','trackpad')),step.get('delta'))
+        geometry['scroll_verified'] = scroll_frames > 0
         if not step.get('overview') and 'delta' not in step:
             expect(target).to_be_in_viewport()
         geometry.update(measure(target),event=cap.elapsed-chapter,scroll_start=scroll_start-chapter)
@@ -343,6 +357,10 @@ def run_step(page, plan, step, cap, workspace=None):
         if action=='press' and '+' in step['key']:
             geometry['shortcut']=step['key']
         if action in ('click','double_click','triple_click','right_click'):
+            if verify_click:
+                expected = locate(page, step['expect']) if 'expect' in step else None
+                guard.before_click(page, target, expected,
+                                   check_text=expected is None and 'path' not in step)
             old_url=page.url
             target.click(position=pos, delay=opts['press_ms'],
                          button='right' if action=='right_click' else 'left',
@@ -401,8 +419,13 @@ def run_step(page, plan, step, cap, workspace=None):
         page.wait_for_url(lambda u: urlsplit(u).path == step['path'],wait_until='domcontentloaded')
     if 'expect' in step:
         locate(page,step['expect']).wait_for(state='visible')
+    if verify_click:
+        if 'path' in step and urlsplit(guard.click_url).path == step['path']:
+            guard.reject("Expected path was already current before the click")
+        if 'expect' in step:
+            guard.check_result_change(page, expected)
     if action not in ('scroll','show'):
-        ready(page,plan)
+        ready(page,dict(plan, zoom=requested))
     if pace == 'adaptive' or (pace!='fixed' and action not in ('type','fill','press')):
         if pace == 'adaptive':
             if __package__:
@@ -415,10 +438,11 @@ def run_step(page, plan, step, cap, workspace=None):
             geometry['settled']=pacing.settle(page)
         if action in ('scroll','show'):
             geometry.update(measure(target))
-            geometry.update(target.evaluate(r'''el=>{
-                const s=(el.closest('pre')||el).innerText.trim();
-                return {lines:s.split(/\n/).length,words:s.split(/\s+/).filter(Boolean).length};
-            }'''))
+            if pace != 'adaptive' or workspace:
+                geometry.update(target.evaluate(r'''el=>{
+                    const s=(el.closest('pre')||el).innerText.trim();
+                    return {lines:s.split(/\n/).length,words:s.split(/\s+/).filter(Boolean).length};
+                }'''))
 
     reading=action in ('scroll','show') and not step.get('launch')
     passive_click=(action=='click' and not geometry.get('navigation') and
@@ -441,6 +465,10 @@ def run_step(page, plan, step, cap, workspace=None):
         geometry['role']='terminal'
         geometry['event']=geometry['click_time']
         geometry['words']=len(('streamlit run '+workspace.app_file).split())
+    if not workspace:
+        geometry['page_zoom'] = page._zoom
+    if not workspace and pace == 'adaptive' and action in ('scroll', 'show'):
+        geometry.update(pacing.visible_content(target))
     last = anchor()
     settled=cap.elapsed-chapter
     timing=pacing.timing(step,geometry,settled,pace)
@@ -497,7 +525,7 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
     theme=plan.get('theme','system')
     if theme not in THEMES:
         raise ValueError('theme must be light, dark or system')
-    report.update(theme=theme,zoom=zoom_factor(plan.get('zoom',1)))
+    report.update(theme=theme,zoom=page_zoom(plan.get('zoom',1)))
     log = output.with_suffix('.json')
     def save():
         log.write_text(json.dumps(report,indent=2))
@@ -577,7 +605,9 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                         if not workspace and step.get("caption"):
                             step["caption"] = scrub(step["caption"])
                         before = page.url
-                        stats=run_step(page,plan,step,cap,workspace)
+                        stats=run_step(page,plan,step,cap,workspace,guard=None if workspace else guard)
+                        if not workspace and guard.enabled and step["action"] == "click":
+                            before = guard.click_url
                         if not workspace:
                             outcome = next((k for k in ("expect", "path") if k in step), None)
                             if step["action"] == "fill" or (step["action"] == "type" and "result" in step):
@@ -586,7 +616,7 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                                 outcome = "URL changed"
                             if step["action"] == "click" and not outcome:
                                 target = locate(page, step["target"])
-                                if target.count() == 1 and target.evaluate(
+                                if (not guard.enabled or not guard.was_focused) and target.count() == 1 and target.evaluate(
                                     "e => e === document.activeElement && e.matches('input,textarea,[contenteditable=true]')"
                                 ):
                                     outcome = "field focused"

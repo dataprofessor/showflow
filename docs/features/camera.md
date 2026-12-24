@@ -28,6 +28,27 @@ Use `--theme system` (default), `light` or `dark`. The toolbar follows the prefe
 
 Page zoom defaults to 100% and ranges from 25% to 300%. Use 125%, 125 or 1.25 for the same result. The toolbar, cursor and output dimensions stay fixed. Zoom changes the page layout, so check target visibility at high settings.
 
+### Automatic page zoom
+
+For a narrow article or dashboard, let Showflow fit the page before the first frame.
+
+```python
+import showflow as sf
+
+with sf.record("chart.mp4", browser=sf.Browser(name="none", zoom="auto")) as rec:
+    scene = rec.open(
+        "https://ourworldindata.org/grapher/life-expectancy?tab=map&time=1950",
+        ready_selector=".GrapherTimeline",
+    )
+    print(scene["zoom"])
+```
+
+Use `--zoom auto` on a browser recording or set `"zoom": "auto"` at the top of a browser plan. For dynamic pages, choose a ready selector for the actual content so the recorder can measure it after loading.
+
+Showflow measures visible content and margins on light and dark pages. For narrow layouts it tries 110% through 150% in 10-point steps, starting with the largest suitable size. It checks for horizontal overflow and loss of visible controls and charts. Dense or uncertain layouts stay at 100%. The chosen size stays fixed through interactions in the same document. A new document gets a fresh measurement. This option affects browser page content only. For a native desktop window, set the application's own zoom before capture.
+
+### Manual page zoom
+
 In JSON, set `"theme": "dark"` and `"zoom": "115%"` at the top level. Command-line flags override these defaults. A step with its own `"zoom": "125%"` animates the CSS layout on the video clock. The next step returns to the recording default unless it specifies another zoom. Responsive pages can still reflow at layout breakpoints. A layout change already embedded in an old project requires a fresh capture to remove.
 
 For a smooth close-up, keep one page zoom throughout the recording and use `"camera": 1.23` on the step you want to emphasize. See examples/plans/streamlit-zoom.json. The parallel renderer applies camera settings during recording. Classic recordings support these settings through an offline project export. Adjacent steps with the same camera level hold that framing. A new level eases directly from the last one. On the final step, the view returns to full width. Zoom ramps take up to 1.05 seconds per direction. Allow sufficient hold time for both ramps and reading.

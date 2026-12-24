@@ -44,4 +44,4 @@ Audio is removed by default. Use `--keep-audio` or `keep_audio=True` only after 
 
 ## Incremental OCR
 
-**Source only · 0.1.12 development.** Identical consecutive samples reuse earlier detections. Add `--incremental` or `incremental=True` to scan a full-width band around changed lines. Large changes and every eighth changed sample trigger a full scan. The report counts OCR scans and pixels. Cropping can change recognition accuracy. Keep full scans for sensitive material and review the entire result.
+**Since 0.1.12.** Identical consecutive samples reuse earlier detections. Add `--incremental` or `incremental=True` to scan a full-width band around changed lines. Large changes and every eighth changed sample trigger a full scan. The report counts OCR scans and pixels. Cropping can change recognition accuracy. Keep full scans for sensitive material and review the entire result.

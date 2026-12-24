@@ -117,8 +117,8 @@ def limit_requests(page, allowed):
     page.context.route_web_socket("**/*", lambda ws: ws.close())
 
 
-def preflight(plan, *, inspect=False):
-    """Check local prerequisites. Optionally visit only the starting page."""
+def preflight(plan, *, inspect=False, follow=False, presentation=None):
+    """Inspect the start page or rehearse by visiting allowlisted destinations directly."""
     from playwright.sync_api import sync_playwright
 
     from .privacy import Privacy
@@ -145,14 +145,27 @@ def preflight(plan, *, inspect=False):
         else:
             checks["chromium"] = True
             try:
-                if inspect:
+                if inspect or follow:
                     page = browser.new_page(
                         service_workers="block",
                         accept_downloads=False,
                         viewport={"width": 1920, "height": 1080},
                     )
                     page.add_init_script(script=Privacy()._script())
-                    limit_requests(page, {plan["url"].split("#")[0]})
+                    allowed = {plan["url"].split("#")[0]}
+                    limit_requests(page, allowed)
+                    page.set_default_timeout(5000)
+                    if follow:
+                        from .record import ready
+                        from .toolbar import Toolbar
+                        from types import SimpleNamespace
+                        page._scale = 2 if plan.get("resolution") == "4k" else 1
+                        layout = presentation or {"browser_frame": "none"}
+                        size = SimpleNamespace(scale=page._scale, viewport={"width":1920*page._scale})
+                        Toolbar(size, layout)
+                        page.set_viewport_size(size.viewport)
+                        if layout.get("theme") in ("light", "dark"):
+                            page.emulate_media(color_scheme=layout["theme"])
                     guard = Guard("strict")
                     guard.attach(page)
                     page.goto(plan["url"], wait_until="domcontentloaded", timeout=15000)
@@ -162,18 +175,45 @@ def preflight(plan, *, inspect=False):
                     guard.inspect(page)
                     if page.url != plan["url"]:
                         raise ValueError("Unexpected starting page")
+                    if follow:
+                        ready(page, layout)
                     checks["page"] = True
                     reachable = True
                     for step in plan["steps"]:
                         state = "deferred"
                         if reachable:
                             try:
-                                target_for(page, step)
+                                target = target_for(page, step)
+                                if follow:
+                                    if step["action"] == "click":
+                                        target.click(trial=True, timeout=3000)
+                                        destination = origin(plan["url"]) + step["path"]
+                                        if destination == page.url:
+                                            raise ValueError("Destination already current")
+                                        allowed.clear()
+                                        allowed.add(destination)
+                                        page.goto(destination, wait_until="domcontentloaded")
+                                        if page.url != destination:
+                                            raise ValueError("Unexpected destination")
+                                        ready(page, layout)
+                                        guard.inspect(page)
+                                    else:
+                                        target.scroll_into_view_if_needed(timeout=3000)
+                                        if not target.evaluate("""e => {
+                                            const r=e.getBoundingClientRect();
+                                            const x=(Math.max(0,r.left)+Math.min(innerWidth,r.right))/2;
+                                            const y=(Math.max(0,r.top)+Math.min(innerHeight,r.bottom))/2;
+                                            return e.contains(document.elementFromPoint(x,y));
+                                        }"""):
+                                            raise ValueError("Covered target")
+                                    if "expect" in step:
+                                        locate(page, step["expect"]).wait_for(state="visible")
                                 state = "located"
-                            except ValueError:
+                            except Exception:
                                 state = "blocked"
+                                reachable = False
                         results.append(state)
-                        if step["action"] == "click":
+                        if not follow and step["action"] == "click":
                             reachable = False
             except Exception:
                 checks["page"] = False
@@ -185,6 +225,50 @@ def preflight(plan, *, inspect=False):
         "targets": results or ["unchecked"] * len(plan["steps"]),
         "actions_executed": 0,
     }
+
+
+def perform_plan(rec, plan, progress=None, checkpoint=None, opening=None):
+    """Perform only the approved actions and revalidate links at dispatch."""
+    page = rec.page
+    allowed = {plan["url"].split("#")[0]}
+    limit_requests(page, allowed)
+    page.set_default_timeout(12000)
+    rec.open(plan["url"], ready_selector=plan.get("ready", "body"), **(opening or {}))
+    if page.url != plan["url"]:
+        raise ValueError("Unexpected starting page")
+    for i, step in enumerate(plan["steps"], 1):
+        if checkpoint:
+            checkpoint()
+        target = target_for(page, step)
+        action = step["action"]
+        options = {
+            k: v for k, v in step.items() if k in ("caption", "expect", "path")
+        }
+        if action == "click":
+            destination = origin(plan["url"]) + step["path"]
+            allowed.clear()
+            allowed.add(destination)
+            node = target.element_handle()
+
+            def recheck(locator, original=node, current=step):
+                target_for(page, current)
+                if not locator.evaluate("(el, original) => el === original", original):
+                    raise ValueError("Navigation target changed during approach")
+
+            page._sf_validate = recheck
+            try:
+                rec.click(target, **options)
+            finally:
+                vars(page).pop("_sf_validate", None)
+                node.dispose()
+            if page.url != destination:
+                raise ValueError("Unexpected destination")
+        elif action == "scroll":
+            rec.scroll_to(target, **options)
+        else:
+            rec.show(target, **options)
+        if progress:
+            progress(i)
 
 
 def capture(plan, directory, progress=None, checkpoint=None):
@@ -208,46 +292,7 @@ def capture(plan, directory, progress=None, checkpoint=None):
         provenance=True,
         qa=True,
     ) as rec:
-        page = rec.page
-        allowed = {plan["url"].split("#")[0]}
-        limit_requests(page, allowed)
-        page.set_default_timeout(12000)
-        rec.open(plan["url"], ready_selector=plan.get("ready", "body"))
-        if page.url != plan["url"]:
-            raise ValueError("Unexpected starting page")
-        for i, step in enumerate(plan["steps"], 1):
-            if checkpoint:
-                checkpoint()
-            target = target_for(page, step)
-            action = step["action"]
-            options = {
-                k: v for k, v in step.items() if k in ("caption", "expect", "path")
-            }
-            if action == "click":
-                destination = origin(plan["url"]) + step["path"]
-                allowed.clear()
-                allowed.add(destination)
-                node = target.element_handle()
-
-                def recheck(locator, original=node, current=step):
-                    target_for(page, current)
-                    if not locator.evaluate("(el, original) => el === original", original):
-                        raise ValueError("Navigation target changed during approach")
-
-                page._sf_validate = recheck
-                try:
-                    rec.click(target, **options)
-                finally:
-                    vars(page).pop("_sf_validate", None)
-                    node.dispose()
-                if page.url != destination:
-                    raise ValueError("Unexpected destination")
-            elif action == "scroll":
-                rec.scroll_to(target, **options)
-            else:
-                rec.show(target, **options)
-            if progress:
-                progress(i)
+        perform_plan(rec, plan, progress, checkpoint)
     if checkpoint:
         checkpoint()
     rec.export(movie, quality="fast")
@@ -339,3 +384,28 @@ class Rehearsal:
 
     def scroll_to(self, target, **options):
         self._add("scroll", target, **options)
+
+class CheckedPlan(Rehearsal):
+    """Buffer a constrained walkthrough until it passes a separate rehearsal."""
+
+    def __init__(self, recorder):
+        self.recorder = recorder
+        self.plan = dict(steps=[], resolution="4k" if recorder.scale == 2 else "1080p",
+                         fps=recorder.fps)
+        self.opening = {}
+
+    def open(self, url, *, ready_selector="body", caption=""):
+        super().open(url, ready_selector=ready_selector)
+        self.opening = {"caption": caption}
+
+    def run(self):
+        rec = self.recorder
+        rec.rehearsal = preflight(self.plan, follow=True, presentation=rec.plan)
+        if not rec.rehearsal["ready"]:
+            blocked = [i for i, state in enumerate(rec.rehearsal["targets"], 1) if state == "blocked"]
+            raise ValueError(f"Rehearsal failed. Blocked steps {blocked}. Checks {rec.rehearsal['checks']}")
+        with rec:
+            perform_plan(rec, self.plan, opening=self.opening)
+
+    def report(self):
+        return self.recorder.report()

@@ -79,7 +79,8 @@ class EvidenceTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "index.html").write_text(
-                '<title>Test</title><button>Nothing</button><a href="/ok.html">Next</a>')
+                '<title>Test</title><button>Nothing</button><a href="/ok.html">Next</a>'
+                '<button onclick="setTimeout(() => this.textContent=42, 250)">Update</button>')
             (root / "ok.html").write_text("<h1>Result</h1><p>Result</p>")
             (root / "error.html").write_text("<h1>Page not found</h1>")
             server = ThreadingHTTPServer(("127.0.0.1", 0), lambda *a:
@@ -89,7 +90,8 @@ class EvidenceTests(unittest.TestCase):
             Thread(target=server.serve_forever, daemon=True).start()
             url = f"http://127.0.0.1:{server.server_port}/"
             opts = dict(resolution="1080p", fps=30, quality="fast", preset="minimal")
-            for case in ("404", "error.html", "wrong", "mock", "noop", "missing", "inject"):
+            for case in ("404", "error.html", "wrong", "mock", "noop", "missing", "inject",
+                             "same_path", "unchanged", "existing_text"):
                 path = root / (case + ".mp4")
                 with self.subTest(case=case):
                     with self.assertRaises((sf.CaptureError, sf.record.StaleTarget)):
@@ -105,6 +107,13 @@ class EvidenceTests(unittest.TestCase):
                                 rec.click("Missing")
                             if case == "wrong":
                                 rec.expect_text("Invented success", timeout=100)
+                            if case == "same_path":
+                                rec.click("Nothing", path="/", hold=.1)
+                            if case == "unchanged":
+                                rec.click("Nothing", expect="button:first-of-type", hold=.1)
+                            if case == "existing_text":
+                                rec.click("Nothing", hold=.1)
+                                rec.expect_text("Nothing")
                             if case == "noop":
                                 rec.click("Nothing", hold=.1)
                     self.assertFalse(path.exists())
@@ -112,6 +121,8 @@ class EvidenceTests(unittest.TestCase):
             path = root / "success.mp4"
             with sf.record(path, provenance=True, **opts) as rec:
                 rec.open(url + "?private=secret", hold=.1)
+                rec.click("Update", expect="button:last-of-type", hold=.1)
+                self.assertEqual(rec.page.locator("button:last-of-type").inner_text(), "42")
                 rec.click("Next", path="/ok.html", hold=.2)
                 rec.expect_text("Result")
             data = path.with_suffix(".provenance.json").read_text()
@@ -125,7 +136,7 @@ class EvidenceTests(unittest.TestCase):
             self.assertEqual(info["scenes"][0], json.loads(before)["scenes"][1])
             self.assertEqual(info["evidence"]["events"][0]["replacement_source_scene"], 2)
             self.assertEqual({p.stem for p in (updated.root/"capture").glob("*.jpg")},
-                             {key for _, key, _ in info["scenes"][1]["runs"]})
+                             {key for scene in info["scenes"][1:] for _, key, _ in scene["runs"]})
             with self.assertRaises(FileExistsError):
                 rec.project.replace_scene(1, updated, output=updated.root)
             self.assertEqual(original.read_bytes(), before)

@@ -1,13 +1,13 @@
 # Local recording plans and MCP
 
-**Source only · 0.1.12 development.** Use these tools on the computer that runs Chromium. The Python and CLI paths work without a model, account or MCP server.
+**Since 0.1.12.** Use these tools on the computer that runs Chromium. The Python and CLI paths work without a model, account or MCP server.
 
 ## Check a walkthrough before recording
 
 From a [Showflow checkout](https://github.com/dataprofessor/showflow), activate a Python 3.11–3.13 virtual environment and [install FFmpeg and FFprobe](../GETTING_STARTED.md#install-ffmpeg). Then run:
 
 ```sh
-python -m pip install -e .
+python -m pip install --upgrade showflow
 python -m playwright install chromium
 showflow preflight examples/plans/python-tutorial.json
 showflow preflight examples/plans/python-tutorial.json --inspect
@@ -30,14 +30,16 @@ print(draft.report)
 print(sf.preflight(draft.plan, inspect=True))
 ```
 
+For a [full rehearsal](../features/verification.md#rehearse-and-check-a-walkthrough), use `sf.preflight(draft.plan, follow=True)`. This visits approved destinations directly, so use it only on public, read-only pages.
+
 This restricted format supports one URL, optional `ready` selector, `fps`, `resolution`, and up to 50 steps. Use `show`, `scroll` or `click`, a Playwright selector in `target`, and optionally `caption` and `expect` (a visible selector). Each click requires the exact destination `path`. See the [working plan](https://github.com/dataprofessor/showflow/blob/master/examples/plans/python-tutorial.json). General CLI plans, custom Python and shell commands are outside this format.
 
 ## Connect a local coding agent
 
-Install the optional MCP adapter from the checkout.
+Install the optional MCP adapter on the same host as the browser.
 
 ```sh
-python -m pip install -e ".[mcp]"
+python -m pip install --upgrade "showflow[mcp]"
 ```
 
 Review the plan before adding it to your client's **stdio** configuration. Replace all three paths with absolute paths on the recording computer. Use the virtual environment's `Scripts/showflow.exe` on Windows.

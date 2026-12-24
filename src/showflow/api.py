@@ -16,7 +16,7 @@ class Browser:
     name: str = 'chrome'
     os: str = 'macos'
     theme: str = 'light'
-    zoom: float = 1.0
+    zoom: float | str = 1.0
 
 
 @dataclass(frozen=True)
@@ -183,6 +183,32 @@ class Project:
         if not all((p/n).is_file() for n in ('project.json','timeline.json')):
             raise FileNotFoundError(f'No saved project at {p}')
         return cls(p.resolve())
+
+    def rerecord_scene(self, number, capture, *, output, **settings):
+        """Run a callback once and splice its last scene into a new project."""
+        from .session import Recorder
+        from .splice import _load
+        from .toolbar import HEIGHT
+        info, _, _, _ = _load(self, number)
+        destination = Path(output).expanduser()
+        if destination.suffix != ".project":
+            destination = Path(str(destination) + ".project")
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError(destination)
+        if not callable(capture) or {"authenticity", "project", "resolution", "fps"} & settings.keys():
+            raise ValueError("Supply a capture callback and keep the original format")
+        frame = info["frame"]
+        settings.setdefault("browser", Browser(name=frame, os=info["os"]))
+        settings.setdefault("cursor", Cursor(style=info["cursor"]))
+        settings.setdefault("captions", info["captions"])
+        if frame == "chrome":
+            settings.setdefault("chrome_ui_scale", info["top"] / info["scale"] / HEIGHT[frame])
+        with tempfile.TemporaryDirectory() as tmp:
+            with Recorder(Path(tmp)/"take", resolution="4k" if info["scale"]==2 else "1080p",
+                          fps=info["fps"], **settings) as rec:
+                capture(rec)
+            return self.replace_scene(number, rec.project, source_scene=len(rec.validate()["events"]),
+                                      output=destination)
 
     def replace_scene(self, number, replacement, *, output, source_scene=1):
         """Copy one freshly recorded scene into a new project without replay."""

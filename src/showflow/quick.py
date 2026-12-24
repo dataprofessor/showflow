@@ -22,11 +22,16 @@ def presets():
 
 @contextmanager
 def record(output, *, preset="tutorial", project=None, theme=None, narration=False,
-           quality="balanced", provenance=False, authenticity="strict", dry_run=False, **options):
+           quality="balanced", provenance=False, authenticity="strict", dry_run=False,
+           rehearsal=False, quality_check=None, **options):
     """Record browser scenes and export once, after the block succeeds."""
     path = Path(output).expanduser().resolve()
     if path.suffix.lower() != ".mp4":
         raise ValueError("Choose an MP4 output")
+    if rehearsal and (dry_run or authenticity != "strict" or options.get("page") is not None):
+        raise ValueError("Use rehearsal with a fresh strict browser capture")
+    if rehearsal:
+        options["isolated"] = True
     if dry_run:
         from .planning import Rehearsal, preflight
         if options.keys()-{"resolution","fps"} or narration or authenticity!="strict" or preset not in presets():
@@ -50,11 +55,17 @@ def record(output, *, preset="tutorial", project=None, theme=None, narration=Fal
         browser = replace(browser, theme=theme)
     settings.setdefault("qa", True)
     rec = Recorder(project or path.with_suffix(""), browser=browser, provenance=provenance,
-                   authenticity=authenticity, **settings)
+                   authenticity=authenticity, quality_check=quality_check, **settings)
     rec.auto_labels = rec.plan["captions"] or bool(narration)
     rec.auto_voice = bool(narration)
-    with rec:
-        yield rec
+    if rehearsal:
+        from .planning import CheckedPlan
+        draft = CheckedPlan(rec)
+        yield draft
+        draft.run()
+    else:
+        with rec:
+            yield rec
     if rec.desktop:
         if narration:
             raise ValueError("Desktop export does not support narration")

@@ -81,6 +81,8 @@ def frame_issue(gray,previous):
         delta=ImageStat.Stat(ImageChops.difference(gray,previous))
         if delta.mean[0]>48:
             return 'Abrupt visual change'
+    if gray.getextrema()[0] > 248:
+        return 'Blank white frame'
     return None
 
 

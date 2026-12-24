@@ -14,14 +14,18 @@ def timing(step,geometry,elapsed,pace):
     # The caption is visible during the approach. New page content is not.
     remaining=(.6+words/3.1+code*.24)*rate-elapsed
     action=step['action']
-    if geometry.get('role')=='code' and action in ('scroll','show'):
+    if pace=='adaptive' and geometry.get('chart_marks') and action in ('scroll','show'):
+        reason='chart'
+        seconds=min(7,2.1+geometry['chart_marks']**.5*.19+min(1.5,geometry.get('words',0)/45))
+    elif geometry.get('role')=='code' and action in ('scroll','show'):
         reason='code'
-        seconds=min(8,2.3+.4*geometry.get('lines',1)+.055*geometry.get('words',0))
+        seconds=min(8,2.3+.4*geometry.get('lines',1)+.055*geometry.get('words',0)+.12*geometry.get('complexity',0))
     elif geometry.get('navigation'):
         reason,seconds='new page',1.65
     elif action in ('scroll','show'):
         reason='reading'
-        seconds=min(6,1.45+geometry.get('words',0)/4.5)
+        ceiling=3 if pace=='adaptive' and step.get('overview') else 6
+        seconds=min(ceiling,1.45+geometry.get('words',0)/4.5)
     elif action in ('fill','press','type'):
         reason,seconds='form result',.85
     else:
@@ -66,4 +70,39 @@ def settle(page):
             last=key;
         }
         return false;
+    }""")
+
+
+def visible_content(target):
+    """Count visible material only. Do not store source text or field values."""
+    return target.evaluate(r"""el=>{
+        const area=el.closest('pre') || (el===document.body ?
+            document.querySelector('main,[role=main],article') || el : el);
+        const visible=r=>r.width>0 && r.height>0 && r.bottom>0 && r.top<innerHeight &&
+            r.right>0 && r.left<innerWidth;
+        const rows=new Set();
+        let words=0, complexity=0, chart_marks=0;
+        const walker=document.createTreeWalker(area,NodeFilter.SHOW_TEXT);
+        const range=document.createRange();
+        for(let node=walker.nextNode();node && words<200;node=walker.nextNode()){
+            const parent=node.parentElement;
+            if(!node.data.trim() || parent.closest('script,style,nav,footer,[data-showflow-private]') ||
+                getComputedStyle(parent).visibility!=='visible') continue;
+            range.selectNodeContents(node);
+            const rects=[...range.getClientRects()];
+            const shown=rects.filter(visible).length;
+            if(!shown) continue;
+            words+=Math.ceil(node.data.trim().split(/\s+/).length*shown/rects.length);
+            if(parent.closest('pre')) {
+                for(const r of rects.filter(visible)) rows.add(Math.round(r.top));
+                complexity+=(node.data.match(/[(){}\[\]:=]/g)||[]).length;
+            }
+        }
+        for(const chart of [area,...area.querySelectorAll('svg,canvas,[role=img]')]){
+            if(!chart.matches('svg,canvas,[role=img]')) continue;
+            const r=chart.getBoundingClientRect();
+            if(!visible(r) || r.width<180 || r.height<100) continue;
+            chart_marks+=Math.max(1,chart.querySelectorAll('path,rect,circle,line,text').length);
+        }
+        return {words,lines:Math.max(1,rows.size),complexity,chart_marks};
     }""")

@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from time import monotonic
 from urllib.parse import urlsplit
 
 from PIL import Image
@@ -49,6 +50,7 @@ class Guard:
         self.events = []
         self.failed = False
         self.status = None
+        self._prior_text = None
 
     def reject(self, reason):
         self.failed = True
@@ -63,7 +65,65 @@ class Guard:
         self.original = page.set_content
         page.set_content = self.injected
 
+    def clear_baseline(self):
+        if self._prior_text is not None:
+            self._prior_text.dispose()
+            self._prior_text = None
+
+    def before_click(self, page, target, expected, *, check_text):
+        """Sample after approach/hover, immediately before the real click."""
+        self.clear_baseline()
+        self.click_url = page.url
+        self.was_focused = target.evaluate("e => e === document.activeElement")
+        self.prior_result = self.result_state(expected) if expected is not None else None
+        if check_text:
+            # A later expect_text() can name any string. Keep the baseline in
+            # the browser only, out of project files and diagnostic reports.
+            self._prior_text = page.evaluate_handle(r"""() => {
+                const seen = new Set();
+                for (const el of document.querySelectorAll('body, body *')) {
+                    const r = el.getBoundingClientRect();
+                    if (!r.width || !r.height || r.bottom <= 0 || r.right <= 0 ||
+                        r.top >= innerHeight || r.left >= innerWidth ||
+                        getComputedStyle(el).visibility !== 'visible') continue;
+                    seen.add((el.innerText ?? el.textContent).trim().replace(/\s+/g, ' '));
+                    seen.add(el.textContent.trim().replace(/\s+/g, ' '));
+                }
+                return seen;
+            }""")
+
+    @staticmethod
+    def result_state(locator):
+        # Exclude transient presentation (cursor, hover styles and focus).
+        state = locator.evaluate_all("""els => els.filter(e => {
+            const r = e.getBoundingClientRect();
+            return r.width && r.height && getComputedStyle(e).visibility === 'visible';
+        }).map(e => [e.innerText ?? e.textContent, e.checked, e.selected,
+            ...['aria-pressed','aria-checked','aria-selected','aria-expanded',
+                'aria-valuenow'].map(key => e.getAttribute(key))])""")
+        return hashlib.sha256(json.dumps(state).encode()).digest() if state else None
+
+    def check_result_change(self, page, expected):
+        # A persistent status element may update asynchronously. Its mere
+        # disappearance during a re-render is not a successful assertion.
+        deadline = monotonic() + 1.5
+        while True:
+            result = self.result_state(expected)
+            if result is not None and result != self.prior_result:
+                return
+            if monotonic() >= deadline:
+                self.reject("No visible change in the expected element after the click")
+            page.wait_for_timeout(75)
+
+    def check_text_change(self, text):
+        event = self.events[-1]
+        if (self.enabled and event['action'] == 'click' and not event['outcome']
+                and self._prior_text is not None
+                and self._prior_text.evaluate("(seen, value) => seen.has(value)", " ".join(text.split()))):
+            self.reject("Expected text was already visible before the click")
+
     def detach(self):
+        self.clear_baseline()
         if self.enabled:
             self.page.remove_listener("response", self.response)
             if self.had_override:
