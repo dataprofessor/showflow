@@ -156,13 +156,7 @@ class Pipeline(Capture):
         self.profile=plan.get('render_profile','balanced')
         self.args=encoder_args(plan.get('encoder','auto'),PRESETS[self.profile],scale,fps)
         self.layout=Layout.from_plan(plan)
-        self.captions=plan.get('captions',False)
-        self.caption_effects=captions.effects(plan)
-        self.caption_text_transparency=captions.transparency(plan.get('caption_text_transparency',.12))
-        self.badge_color=captions.badge_color(plan.get('badge_color',captions.DEFAULT_BADGE_COLOR))
-        self.caption_font=captions.font_name(plan.get('caption_font',captions.DEFAULT_FONT))
-        self.caption_align=captions.alignment(plan.get('caption_align',captions.DEFAULT_ALIGN))
-        self.caption_transparency=captions.transparency(plan.get('caption_transparency',captions.DEFAULT_TRANSPARENCY))
+        captions.configure(self,plan)
         self.cache=Path(plan['cache_dir']).resolve() if plan.get('cache_dir') else None
         if self.cache:
             self.cache.mkdir(parents=True,exist_ok=True)
@@ -321,7 +315,7 @@ class Pipeline(Capture):
             keys=[frames[n][0] for n in (0,len(frames)//2,-1)]
             samples=[unique[key] for key in keys]
             samples=self.layout.caption_samples(samples,k)
-            subtitle=captions.subtitle(index,self.total,title,k,samples,edit.get("caption_transparency",self.caption_transparency),align=align,layout=self.layout,
+            subtitle=captions.subtitle(index,self.total,title,k,samples,edit.get("caption_transparency",self.caption_transparency),sequence=self.caption_sequence,align=align,layout=self.layout,
                                        text_transparency=edit.get('caption_text_transparency',self.caption_text_transparency),badge=self.badge_color,caption_font=self.caption_font if caption_font is None else caption_font)
         shot=self.camera.get(index)
         camera=shot.filter() if shot else None
@@ -339,7 +333,12 @@ class Pipeline(Capture):
             if edit.get('desktop'):
                 h.update(Path(__file__).with_name('macdesk.py').read_bytes())
             h.update(Path(__file__).with_name("layout.py").read_bytes())
-            h.update(subtitle)
+            if isinstance(subtitle,bytes):
+                h.update(subtitle)
+            else:
+                h.update(Path(__file__).with_name("lower_third.py").read_bytes())
+                for layer in vars(subtitle).values():
+                    h.update(layer if isinstance(layer,bytes) else str(layer).encode())
             for at,bar in bars:
                 h.update(str(at).encode())
                 h.update(bar)
@@ -351,7 +350,7 @@ class Pipeline(Capture):
                 self.hits+=1
                 return part
         original=len(frames)
-        fade=min(round(self.caption_effects['caption_fade']*self.fps),original//4) if subtitle and self.total>1 else 0
+        fade=min(round(self.caption_effects['caption_fade']*self.fps),original//4) if subtitle and (self.total>1 or self.caption_sequence) else 0
         clock=None
         if not polish.active(self.style,self.edits.get(index,{}).get('geometry')):
             frames,bars,shot,clock=compact(frames,bars,shot,fade)

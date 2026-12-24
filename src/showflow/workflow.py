@@ -7,6 +7,7 @@ import tempfile
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
+from .caption_content import plain
 from .api import Browser, Caption, Project, export
 from .director import Tools
 from .preferences import load_profile
@@ -136,7 +137,7 @@ class Agent:
                 app_zoom=None,app_transition='mission-control',draft=False,editor='desktop',output=capture)
             tutorial.capture(args,self.profile)
             self.project=Project.load(capture.with_suffix('.project'))
-            lines={str(i):{'text':step.get('narration',step.get('caption','')).replace('`','')}
+            lines={str(i):{'text':step.get('narration',plain(step.get('caption',''))).replace('`','')}
                    for i,step in enumerate(plan['scenes'],1) if step.get('narration',step.get('caption'))}
             if not lesson:
                 lines={str(i):{'text':line} for i,line in enumerate((

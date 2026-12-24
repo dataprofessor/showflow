@@ -34,7 +34,7 @@ Record a browser walkthrough once. Export a silent demo, add a voiceover or shar
 
 ## Install Showflow
 
-[PyPI · 0.1.12](https://pypi.org/project/showflow/0.1.12/){ .sf-version } &nbsp; [View on GitHub →](https://github.com/dataprofessor/showflow){ .sf-repo }
+[Showflow on PyPI](https://pypi.org/project/showflow/){ .sf-version } &nbsp; [View on GitHub →](https://github.com/dataprofessor/showflow){ .sf-repo }
 
 Use [Python 3.11–3.13 and FFmpeg with FFprobe](GETTING_STARTED.md#installation) in a virtual environment. Local recording needs no API key.
 
@@ -44,7 +44,9 @@ python -m playwright install chromium
 showflow doctor
 ```
 
-**New in 0.1.12** · [Rehearse a walkthrough](features/verification.md#rehearse-and-check-a-walkthrough), [fit the page automatically](features/camera.md#automatic-page-zoom) and [retake one scene](features/verification.md#record-a-replacement-scene).
+**Showflow 0.1.13** · [Compare six caption themes](features/captions.md#themes-and-previews), [time captions and export subtitles](features/captions.md#timing-and-subtitles) or [reuse a series configuration](features/captions.md#reuse-settings-across-a-series).
+
+**Browser tools** · [Rehearse a walkthrough](features/verification.md#rehearse-and-check-a-walkthrough), [fit the page automatically](features/camera.md#automatic-page-zoom) and [retake one scene](features/verification.md#record-a-replacement-scene).
 
 **Install with an AI agent** — Copy this prompt into Codex, Claude Code or another coding agent on the computer where you’ll record.
 

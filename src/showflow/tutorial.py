@@ -101,6 +101,14 @@ def capture(args,profile):
         attach(s,dict(sources=list(range(len(ids))),technical=True,adaptation=s.get('adaptation','')),
                dict(enumerate([refs[k] for k in ids])))
     options=dict(profile['recording'],preset='dataprofessor',project=True,timeout_ms=18000)
+    for key in ('caption_theme','caption_style','caption_design'):
+        if getattr(args,key,None) is not None:
+            options[key]=getattr(args,key)
+    if options.get('caption_theme') and not getattr(args,'preferences',None):
+        options.pop('caption_font',None)
+    if (options.get('caption_style')=='lower-third' or options.get('caption_theme') not in (None,'classic')) and not getattr(args,'preferences',None):
+        options.pop('caption_transparency',None)
+        options.pop('caption_text_transparency',None)
     if args.caption_text_transparency is not None:
         options['caption_text_transparency']=args.caption_text_transparency
     if args.keyboard_volume is not None:
@@ -142,10 +150,11 @@ def main(argv=None):
     record.add_argument('--app-zoom',type=zoom_factor,help='Streamlit page only (default 150%%)')
     chrome_flag(record)
     if __package__:
-        from .captions import text_flag
+        from .captions import text_flag, style_flags
     else:
-        from captions import text_flag
+        from captions import text_flag, style_flags
     text_flag(record)
+    style_flags(record)
     if __package__:
         from .mission import modes
     else:

@@ -1,4 +1,8 @@
 """Visible Monaco selections driven by real pointer events."""
+if __package__:
+    from .caption_content import plain
+else:
+    from caption_content import plain
 import re
 from math import hypot
 
@@ -14,7 +18,7 @@ def requested_text(step):
         if not isinstance(text,str) or not text.strip():
             raise ValueError('highlight requires a nonempty code fragment or false')
         return text.replace('\r\n','\n')
-    refs=re.findall(r'`([^`\n]+)`',step.get('caption',''))
+    refs=re.findall(r'`([^`\n]+)`',plain(step.get('caption','')))
     return refs[0] if len(refs)==1 else None
 
 

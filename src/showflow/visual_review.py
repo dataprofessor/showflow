@@ -1,4 +1,8 @@
 """Local review of the encoded movie. Keep OCR text and expectations in memory."""
+if __package__:
+    from .caption_content import plain
+else:
+    from caption_content import plain
 import json
 import re
 import os
@@ -139,7 +143,7 @@ def review(path, size, modified, stats, evidence, assertions, expected, ocr):
             phrases.append(expected[i])
         result = _check(raw, phrases, engine)
         if result == "Text match" and i in stats.get("review_captions", {}):
-            caption = " " + " ".join(_words(stats["review_captions"][i])) + " "
+            caption = " " + " ".join(_words(plain(stats["review_captions"][i]))) + " "
             if any(" " + " ".join(_words(t)) + " " in caption for t in phrases):
                 result = "Text also present in caption"
         flags = list(qa.get(i, []))

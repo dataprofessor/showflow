@@ -44,13 +44,7 @@ class Toolbar:
         self.top=self.height*cap.scale
         cap.style=polish.style(plan)
         cap.layout=Layout.from_plan(plan)
-        cap.captions=plan.get('captions',False)
-        cap.caption_effects=captions.effects(plan)
-        cap.caption_text_transparency=captions.transparency(plan.get('caption_text_transparency',.12))
-        cap.badge_color=captions.badge_color(plan.get('badge_color',captions.DEFAULT_BADGE_COLOR))
-        cap.caption_font=captions.font_name(plan.get('caption_font',captions.DEFAULT_FONT))
-        cap.caption_align=captions.alignment(plan.get('caption_align',captions.DEFAULT_ALIGN))
-        cap.caption_transparency=captions.transparency(plan.get('caption_transparency',captions.DEFAULT_TRANSPARENCY))
+        captions.configure(cap,plan)
         cap.viewport['height']=1080*cap.scale-self.top
         self.cap=cap
         self.events=[]

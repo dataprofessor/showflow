@@ -20,6 +20,7 @@ from .browser_runtime import launch_checked
 from .preferences import page_zoom
 from . import keysound
 from .evidence import Guard, origin, sidecar
+from .caption_content import plain
 from .privacy import Privacy, scrub, clean
 
 
@@ -176,7 +177,7 @@ class Recorder:
     def _save(self,action,caption,narration,geometry):
         w=self.writer
         w.actions.append(action)
-        w.captions.append(scrub(caption))
+        w.captions.append(clean(caption))
         mode=self.camera.mode
         shot=dict(geometry=geometry,camera={'smart':'smart','fixed':self.camera.max_zoom,'off':1}[mode],
                   max_zoom=self.camera.max_zoom,smooth=self.camera.smooth)
@@ -408,8 +409,7 @@ class Recorder:
 
     def _act(self,action,target,*,caption='',narration=None,**options):
         self._check()
-        if not isinstance(caption,str) or '\n' in caption:
-            raise ValueError('Use a single-line caption')
+        plain(caption)
         p=self.page
         self.guard.require_result()
         self.guard.inspect(p)
@@ -441,8 +441,8 @@ class Recorder:
                     label = "[redacted]"
                 caption = scrub(" ".join(label.split()))[:90]
             if self.auto_voice and narration is None:
-                narration = caption
-        caption = scrub(caption)
+                narration = plain(caption)
+        caption = clean(caption)
         step=dict(options,action=action,target=target,caption=caption)
         before = p.url
         try:
@@ -574,7 +574,8 @@ class Recorder:
         self._ready()
         if hold is not None and not .05<=hold<=60:
             raise ValueError('Hold must be between 0.05 and 60 seconds')
-        caption = scrub(caption)
+        plain(caption)
+        caption = clean(caption)
         self.inside=True
         c.keystrokes=[]
         start=c.elapsed
@@ -600,7 +601,7 @@ class Recorder:
                 c.cursor_samples[first]=b
             c.motion(first,last)
             c.toolbar.sync(p)
-            delay=hold if hold is not None else max(.65,.35+len(caption.split())/3)
+            delay=hold if hold is not None else max(.65,.35+len(plain(caption).split())/3)
             c.hold(last,delay)
             c.chapters.append((start,c.elapsed,caption))
             self.guard.observe(p, "scene")

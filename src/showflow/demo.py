@@ -37,7 +37,7 @@ def main(argv=None):
     if args.lab:
         steps.append(dict(action="type", target="input[name=q]:visible >> nth=0",
                           value="pathlib", result="pathlib", caption="Type pathlib in the search field."))
-    for key in ('chrome_ui_scale','cursor_style','scroll_style','typing_speed','project','caption_text_transparency','caption_transparency','caption_blur','caption_fade','badge_color','caption_font','caption_align','browser_padding','background','caption_position'):
+    for key in ('chrome_ui_scale','cursor_style','scroll_style','typing_speed','project','caption_theme','caption_style','caption_design','caption_text_transparency','caption_transparency','caption_blur','caption_fade','badge_color','caption_font','caption_align','browser_padding','background','caption_position'):
         if getattr(args,key) is not None:
             plan[key]=getattr(args,key)
     run(plan,steps,args.output)

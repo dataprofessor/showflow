@@ -52,10 +52,24 @@ def retime(scene, edit, fps):
     return out,bars
 
 
-def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,voice_script=None,voice_model=None,voice_rate=1,voice_volume=1,keyboard_volume=None,timeline=None,app_transition=None,qa=None,background_image=None,clicks=None,spotlight=None,shortcuts=None,watermark=None,intro=None,outro=None,cursor_size=None,draft=False,workers=1,captions=None,caption_text_transparency=None,caption_transparency=None,caption_blur=None,caption_fade=None,badge_color=None,caption_font=None,caption_align=None,cursor=None,frame=True,camera=None,
+def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,voice_script=None,voice_model=None,voice_rate=1,voice_volume=1,keyboard_volume=None,timeline=None,app_transition=None,qa=None,background_image=None,clicks=None,spotlight=None,shortcuts=None,watermark=None,intro=None,outro=None,cursor_size=None,draft=False,workers=1,captions=None,caption_theme=None,subtitles=(),sync="scene",caption_style=None,caption_design=None,caption_text_transparency=None,caption_transparency=None,caption_blur=None,caption_fade=None,badge_color=None,caption_font=None,caption_align=None,cursor=None,frame=True,camera=None,
            browser_padding=None,background=None,caption_position=None,
            resolution='source',pacing='original',encoder='auto',profile='balanced',speech_options=None,preflight=False,output_fps=None,_review=None):
     start=monotonic()
+    if __package__:
+        from . import lesson
+        from .themes import themed
+    else:
+        import lesson
+        from themes import themed
+    subtitles=lesson.formats(subtitles)
+    if sync not in ('scene','action'):
+        raise ValueError("Choose scene or action sync")
+    if caption_theme:
+        defaults=themed(dict(caption_theme=caption_theme))
+        caption_style=caption_style or defaults['caption_style']
+        caption_font=caption_font or defaults['caption_font']
+        caption_design={**defaults['caption_design'], **(caption_design or {})}
     info=json.loads((root/'project.json').read_text())
     if qa is None:
         qa=info.get('qa',False)
@@ -111,6 +125,7 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
         check_fonts({caption_font or e.get('caption_font',info.get('caption_font',DEFAULT_FONT))
                      for e in edits if e.get('caption')})
     if not preflight:
+        lesson.check_tracks(target,subtitles)
         target.parent.mkdir(parents=True,exist_ok=True)
     speech=dict(requests=0,characters=0,max_requests=0,max_characters=0)
     with tempfile.TemporaryDirectory() as tmp:
@@ -132,6 +147,17 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
                               caption_position=caption_position).items():
             if value is not None or key in info:
                 plan[key]=info[key] if value is None else value
+        saved=info.get('caption_style','compact')
+        plan['caption_style']=saved if caption_style is None else caption_style
+        if caption_design is not None and not isinstance(caption_design,dict):
+            raise ValueError('Use a JSON object for caption_design')
+        plan['caption_design']={**({} if caption_theme else info.get('caption_design',{})), **(caption_design or {})}
+        plan['_override_font']=caption_font is not None
+        if plan['caption_style']!=saved:
+            if caption_transparency is None:
+                plan.pop('caption_transparency')
+            if caption_text_transparency is None:
+                plan.pop('caption_text_transparency',None)
         overrides=dict(clicks=clicks,spotlight=spotlight,shortcuts=shortcuts,watermark=watermark,
                        intro=intro,outro=outro,cursor_size=cursor_size)
         for key,value in overrides.items():
@@ -174,7 +200,10 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
                 clip=clips.get(len(scenes)+1)
                 before=len(frames)
                 narration.trim_pause(frames,bars,edit,info['fps'],pacing,bool(clip))
-                narration.extend(frames,clip,info['fps'])
+                clip=lesson.sync_scene(frames,clip,edit,info['fps'],sync,pacing,cap.captions,
+                                       narration.RATE,cap.caption_effects['caption_fade'])
+                if clip:
+                    clips[len(scenes)+1]=clip
                 timing.append(dict(scene=n, original_s=before/info['fps'], final_s=len(frames)/info['fps']))
                 if draft or divisor==2:
                     # Carry fractional output frames across cuts to avoid timing drift.
@@ -241,9 +270,13 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
                 row.update(start=starts[i], end=starts[i] + cap.lengths[i] / cap.fps)
             voice=list(narration.place(clips,starts))
             keysound.mux(target,cap,keyboard,voice,level)
-            stats=dict(pacing=pacing,scene_timing=timing,narration=speech,positions=cap.positions,draft=draft,workers=workers,encoder=cap.args[1],**vars(cap.layout),caption_fonts=fonts,scenes=len(edits),**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_align=cap.caption_align,cache_hits=cap.hits,switches=cap.switches,frames=tick+cap.title_frames()+sum(cap.switches.values()),fps=fps,seconds=round(monotonic()-start,3))
+            stats=dict(pacing=pacing,scene_timing=timing,narration=speech,positions=cap.positions,draft=draft,workers=workers,encoder=cap.args[1],**vars(cap.layout),caption_fonts=fonts,caption_style=cap.caption_style,caption_design=cap.caption_design,scenes=len(edits),**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_align=cap.caption_align,cache_hits=cap.hits,switches=cap.switches,frames=tick+cap.title_frames()+sum(cap.switches.values()),fps=fps,seconds=round(monotonic()-start,3))
             if output_fps and output_fps!=fps:
                 stats.update(frames=round(stats['frames']*output_fps/fps),fps=output_fps)
+            if subtitles:
+                stats['subtitles']=lesson.write_tracks(target,subtitles,edits,timing)
+            cap.voice_ends={i:offset+pcm.stat().st_size/(2*narration.RATE)
+                            for i,(offset,pcm) in clips.items()}
             if qa:
                 if __package__:
                     from .review import inspect
@@ -289,6 +322,8 @@ def main(argv=None):
     keysound.flag(p)
     polish.flags(p)
     add_caption_flags(p)
+    p.add_argument('--subtitles',nargs='+',choices=('srt','vtt'),default=())
+    p.add_argument('--sync',choices=('scene','action'),default='scene')
     add_layout_flags(p)
     p.add_argument('--captions',action=argparse.BooleanOptionalAction,default=None)
     p.add_argument('--frame',action=argparse.BooleanOptionalAction,default=True)

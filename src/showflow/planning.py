@@ -7,7 +7,9 @@ from pathlib import Path
 from time import monotonic
 from urllib.parse import urlsplit
 
-from .api import Browser
+from .api import Browser, Caption
+from .caption_content import plain
+from .captions import design
 from .browser_runtime import launch_checked
 from .doctor import command, ffmpeg, pillow, python_version
 from .evidence import Guard, origin
@@ -28,6 +30,8 @@ def validate_plan(plan):
         "ready",
         "resolution",
         "fps",
+        "caption_style",
+        "caption_design",
     }:
         raise ValueError(
             "Use a browser plan with url, steps and optional ready, resolution and fps"
@@ -48,6 +52,7 @@ def validate_plan(plan):
         not isinstance(plan["ready"], str) or not plan["ready"].strip()
     ):
         raise ValueError("Choose a readiness selector")
+    design(plan.get("caption_style","compact"), plan.get("caption_design",{}))
     steps = plan.get("steps")
     if not isinstance(steps, list) or len(steps) > 50:
         raise ValueError("Use up to 50 steps")
@@ -65,8 +70,11 @@ def validate_plan(plan):
             raise ValueError(
                 f"Step {i} blocked. Only show, scroll and link navigation are supported"
             )
+        fields = dict(step)
+        if "caption" in fields:
+            fields["caption"] = plain(fields["caption"])
         if not all(
-            isinstance(v, str) and v.strip() and scrub(v) == v for v in step.values()
+            isinstance(v, str) and v.strip() and scrub(v) == v for v in fields.values()
         ) or not step.get("target"):
             raise ValueError(f"Invalid or sensitive step {i}")
         if action == "click":
@@ -288,7 +296,8 @@ def capture(plan, directory, progress=None, checkpoint=None):
         fps=plan.get("fps", 30),
         isolated=True,
         diagnostics=True,
-        captions=any("caption" in x for x in plan["steps"]),
+        captions=Caption(enabled=any("caption" in x for x in plan["steps"]),
+                         style=plan.get("caption_style","compact"), **plan.get("caption_design",{})),
         provenance=True,
         qa=True,
     ) as rec:

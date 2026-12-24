@@ -65,7 +65,7 @@ A dash means native capture is unavailable. Apple Terminal requires macOS 15 or 
 
 ## Why Showflow?
 
-- **Guide the viewer.** Use natural cursor movement, automatic zoom, captions and keyboard sounds. Browser recordings default to 4K at 60 fps.
+- **Guide the viewer.** Use natural cursor movement, automatic zoom, [instructional captions and subtitle exports](https://dataprofessor.github.io/showflow/features/captions/) and keyboard sounds. Browser recordings default to 4K at 60 fps.
 - **Reuse your work.** [Bring an existing Playwright page](docs/features/browser.md#bring-a-playwright-page) or write a new script. Re-export editable projects without repeating clicks.
 - **Work locally.** Record and [narrate with Kokoro](docs/GETTING_STARTED.md#add-local-narration) without an LLM, API key or hosted account.
 

@@ -7,8 +7,10 @@ from math import dist
 import subprocess
 if __package__:
     from .credentials import child_env
+    from . import lesson
 else:
     from credentials import child_env
+    import lesson
 from PIL import Image,ImageStat
 if __package__:
     from .camera import view,project
@@ -57,8 +59,17 @@ def observations(cap):
             if min(x,y)<-.01 or max(x+w,y+h)>1.01:
                 notes.append('Interaction target extends beyond the visible page')
             if cap.captions and cap.layout.caption_position=='overlay':
-                if (y<.12 if pos.startswith('top') else y+h>.88):
+                depth=cap.caption_depth() if getattr(cap,'caption_sequence',None) else .12
+                if (y<depth if pos.startswith('top') else y+h>1-depth):
                     notes.append('Possible caption overlap with the interaction target')
+        sequence=getattr(cap,'caption_sequence',None)
+        if sequence:
+            layout=sequence.diagnostics.get(i,{})
+            notes.extend(layout.get('issues',[]))
+            if layout and (layout['width'],layout['height'])!=(sequence.width,sequence.height):
+                notes.append('Inconsistent caption dimensions')
+        if cap.captions and edit.get('caption'):
+            notes.extend(lesson.issues(edit,count/fps,getattr(cap,'voice_ends',{}).get(i)))
         scenes.append(dict(scene=i,start=tick/fps,end=(tick+count)/fps,time=(tick+event)/fps,
                            position=pos,role=meta.get('role','unknown'),issues=notes))
         tick+=count
@@ -180,7 +191,22 @@ def inspect(cap,path):
         if cap.captions and cap.layout.caption_position=='overlay' and row['start']+.2<t<row['end']-.2:
             y=page[1]+21 if row['position'].startswith('top') else page[3]-21
             x=page[0]+67 if row['position'].endswith('left') else page[2]-67 if row['position'].endswith('right') else w//2
-            band=im.crop((x-50,y-6,x+50,y+6)).convert('L')
+            seq=getattr(cap,'caption_sequence',None)
+            if seq:
+                top=row['position'].startswith('top')
+                edge=page[1] if top else page[3]
+                y=edge+(1 if top else -1)*round((48+seq.height/2)*.4)
+                half=round(seq.height*.2)
+                width=seq.width*.4
+                left=(w-width)/2
+                if row['position'].endswith('left'):
+                    left=min(page[0]+48*.4,left)
+                elif row['position'].endswith('right'):
+                    left=max(page[2]-48*.4-width,left)
+                band=im.crop((round(left+(seq.rail+seq.design.padding)*.4),y-half+3,
+                              round(left+width-seq.design.padding*.4),y+half-3)).convert('L')
+            else:
+                band=im.crop((x-50,y-6,x+50,y+6)).convert('L')
             lo,hi=band.getextrema()
             if hi-lo<78:
                 row['issues'].append('Possible low caption contrast')

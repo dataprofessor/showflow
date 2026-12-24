@@ -90,7 +90,13 @@ class Capture:
         self.edits[index]=edit
         self.lengths[index]=count
         self.positions[index]=placement(captions.alignment(edit.get("caption_align",self.caption_align)),edit,self.camera.get(index),
-            self.fps,self.positions.get(index-1,'center'))
+            self.fps,self.positions.get(index-1,'center'),
+            width=(self.caption_sequence.width/1920 if getattr(self,'caption_sequence',None) else 1),
+            height=self.caption_depth())
+
+    def caption_depth(self):
+        seq=getattr(self,'caption_sequence',None)
+        return (seq.height+48+self.layout.browser_padding)/1080 if seq else .13
 
     def render(self, target):
         with (self.root / 'frames.txt').open('w') as out:
@@ -106,6 +112,7 @@ class Capture:
                          self.toolbar.events,k,self.toolbar.top)
         filters=self.layout.place(cmd,filters,self.root,k)
         if getattr(self,'captions',False):
+            captions.prepare_sequence(self,[dict(caption=t) for _,_,t in self.chapters])
             ends=list(accumulate(d for _,d in self.timeline))
             for j, (start, end, text) in enumerate(self.chapters, 1):
                 times=[start+(end-start)*fraction for fraction in (.001,.5,.999)]
@@ -113,7 +120,7 @@ class Capture:
                 samples=[(self.root/f'{i}.jpg').read_bytes() for i in ids]
                 samples=self.layout.caption_samples(samples,k)
                 align=self.positions.get(j,self.caption_align)
-                image=captions.subtitle(j,len(self.chapters),text,k,samples,self.caption_transparency,align=align,layout=self.layout,caption_font=self.caption_font,badge=self.badge_color,text_transparency=self.caption_text_transparency)
+                image=captions.subtitle(j,len(self.chapters),text,k,samples,self.caption_transparency,sequence=self.caption_sequence,align=align,layout=self.layout,caption_font=self.caption_font,badge=self.badge_color,text_transparency=self.caption_text_transparency)
                 filters=captions.overlay(cmd,filters,self.root,j,image,k,(start,end),**self.caption_effects,caption_transparency=self.caption_transparency,
                                          total=len(self.chapters),fps=self.fps,align=align,top=self.toolbar.top,layout=self.layout)
         filters,extra=polish.titles(self,cmd,filters,self.root,True,True)

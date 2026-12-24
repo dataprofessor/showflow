@@ -1,13 +1,17 @@
 if __package__:
+    from .caption_content import plain
+else:
+    from caption_content import plain
+if __package__:
     from .browser_runtime import launch_checked
-    from .privacy import scrub
+    from .privacy import scrub, clean
     from . import keysound
     from .credentials import child_env
     from . import polish
     from . import pacing
 else:
     from browser_runtime import launch_checked
-    from privacy import scrub
+    from privacy import scrub, clean
     import keysound
     from credentials import child_env
     import polish
@@ -206,7 +210,7 @@ def run_step(page, plan, step, cap, workspace=None, *, guard=None):
     speed = cursor_speed(step.get('cursor_speed',plan.get('cursor_speed',DEFAULT_CURSOR_SPEED)))
     if 'from_path' in step and urlsplit(page.url).path != step['from_path']:
         raise StaleTarget("Unexpected source page")
-    if cap.captions and not plan.get('optional_captions') and (not step.get('caption') or '\n' in step['caption']):
+    if cap.captions and not plan.get('optional_captions') and not plain(step.get('caption','')).strip():
         raise ValueError('Supply a single-line caption')
     requested = page_zoom(step.get('zoom', plan.get('zoom', 1)))
     factor = requested
@@ -553,7 +557,7 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
             if accelerated and cap.cache is None:
                 cap.cache=cap.project.root/'cache'
                 cap.cache.mkdir()
-        report.update(**vars(cap.layout),os=cap.toolbar.os,browser_frame=cap.toolbar.style,captions=cap.captions,**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_font=cap.caption_font,caption_align=cap.caption_align,viewport=cap.viewport)
+        report.update(**vars(cap.layout),os=cap.toolbar.os,browser_frame=cap.toolbar.style,captions=cap.captions,caption_style=cap.caption_style,caption_design=cap.caption_design,**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_font=cap.caption_font,caption_align=cap.caption_align,viewport=cap.viewport)
         try:
             with sync_playwright() as w:
                 browser,report['browser_info'] = launch_checked(w)
@@ -603,7 +607,7 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                                 return [r.left/innerWidth,r.top/innerHeight,right/innerWidth,r.bottom/innerHeight];
                             }''')
                         if not workspace and step.get("caption"):
-                            step["caption"] = scrub(step["caption"])
+                            step["caption"] = clean(step["caption"])
                         before = page.url
                         stats=run_step(page,plan,step,cap,workspace,guard=None if workspace else guard)
                         if not workspace and guard.enabled and step["action"] == "click":
@@ -780,7 +784,7 @@ def main(argv=None):
     args=parser.parse_args(argv)
     plan=(compile_plan(args.plan.read_text()) if args.plan.suffix=='.txt'
           else json.loads(args.plan.read_text()))
-    for key in (*polish.OPTIONS,'provenance','keyboard_volume','pace','background_image','qa','preset','camera','workers','render_profile','encoder','cache_dir','pipeline','browser_frame','os','theme','zoom','project','chrome_ui_scale','cursor_style','scroll_style','typing_speed','caption_text_transparency','caption_transparency','caption_blur','caption_fade','badge_color','caption_font','caption_align','browser_padding','background','caption_position'):
+    for key in (*polish.OPTIONS,'provenance','keyboard_volume','pace','background_image','qa','preset','camera','workers','render_profile','encoder','cache_dir','pipeline','browser_frame','os','theme','zoom','project','chrome_ui_scale','cursor_style','scroll_style','typing_speed','caption_theme','caption_style','caption_design','caption_text_transparency','caption_transparency','caption_blur','caption_fade','badge_color','caption_font','caption_align','browser_padding','background','caption_position'):
         if getattr(args,key) is not None:
             plan[key]=getattr(args,key)
     if args.captions is not None:

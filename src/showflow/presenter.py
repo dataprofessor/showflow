@@ -1,5 +1,9 @@
 """Direct the temporary VS Code workspace during a verified tutorial."""
 if __package__:
+    from .caption_content import plain
+else:
+    from caption_content import plain
+if __package__:
     from . import keysound
 else:
     import keysound
@@ -50,7 +54,7 @@ def infer(step,lines):
     """Resolve a caption against visible Python, leaving ambiguous cases alone."""
     if 'highlight' in step or not lines:
         return step
-    caption=step.get('caption','')
+    caption=plain(step.get('caption',''))
     refs=re.findall(r'`([^`\n]+)`',caption)
     if not refs:
         return step

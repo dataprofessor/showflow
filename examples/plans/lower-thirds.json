@@ -1,0 +1,23 @@
+{
+  "url": "https://docs.python.org/3/",
+  "ready": "h1",
+  "browser_frame": "none",
+  "captions": true,
+  "caption_style": "lower-third",
+  "caption_align": "auto",
+  "caption_design": {"width": "55%", "progress": "segments", "rise": true},
+  "pace": "guided",
+  "steps": [
+    {
+      "action": "show",
+      "target": "h1",
+      "caption": {"heading": "Explore Python", "text": "Start on the Python documentation home page."}
+    },
+    {
+      "action": "click",
+      "target": "a[href='tutorial/index.html']:visible >> nth=0",
+      "path": "/3/tutorial/index.html",
+      "caption": {"heading": "Open the tutorial", "text": "Use the table of contents to find a chapter."}
+    }
+  ]
+}

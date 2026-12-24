@@ -21,10 +21,19 @@ def presets():
 
 
 @contextmanager
-def record(output, *, preset="tutorial", project=None, theme=None, narration=False,
+def record(output, *, preset="tutorial", project=None, theme=None, narration=None,
+           config=None, subtitles=(), sync="scene",
            quality="balanced", provenance=False, authenticity="strict", dry_run=False,
            rehearsal=False, quality_check=None, **options):
     """Record browser scenes and export once, after the block succeeds."""
+    if config is not None:
+        from .series import load
+        defaults, voice = load(config)
+        options = {**defaults, **options}
+        if narration is None:
+            narration = voice
+    if narration is None:
+        narration = False
     path = Path(output).expanduser().resolve()
     if path.suffix.lower() != ".mp4":
         raise ValueError("Choose an MP4 output")
@@ -67,8 +76,8 @@ def record(output, *, preset="tutorial", project=None, theme=None, narration=Fal
         with rec:
             yield rec
     if rec.desktop:
-        if narration:
-            raise ValueError("Desktop export does not support narration")
+        if narration or subtitles or sync!="scene":
+            raise ValueError("Use Caption.apply for timed desktop captions and subtitles")
         rec.export(path)
     else:
-        rec.export(path, quality=quality, narration=narration)
+        rec.export(path, quality=quality, narration=narration, subtitles=subtitles, sync=sync)

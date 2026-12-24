@@ -15,7 +15,7 @@ class Project:
         self.assets.mkdir()
         self.info=dict(**vars(cap.layout),version=1,scale=cap.scale,fps=cap.fps,top=cap.toolbar.top,
                        qa=bool(plan.get('qa')),style=cap.style,height=cap.viewport['height'],layered=layered,
-                       captions=cap.captions,**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_font=cap.caption_font,caption_align=cap.caption_align,
+                       captions=cap.captions,caption_style=cap.caption_style,caption_design=cap.caption_design,**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_font=cap.caption_font,caption_align=cap.caption_align,
                        os=cap.toolbar.os,frame=cap.toolbar.style,
                        cursor=plan['cursor_style'],scenes=[])
         if 'keyboard_volume' in plan:

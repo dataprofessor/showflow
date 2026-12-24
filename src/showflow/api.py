@@ -37,15 +37,75 @@ class Camera:
 class Caption:
     enabled: bool = False
     position: str = 'bottom-center'
-    transparency: float = DEFAULT_TRANSPARENCY
-    font: str = 'Inter'
+    transparency: float | str | None = None
+    font: str | None = None
     badge_color: str = '#308AFF'
     opacity: float | str | None = None
 
+    style: str | None = None
+    text_align: str | None = None
+    background: str | None = None
+    accent: str | None = None
+    heading_color: str | None = None
+    text_color: str | None = None
+    progress: str | None = None
+    show_step: bool | None = None
+    padding: int | None = None
+    radius: int | None = None
+    blur: float | None = None
+    shadow: float | None = None
+    width: str | float | None = None
+    rise: bool | None = None
+
+    theme: str | None = None
+    gradient: bool | None = None
+    avoid_obstruction: bool = True
+
+    def __post_init__(self):
+        from .themes import theme
+        values = dict(style="compact", font="Inter", text_align="left", background="#091D24",
+                      accent="#92F5DD", progress="segments", show_step=True, padding=28,
+                      radius=20, shadow=.32, width="auto", rise=False, gradient=False)
+        if self.theme is not None:
+            values.update(theme(self.theme))
+        for key, value in values.items():
+            if getattr(self, key) is None:
+                object.__setattr__(self, key, value)
+        if not isinstance(self.avoid_obstruction,bool):
+            raise ValueError("Use a boolean for avoid_obstruction")
+        if self.transparency is None:
+            object.__setattr__(self, 'transparency', .17 if self.style=='lower-third' else DEFAULT_TRANSPARENCY)
+
     def options(self):
-        return dict(captions=self.enabled,caption_align=self.position,caption_font=self.font.lower(),
+        from .captions import design
+        from .lower_third import Design
+        settings = {key:getattr(self,key) for key in Design.__dataclass_fields__}
+        design(self.style, settings)
+        options = dict(captions=self.enabled,caption_align="bottom-center" if self.position=="auto" and not self.avoid_obstruction else self.position,caption_font=self.font.lower(),
                     caption_transparency=self.transparency if self.opacity is None else 1-_fraction(self.opacity),
-                    badge_color=self.badge_color)
+                    badge_color=self.badge_color,caption_style=self.style)
+        if self.style == 'lower-third':
+            options['caption_design'] = settings
+        if self.blur is not None:
+            options['caption_blur'] = self.blur
+        return options
+
+    def preview(self, source, *, at, output, heading="", text="", step=1, total=1):
+        """Render a single captured frame with this caption."""
+        from .caption_preview import render
+        return render(source, at, output, [(self.theme or self.style,self)], heading, text, step, total)
+
+    def compare(self, source, *, themes, output, at=0, heading="", text="", step=1, total=1):
+        """Compare named themes on the same frame."""
+        from .caption_preview import render
+        configs = [(name,Caption(enabled=True,theme=name,position=self.position)) for name in themes]
+        return render(source, at, output, configs, heading, text, step, total)
+
+    def apply(self, source, output, steps, *, resolution='1080p', fps=30,
+              timing="manual", evidence=None, subtitles=()):
+        """Caption an existing desktop MP4 using start times in seconds."""
+        from .timed_captions import apply
+        return apply(self, source, output, steps, resolution, fps, timing, evidence, subtitles)
 
 
 @dataclass(frozen=True)

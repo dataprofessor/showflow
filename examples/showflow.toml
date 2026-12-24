@@ -1,0 +1,17 @@
+[video]
+resolution = "1080p"
+fps = 30
+
+[captions]
+enabled = true
+theme = "dataprofessor"
+position = "auto"
+rise = true
+
+[cursor]
+speed = 0.5
+
+[narration]
+enabled = false
+provider = "kokoro"
+voice = "af_heart"

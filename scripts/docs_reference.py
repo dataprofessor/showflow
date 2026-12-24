@@ -66,6 +66,8 @@ project.export("review.mp4", quality="draft")
 | resolution | `source`, `720p`, `1080p`, `vertical`, or `4k` from 4K input |
 | fps | 30 or 60. Omit to keep the source cadence. |
 | captions | Boolean or [Caption](#caption). Omit to use the saved settings. |
+| sync | `scene` or `action` for narration and reading time. |
+| subtitles | A list of text tracks such as `["srt", "vtt"]`. |
 | caption_opacity | Number from 0 to 1 or percentage string |
 | pacing | `original`, `reading`, `adaptive` or `compact` |
 
@@ -79,7 +81,7 @@ stats = export("tutorial", "small.mp4", resolution="720p", fps=30)
     'Browser': 'Choose a Chromium frame (`chrome`, `safari` or `none`). Use `macos` or `ubuntu` for os. Safari styling needs macOS appearance. Theme accepts `light`, `dark` or `system`. Set `zoom="auto"` for automatic page fitting or choose a factor such as 1.2 for 120%. [Browser styling](features/appearance.md)',
     'Camera': 'Mode accepts `smart`, `fixed` or `off`. Limit magnification to 1–3 with max_zoom. Enable smooth to ease transitions. [Camera guide](features/camera.md)',
     'Cursor': 'Style follows the frame with `auto` or use `mac` or `ubuntu`. Speed ranges from 0.05 to 5. Choose `natural` or `direct` movement. [Pointer controls](features/cursor.md)',
-    'Caption': 'Enable captions to display scene text. Combine top or bottom with left, center or right, e.g. `top-left`. Pick a font and a hex badge color. Opacity overrides transparency. The default panel opacity is 50%. [Caption styling](features/captions.md)',
+    'Caption': 'Enable captions to display scene text. Combine top or bottom with left, center or right, e.g. `top-left`. Pick a font and a hex badge color. Opacity overrides transparency. Compact captions default to 50% opacity. Use `style="lower-third"` for a heading and description at 83% opacity. Pass a string or a dictionary with `heading` and/or `text` to each action. [Caption styling](features/captions.md)',
     'Audio': 'Enable keyboard and click sounds independently. Set keyboard_volume from 0 to 1. Voice settings belong to Narration. [Keyboard sound](features/cursor.md#keyboard-sound)',
     'Narration': """**Returns** a speech configuration. Run `showflow download` once for Kokoro. Pass the object to [export](#export). Hosted calls send text to the provider and can incur charges.
 
@@ -189,6 +191,9 @@ methods = {
     'Recorder.scene': ('Group native sync actions. Yields the page. Optional hold is 0.05–60 seconds.', 'with rec.scene(hold=1) as page:\n    page.goto("https://docs.python.org/3/")'),
     'Project.load': ('Return a Project from a name, directory or Project. Missing metadata raises FileNotFoundError.', 'project = Project.load("tutorial")'),
     'Project.export': ('Write an MP4 from stored frames. Returns [export](#export) statistics.', 'project.export("small.mp4", resolution="720p")'),
+    'Caption.preview': ('Save a caption preview from a real MP4 frame at a timestamp in seconds.', 'Caption(theme="light").preview("demo.mp4", at=1, text="Review the chart", output="frame.png")'),
+    'Caption.compare': ('Compare up to 12 themes on the same captured frame.', 'Caption().compare("demo.mp4", themes=["classic","light"], heading="Read the chart", output="compare.png")'),
+    'Caption.apply': ('Overlay timed captions on a desktop MP4. Use manual starts in seconds or timing="auto" with an optional export report as evidence. Choose srt and/or vtt subtitles. Returns the output path.', 'Caption(enabled=True, style="lower-third").apply("desktop.mp4", "lesson.mp4", [{"start": 0, "caption": {"heading": "Explore the editor"}}])'),
     'Caption.options': ('Return a dictionary of renderer settings.', 'Caption(enabled=True).options()'),
     'Narration.from_config': ('Read a TOML file with a [tts] section and return a Narration object. Keyword overrides win.', 'voice = Narration.from_config("config.toml", speed=1.1)'),
     'Narration.validate': ('Return True or raise an error for missing local assets or invalid settings. Does not make a paid request.', 'voice.validate()'),

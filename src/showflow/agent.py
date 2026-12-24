@@ -55,10 +55,11 @@ def main(argv=None):
     keysound.flag(p)
     chrome_flag(p)
     if __package__:
-        from .captions import text_flag
+        from .captions import text_flag, style_flags
     else:
-        from captions import text_flag
+        from captions import text_flag, style_flags
     text_flag(p)
+    style_flags(p)
     args=p.parse_args(argv)
     link=re.search(r'https?://[^\s]+',args.intent)
     url=args.url or notebook_link(args.intent) or (link.group().rstrip('.,;)') if link else '')
@@ -77,7 +78,12 @@ def main(argv=None):
         outline['intent']=args.intent
     save(output.with_suffix('.plan.json'),outline)
     options=profile['recording']
-    options.update({k:v for k,v in vars(args).items() if k in ('keyboard_volume','pace','captions','qa','chrome_ui_scale','caption_text_transparency') and v is not None})
+    if args.caption_theme and not args.preferences:
+        options.pop('caption_font',None)
+    if (args.caption_style=='lower-third' or args.caption_theme not in (None,'classic')) and not args.preferences:
+        options.pop('caption_transparency',None)
+        options.pop('caption_text_transparency',None)
+    options.update({k:v for k,v in vars(args).items() if k in ('keyboard_volume','pace','captions','qa','chrome_ui_scale','caption_theme','caption_style','caption_design','caption_text_transparency') and v is not None})
     plan=dict(options,intent=args.intent,grounded=True,url=url,project=True,preset='dataprofessor')
     if args.hide:
         plan['hide']=args.hide

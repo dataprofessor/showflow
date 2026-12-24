@@ -1,4 +1,8 @@
 """One conservative, offline correction pass. Never replay browser events."""
+if __package__:
+    from .caption_content import plain
+else:
+    from caption_content import plain
 import argparse
 import json
 from pathlib import Path
@@ -10,6 +14,7 @@ else:
 
 
 def reading_time(text,pace):
+    text=plain(text)
     return (.6+len(text.split())/3.1+.24*sum(len(x.split()) for x in re.findall(r'`([^`]+)`',text)))*PACES[pace]
 
 

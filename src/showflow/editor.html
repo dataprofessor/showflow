@@ -23,13 +23,28 @@ function draw(){
  card.innerHTML='<b></b><button title="Move earlier">↑</button><button title="Move later">↓</button>';
  card.querySelector('b').textContent='Scene '+s.scene+' · '+s.action;
  card.querySelectorAll('button').forEach((b,j)=>{const n=i+(j?1:-1);b.disabled=!scenes[n];b.onclick=()=>{[scenes[i],scenes[n]]=[scenes[n],scenes[i]];draw()}});
- for(const [key,label,min,max] of [['enabled','Include'],['speed','Speed ×',.25,4],['hold','Extra seconds',0,60],['camera','Zoom ×',1,3],['camera_delay','Zoom delay (s)',0,60],['caption','Caption']]){
+ for(const [key,label,min,max] of [['enabled','Include'],['speed','Speed ×',.25,4],['hold','Extra seconds',0,60],['camera','Zoom ×',1,3],['camera_delay','Zoom delay (s)',0,60]]){
  const f=document.createElement('input'),l=document.createElement('label');l.textContent=label+' ';
- f.type=key==='enabled'?'checkbox':key==='caption'?'text':'number';
+ f.type=key==='enabled'?'checkbox':'number';
  if(min!==undefined)Object.assign(f,{min,max,step:.05});
- f.checked=s[key]===true;f.value=s[key]??.2;f.onchange=()=>{s[key]=f.type==='checkbox'?f.checked:f.type==='text'?f.value:Math.min(max,Math.max(min,+f.value));f.value=s[key]};
- if(key==='caption')l.style.width='100%';l.append(f);card.append(l)
+ f.checked=s[key]===true;f.value=s[key]??.2;f.onchange=()=>{s[key]=f.type==='checkbox'?f.checked:Math.min(max,Math.max(min,+f.value));f.value=s[key]};
+ l.append(f);card.append(l)
  }
+ const fields=s.caption && typeof s.caption==='object'?s.caption:{text:s.caption||''};
+ if(!fields.heading){
+ const add=document.createElement('button');add.textContent='Add heading';
+ add.onclick=()=>{add.remove();insertField('heading',body);};
+ card.append(add)
+ }
+ function insertField(key,before=null){
+ const f=document.createElement('input'),l=document.createElement('label');
+ l.textContent=key==='heading'?'Heading ':'Caption ';l.style.width='100%';
+ f.type='text';f.value=fields[key]||'';
+ f.onchange=()=>{fields[key]=f.value;s.caption=fields.heading?fields:fields.text||''};
+ l.append(f);card.insertBefore(l,before);return l
+ }
+ if(fields.heading)insertField('heading');
+ const body=insertField('text');
  const font=document.createElement('select'),label=document.createElement('label');
  label.textContent='Caption font ';
  for(const [value,name] of Object.entries({'':'Project default',dejavu:'DejaVu Sans',inter:'Inter',ubuntu:'Ubuntu Sans',serif:'DejaVu Serif',mono:'DejaVu Sans Mono',bold:'DejaVu Sans Bold'})){

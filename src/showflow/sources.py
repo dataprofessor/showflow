@@ -1,4 +1,8 @@
 """Read public reference material outside the recording and retain scene evidence."""
+if __package__:
+    from .caption_content import plain
+else:
+    from caption_content import plain
 from datetime import datetime, timezone
 import json
 import re
@@ -75,7 +79,7 @@ def attach(step,request,library,required=True):
     if not isinstance(ids,list) or any(type(i)!=int or i not in library for i in ids):
         raise ValueError('Use source IDs returned by the docs tool')
     selected=[library[i] for i in dict.fromkeys(ids)]
-    snippets=re.findall(r'`([^`\n]+)`',step.get('caption',''))
+    snippets=re.findall(r'`([^`\n]+)`',plain(step.get('caption','')))
     unmatched=[]
     for snippet in snippets:
         if any(matches(s['excerpt'],snippet) for s in selected):
@@ -104,10 +108,10 @@ def save_sources(output,steps):
         refs=step.get('references',[])
         if not refs:
             continue
-        caption=step.get('caption','')
+        caption=plain(step.get('caption',''))
         snippets=re.findall(r'`([^`\n]+)`',caption)
         scenes.append(dict(scene=i,caption=caption,references=refs,
-                           caption_changed=step.get('source_caption')!=caption,
+                           caption_changed=plain(step.get('source_caption',''))!=caption,
                            matched=[s for s in snippets if any(matches(r['excerpt'],s) for r in refs)],
                            adaptation=step.get('adaptation')))
     if scenes:

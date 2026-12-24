@@ -1,4 +1,8 @@
 """Timing decisions run on the output clock, independently of browser delays."""
+if __package__:
+    from .caption_content import plain
+else:
+    from caption_content import plain
 import re
 
 PACES={'adaptive':1.,'brisk':.78,'natural':1.,'guided':1.32}
@@ -8,7 +12,7 @@ def timing(step,geometry,elapsed,pace):
     if pace=='fixed':
         return dict(hold=step.get('hold',1.65),reason='explicit' if 'hold' in step else 'fixed')
     rate=PACES[pace]
-    caption=step.get('caption','')
+    caption=plain(step.get('caption',''))
     words=len(caption.split())
     code=sum(len(s.split()) for s in re.findall(r'`([^`]+)`',caption))
     # The caption is visible during the approach. New page content is not.

@@ -7,7 +7,7 @@
 | Record clicks or use an existing Playwright page | [Browser automation](features/browser.md) |
 | Capture an editor, terminal or app window | [Desktop capture](features/desktop.md) |
 | Keep the viewer focused on an action | [Camera and zoom](features/camera.md) |
-| Choose text, position and transparency | [Captions](features/captions.md) |
+| Choose compact captions or instructional lower thirds | [Captions](features/captions.md) |
 | Change the browser frame, theme or background | [Frames and backgrounds](features/appearance.md) |
 | Tune movement, typing and sound | [Cursor and keyboard sounds](features/cursor.md) |
 | Add local or hosted speech | [Narration](features/narration.md) |

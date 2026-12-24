@@ -20,7 +20,16 @@ def apply_preset(plan):
         return plan
     if name not in STYLES:
         raise ValueError('Unknown recording preset')
-    return {**STYLES[name], **plan}
+    defaults=STYLES[name].copy()
+    if plan.get('caption_theme'):
+        defaults.pop('caption_font')
+        if plan.get('caption_theme')!='classic':
+            defaults.pop('caption_transparency')
+            defaults.pop('caption_text_transparency')
+    if plan.get('caption_style')=='lower-third':
+        defaults.pop('caption_transparency')
+        defaults.pop('caption_text_transparency')
+    return {**defaults, **plan}
 
 
 def page_zoom(value):
@@ -101,7 +110,7 @@ def load_profile(path=None):
     if config.keys()-defaults.keys():
         raise ValueError('Unknown profile setting')
     options={**defaults['recording'],**config.pop('recording',{})}
-    allowed=set(STYLES['dataprofessor'])|{'keyboard_volume','pace','workers','render_profile','app_zoom','zoom','caption_position','background','chrome_ui_scale'}
+    allowed=set(STYLES['dataprofessor'])|{'caption_theme','caption_style','caption_design','keyboard_volume','pace','workers','render_profile','app_zoom','zoom','caption_position','background','chrome_ui_scale'}
     if options.keys()-allowed or options['pace'] not in PACES:
         raise ValueError('Invalid recording preferences')
     result={**defaults,**config,'recording':options}

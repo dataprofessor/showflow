@@ -49,6 +49,8 @@ Fix any failures and rerun the checks. Skip optional voice downloads.
 Tell me what passed, what’s still blocked and how to reactivate the environment.
 ```
 
+**Showflow 0.1.13** adds [instructional lower thirds](features/captions.md), single-frame previews, reusable themes and SRT and WebVTT export.
+
 **Showflow 0.1.12** adds [automatic page zoom](features/camera.md#automatic-page-zoom), [read-only rehearsal and recording reports](features/verification.md#rehearse-and-check-a-walkthrough), and [single-scene retakes](features/verification.md#record-a-replacement-scene). To upgrade an existing installation, run `python -m pip install --upgrade showflow`, then `python -m playwright install chromium` and `showflow doctor`.
 
 The package includes [privacy and redaction](features/privacy.md), [visual review](features/review.md) and [scene replacement](projects.md#replace-one-recorded-scene). It also includes [recording presets and verification](features/verification.md), editor and terminal methods, Playwright capture and Linux X11 display recording.
