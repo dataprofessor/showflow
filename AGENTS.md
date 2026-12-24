@@ -12,6 +12,9 @@ Showflow is a Python library and CLI for browser and desktop recordings. A user 
 
 ## Repository conventions
 
+Use third-party computer-use projects for high-level ideas only. Do not consult their implementations when building Showflow features, copy or translate their code, or reproduce their tests. Design from Showflow requirements and official dependency documentation.
+
+
 - Work in `src/showflow`. Keep runnable demos in `examples`, regression tests in `tests` and guides in `docs`. Treat `docs/PYPI.md` as executable documentation. The wheel smoke test runs its two Python blocks.
 - Prefer local execution or the available cloud computer. Do not add a Docker requirement. Check the actual OS, installed tools and permissions before choosing a capture method.
 

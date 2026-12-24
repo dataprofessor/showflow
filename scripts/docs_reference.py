@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 pages = {
+    'planning': {'preflight': '**Source only.** Check a read-only browser plan and local dependencies.'},
     'privacy': {'Privacy': '**Since 0.1.11.** Mask sensitive browser elements by default.', 'redact_video': '**Since 0.1.11.** Write a separate MP4 with selected regions hidden.'},
     'quick': {'record': 'Capture and export a single MP4 on successful exit.'},
     'session': {'Recorder':'Capture a browser project or drive a supported native session. Use a context manager, then export the finished recording.'},
@@ -24,9 +25,10 @@ out = [
 # The examples use the public package namespace. Signatures come from the source
 # so documenting a new argument never requires importing browser dependencies.
 guides = {
+    'preflight': 'With inspect=True, visit the starting URL without performing the steps. See [recording plans](agents/local.md).',
     'Privacy': 'Use CSS selectors to cover additional fields. See [privacy and redaction](features/privacy.md).',
     'redact_video': 'Returns the sample count, regions, mode and audio setting. See [local OCR and manual regions](features/privacy.md).',
-    'record': 'Use `with showflow.record("demo.mp4") as rec:` with a fresh output path. See [presets and verification](features/verification.md).',
+    'record': '**Source only** for `dry_run`, `diagnostics`, `isolated` and adaptive capture. See [plans and checks](agents/local.md). Use `with showflow.record("demo.mp4") as rec:` with a fresh output path. See [presets and verification](features/verification.md).',
     'Recorder': """**Returns** a context manager. Use a new project name or path (a unique name is generated if omitted). Pass a synchronous Playwright `page` to use your own browser. Capture at `1080p` or `4k`, at 30 or 60 fps. Set `browser`, `camera`, `cursor`, `captions` and `audio` with the configuration objects below. A boolean also works for captions.
 
 The argument `environment` selects `macos` or `ubuntu` styling and the default terminal shell. Linux X11 supports Bash and zsh. Apple Terminal requires macOS appearance and zsh. `terminal_transparency` is a fraction from 0 to 1. Styling cannot enable a different operating system's capture APIs.
@@ -159,6 +161,8 @@ from showflow import {name}
 [Complete Playwright example](features/browser.md#record-an-existing-playwright-page) · [Editable alternative](#recorder)"""
 
 methods = {
+    'Recorder.verify': ('**Source only.** Summarize each recorded action and its evidence in capture order.', 'report = rec.verify()'),
+    'Recorder.wait_until_stable': ('**Source only.** Wait for visual stillness. The timeout and quiet window use milliseconds. Region is a viewport rectangle in CSS pixels.', 'rec.wait_until_stable(timeout=3000, quiet=250)'),
     'Project.replace_scene': ('**Since 0.1.11.** Replace one capture scene in a new project. See [project editing](projects.md).', 'updated = project.replace_scene(2, "redo", output="updated")'),
     'Recorder.review': ('**Since 0.1.11.** Inspect the latest MP4 and optionally check expected text with Tesseract. See [Visual review](features/review.md).', 'report = rec.review()\nreport.save("review.html")'),
     'Recorder.validate': ('Return capture evidence after successful completion.', 'report = rec.validate()'),
@@ -208,7 +212,7 @@ sections = {
     'project': ('Projects and export', ['Project', 'export']),
     'settings': ('Appearance and sound', ['Browser', 'Camera', 'Cursor', 'Caption', 'Audio', 'Privacy']),
     'narration': ('Speech synthesis', ['Narration']),
-    'capture': ('Direct capture', ['record_page', 'async_record_page', 'record_desktop', 'redact_video']),
+    'capture': ('Direct capture', ['record_page', 'async_record_page', 'record_desktop', 'redact_video', 'preflight']),
     'agent': ('Python automation', ['Agent']),
 }
 index = out

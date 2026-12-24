@@ -6,13 +6,19 @@ from importlib.metadata import version
 from . import credentials, stock_voice
 
 
-COMMANDS = ("agent", "demo", "export", "instructions", "record", "redact", "repair",
+COMMANDS = ("agent", "preflight", "benchmark", "mcp", "demo", "export", "instructions", "record", "redact", "repair",
             "stock-voice", "tutorial", "verify")
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] in COMMANDS:
+        if argv[0] in ("preflight", "benchmark"):
+            from . import planning
+            return planning.main(argv[1:], benchmark=argv[0]=="benchmark")
+        if argv[0] == "mcp":
+            from . import local_mcp
+            return local_mcp.main(argv[1:])
         name = "privacy" if argv[0] == "redact" else argv[0].replace("-", "_")
         module = import_module("." + name, __package__)
         return module.main(argv[1:])

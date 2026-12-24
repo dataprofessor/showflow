@@ -13,3 +13,7 @@ These choices guide implementation and review. Track new work in the [roadmap is
 | Keep original personal assets out of the distribution | Publishing a package redistributes every included file. | Prefer generated effects and licensed assets. Review [distribution notes](https://github.com/dataprofessor/showflow/blob/master/THIRD_PARTY.md) and run [package checks](https://github.com/dataprofessor/showflow/blob/master/scripts/check_dist.py). |
 
 For current defaults see the [Python guide](../GUIDE.md). The [release policy](../RELEASING.md) keeps versions on 0.1.x until the owner changes it.
+
+## Independent implementation
+
+Treat other computer-use projects as sources of high-level ideas only. Design Showflow's algorithms, interfaces and tests independently using its own requirements and official dependency documentation. Do not copy, translate or adapt their source code.

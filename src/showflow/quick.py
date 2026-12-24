@@ -22,11 +22,19 @@ def presets():
 
 @contextmanager
 def record(output, *, preset="tutorial", project=None, theme=None, narration=False,
-           quality="balanced", provenance=False, authenticity="strict", **options):
+           quality="balanced", provenance=False, authenticity="strict", dry_run=False, **options):
     """Record browser scenes and export once, after the block succeeds."""
     path = Path(output).expanduser().resolve()
     if path.suffix.lower() != ".mp4":
         raise ValueError("Choose an MP4 output")
+    if dry_run:
+        from .planning import Rehearsal, preflight
+        if options.keys()-{"resolution","fps"} or narration or authenticity!="strict" or preset not in presets():
+            raise ValueError("Dry runs support strict browser plans with resolution and fps only")
+        draft = Rehearsal(options)
+        yield draft
+        draft.report = preflight(draft.plan)
+        return
     if path.exists() or (provenance and path.with_suffix(".provenance.json").exists()):
         raise FileExistsError("Choose unused output paths")
     styles = presets()

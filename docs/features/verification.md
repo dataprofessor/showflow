@@ -57,3 +57,28 @@ Automatic labels use the page title or target text. Supply `caption=` to choose 
 Browser session events identify origins and observed checks. Terminal events can include exit codes. The sidecar omits typed values, command text and URL paths. A hostname, the footage, editable project and QA files can still contain sensitive information.
 
 This evidence is local and unsigned. Showflow cannot determine whether a site serves staged content, whether a shell command prints a truthful claim, or whether an external script changes the page between checks. Review the source, outcomes and exported frames before sharing.
+
+## Adaptive timing and diagnostics
+
+**Source only · 0.1.12 development.** Use `pace="adaptive"` to check both loading indicators and changes in the visible page. This is separate from export pacing for narration.
+
+```python
+import showflow as sf
+
+with sf.record("walkthrough.mp4", pace="adaptive", diagnostics=True,
+               isolated=True, resolution="1080p", fps=30) as rec:
+    rec.open("https://docs.python.org/3/")
+    rec.click("Tutorial", path="/3/tutorial/index.html")
+    rec.wait_until_stable(timeout=4000, quiet=250)
+    rec.expect_text("The Python Tutorial")
+
+print(rec.verify())
+```
+
+Automatic settling makes a bounded attempt per action. Check `observation.stable` in `walkthrough.diagnostics.json` for timeouts. Explicit `wait_until_stable` fails the take on timeout. To ignore motion elsewhere, pass `region=(x, y, width, height)` in viewport CSS pixels. Loading indicators still apply to the page. Sampling can miss short or subtle changes, so always assert the intended result.
+
+`verify()` summarizes capture order. **Verified** means an explicit check such as a path, field value, visible text or terminal transcript passed. **Captured** records a scene without a result assertion. **Inconclusive** includes clicks with only a URL change. A failed guard prevents export. Use [visual review](review.md) for the edited output.
+
+Diagnostics include wall times, scene timings and observation counts. Verification time includes settling and frame capture. It overlaps observation time. The report omits page text, typed values and URLs. `isolated=True` limits the recorder to its own fresh browser page and disables service workers and downloads. Native desktop capture cannot guarantee per-app exclusions or notification hiding. Use a private display for desktop tutorials.
+
+[Check plans, run benchmarks and connect coding agents](../agents/local.md)

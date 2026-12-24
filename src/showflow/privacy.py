@@ -146,7 +146,7 @@ def _run(*cmd, data=None):
 
 
 def redact_video(source, output, *, regions=(), mode="mask", auto=True,
-                 interval=.5, keep_audio=False):
+                 interval=.5, keep_audio=False, incremental=False):
     """Create a separate MP4. Apply detected and manual pixel boxes throughout."""
     Privacy(mode)
     src, dst = Path(source).resolve(), Path(output).absolute()
@@ -169,8 +169,14 @@ def redact_video(source, output, *, regions=(), mode="mask", auto=True,
                 0 <= x < x+bw <= w and 0 <= y < y+bh <= h):
             raise ValueError("Regions must be integer (x, y, width, height) inside the frame")
         boxes.add((x, y, bw, bh))
-    samples = 0
+    samples = scans = pixels = 0
+    previous = None
     if auto:
+        from PIL import Image
+        if __package__:
+            from .observation import changed
+        else:
+            from observation import changed
         cmd = ["ffmpeg", "-v", "error", "-xerror", "-i", str(src), "-vf",
                f"select=isnan(prev_selected_t)+gte(t-prev_selected_t\\,{interval})",
                "-fps_mode", "passthrough", "-pix_fmt", "gray", "-f", "rawvideo", "-"]
@@ -179,10 +185,22 @@ def redact_video(source, output, *, regions=(), mode="mask", auto=True,
                 while raw := proc.stdout.read(w*h):
                     if len(raw) != w*h:
                         raise ValueError("Incomplete frame")
-                    data = f"P5\n{w} {h}\n255\n".encode() + raw
-                    tsv = _run(engine, "stdin", "stdout", "--psm", "11", "tsv", data=data)
-                    boxes.update(_boxes(tsv.decode(), w, h))
                     samples += 1
+                    current = Image.frombytes("L", (w, h), raw)
+                    delta = changed(previous, current)
+                    previous = current
+                    if delta is None:
+                        continue
+                    # Keep full lines, including a label far from its value.
+                    top, bottom = 0, h
+                    if incremental and scans % 8 and delta[3]-delta[1] < h//2:
+                        top, bottom = max(0, delta[1]-96), min(h, delta[3]+96)
+                    data = f"P5\n{w} {bottom-top}\n255\n".encode() + raw[w*top:w*bottom]
+                    tsv = _run(engine, "stdin", "stdout", "--psm", "11", "tsv", data=data)
+                    boxes.update((x, y+top, bw, bh) for x,y,bw,bh in
+                                 _boxes(tsv.decode(), w, bottom-top))
+                    scans += 1
+                    pixels += w*(bottom-top)
                 if proc.wait() or not samples:
                     raise ValueError("Video scan failed")
             finally:
@@ -211,7 +229,7 @@ def redact_video(source, output, *, regions=(), mode="mask", auto=True,
              "+faststart", str(path))
         with dst.open("xb") as out, path.open("rb") as video:
             shutil.copyfileobj(video, out)
-    return dict(samples=samples, regions=sorted(boxes), mode=mode, audio=keep_audio)
+    return dict(samples=samples, ocr_scans=scans, ocr_pixels=pixels, regions=sorted(boxes), mode=mode, audio=keep_audio)
 
 
 def main(argv=None):
@@ -223,6 +241,8 @@ def main(argv=None):
                         default=[], metavar=("X", "Y", "WIDTH", "HEIGHT"))
     parser.add_argument("--mode", choices=("mask", "blur"), default="mask")
     parser.add_argument("--interval", type=float, default=.5)
+    parser.add_argument("--incremental", action="store_true",
+                        help="OCR changed lines with context. Review for missed text.")
     parser.add_argument("--no-auto", dest="auto", action="store_false")
     parser.add_argument("--keep-audio", action="store_true")
     print(json.dumps(redact_video(**vars(parser.parse_args(argv)))))

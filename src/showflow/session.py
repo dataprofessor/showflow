@@ -6,6 +6,8 @@ import math
 import re
 import tempfile
 import uuid
+from time import monotonic
+from .observation import outcomes, wait_stable
 from playwright.sync_api import sync_playwright, Locator
 
 from .api import Browser, Camera, Caption, Cursor, Audio, Project, export
@@ -24,11 +26,19 @@ from .privacy import Privacy, scrub, clean
 class Recorder:
     def __init__(self, project=None, *, page=None, resolution='4k', fps=60, browser=Browser(), environment=None, terminal_transparency=0.0,
                  camera=Camera(), cursor=Cursor(), captions=Caption(), audio=Audio(), authenticity="strict",
-                 provenance=False, pace="natural", privacy=Privacy(), **options):
+                 provenance=False, pace="natural", privacy=Privacy(), diagnostics=False, isolated=False, **options):
         if not isinstance(privacy, Privacy):
             raise TypeError("Use Privacy(mode='mask' or 'blur', selectors=(... ,))")
         self.privacy = privacy
-        if pace not in ("natural", "brisk", "guided", "fixed"):
+        if isolated and page is not None:
+            raise ValueError("Isolated capture requires a fresh browser")
+        self.isolated = isolated
+        if "exclude_apps" in options or "hide_notifications" in options:
+            raise ValueError("System exclusions are unavailable. Use isolated=True for browser-only capture.")
+        self.diagnostics = diagnostics
+        self._timings = []
+        self._capture_s = self._export_s = 0
+        if pace not in ("natural", "brisk", "guided", "fixed", "adaptive"):
             raise ValueError("Unknown pacing")
         self.auto_labels = self.auto_voice = False
         self.guard = Guard(authenticity)
@@ -84,6 +94,7 @@ class Recorder:
         self.inside=False
 
     def __enter__(self):
+        self._start = monotonic()
         root=self.project.root
         if root.exists():
             raise FileExistsError(f'Choose a new project or use Project.load({str(root)!r})')
@@ -103,7 +114,8 @@ class Recorder:
                 pw=self._pw=stack.enter_context(sync_playwright())
                 b,self.browser_info=launch_checked(pw)
                 stack.callback(b.close)
-                self.page=b.new_page(viewport=c.viewport,color_scheme=None if c.toolbar.theme=='system' else c.toolbar.theme)
+                settings = dict(service_workers="block", accept_downloads=False, permissions=[]) if self.isolated else {}
+                self.page=b.new_page(**settings,viewport=c.viewport,color_scheme=None if c.toolbar.theme=='system' else c.toolbar.theme)
             p=self.page
             init = p.add_init_script(script=self.privacy._script())
             if init is not None:
@@ -199,6 +211,32 @@ class Recorder:
         finally:
             self.active=False
             self.stack.close()
+            self._capture_s = monotonic() - self._start
+
+    def wait_until_stable(self, *, timeout=2500, quiet=200, region=None):
+        """Wait off camera for a quiet viewport or (x, y, width, height) in CSS pixels."""
+        self._check()
+        if self.desktop:
+            raise ValueError("Visual settling requires a browser page")
+        result = wait_stable(self.page, timeout, quiet, region)
+        if not result["stable"]:
+            self.guard.reject("The browser did not settle before the deadline")
+        return result
+
+    def verify(self):
+        """Summarize capture checks in capture order, without reading page content."""
+        if self.guard.failed:
+            evidence = self.guard.report()
+            rows = outcomes(evidence)
+
+        else:
+            evidence = self.validate()
+            rows = outcomes(evidence)
+        return dict(status="failed" if self.guard.failed else "complete",
+                    scenes=rows, verified=sum(x["status"]=="verified" for x in rows),
+                    warnings=evidence["warnings"], qa_flags=evidence.get("qa_flags"),
+                    capture_s=round(self._capture_s, 4), export_s=round(self._export_s, 4),
+                    timings=list(self._timings))
 
     def validate(self):
         """Return capture observations and warnings after successful completion."""
@@ -224,6 +262,10 @@ class Recorder:
             self._exported = (path, stat.st_size, stat.st_mtime_ns, snapshot)
 
     def export(self, output, *, provenance=None, **options):
+        started = monotonic()
+        report = Path(output).with_suffix(".diagnostics.json")
+        if self.diagnostics and report.exists() and not options.get("preflight"):
+            raise FileExistsError(report)
         enabled = self.provenance if provenance is None else provenance
         if self.desktop:
             self.validate()
@@ -231,6 +273,7 @@ class Recorder:
             self._remember(output, {})
             if enabled:
                 sidecar(output, self.validate())
+            self._diagnose(report, started)
             return result
         self._finish()
         self.validate()
@@ -242,13 +285,22 @@ class Recorder:
         self._report.pop("qa_flags", None)
         if "qa_flags" in result:
             self._report["qa_flags"] = result["qa_flags"]
+        self._diagnose(report, started)
         return result
+
+    def _diagnose(self, path, started):
+        self._export_s = monotonic() - started
+        if self.diagnostics:
+            with path.open("x", encoding="utf-8") as f:
+                json.dump(self.verify(), f, indent=2)
 
     def _check(self):
         if not self.active or self.inside:
             raise RuntimeError('Use an active Recorder outside nested scenes')
 
     def open_editor(self, path):
+        if self.isolated:
+            raise ValueError("Isolated capture only records the browser page")
         self._check()
         if self.external or self.desktop or self.writer.shots:
             raise RuntimeError("Open the editor first in a new Recorder")
@@ -263,6 +315,8 @@ class Recorder:
         return self.desktop
 
     def open_terminal(self, *, shell=None):
+        if self.isolated:
+            raise ValueError("Isolated capture only records the browser page")
         self._check()
         if self.desktop:
             if shell not in (None, "bash"):
@@ -313,8 +367,10 @@ class Recorder:
         if self.guard.enabled:
             origin(url)
         self.page.goto(url,wait_until='domcontentloaded')
-        self.guard.inspect(self.page)
         self.page.locator('body').wait_for(state='attached')
+        if "ready_selector" in scene:
+            self.page.locator(scene.pop("ready_selector")).wait_for(state="visible")
+        self.guard.inspect(self.page)
         return self._act('show','body',overview=True,park_after=False,hold=scene.pop('hold',1.6),**scene)
 
     def _act(self,action,target,*,caption='',narration=None,**options):
@@ -371,6 +427,10 @@ class Recorder:
                 elif isinstance(target, Locator) and target.count() == 1 and target.evaluate("e => e === document.activeElement && e.matches('input,textarea,[contenteditable=true]')"):
                     evidence = "field focused"
             self.guard.observe(p, action, evidence)
+            self._timings.append(dict(scene=len(self.guard.events),
+                                      **{k: round(stat[k], 4) for k in
+                                         ("locate_s", "action_s", "verify_s", "video_start", "video_end")},
+                                      observation=stat["geometry"].get("observation")))
         except Exception:
             self.guard.failed = True
             raise

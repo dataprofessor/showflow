@@ -1,7 +1,7 @@
 """Timing decisions run on the output clock, independently of browser delays."""
 import re
 
-PACES={'brisk':.78,'natural':1.,'guided':1.32}
+PACES={'adaptive':1.,'brisk':.78,'natural':1.,'guided':1.32}
 
 
 def timing(step,geometry,elapsed,pace):

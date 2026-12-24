@@ -2,6 +2,8 @@
 
 Codex or Claude Code can plan and run a Python script on the computer where it has access. Showflow handles capture and export. For a manual workflow, use the [Python Quickstart](../GETTING_STARTED.md#quickstart).
 
+[Check a recording plan and connect a local MCP client →](local.md) (development version)
+
 ## Recording instructions
 
 ```text

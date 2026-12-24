@@ -334,6 +334,12 @@ def run_step(page, plan, step, cap, workspace=None):
             hovered=anchor()
             cap.hold(hovered,opts['hesitation'])
         geometry.update(measure(target),event=cap.elapsed-chapter)
+        # Hovering can replace controls. Never redirect input to a replacement.
+        if hasattr(page, '_sf_validate'):
+            try:
+                page._sf_validate(target)
+            except StaleTarget as exc:
+                raise ValueError("Target changed during approach. Stop this take.") from exc
         if action=='press' and '+' in step['key']:
             geometry['shortcut']=step['key']
         if action in ('click','double_click','triple_click','right_click'):
@@ -397,8 +403,16 @@ def run_step(page, plan, step, cap, workspace=None):
         locate(page,step['expect']).wait_for(state='visible')
     if action not in ('scroll','show'):
         ready(page,plan)
-    if pace!='fixed' and action not in ('type','fill','press'):
-        geometry['settled']=pacing.settle(page)
+    if pace == 'adaptive' or (pace!='fixed' and action not in ('type','fill','press')):
+        if pace == 'adaptive':
+            if __package__:
+                from .observation import wait_stable
+            else:
+                from observation import wait_stable
+            geometry['observation'] = wait_stable(page)
+            geometry['settled'] = geometry['observation']['stable']
+        else:
+            geometry['settled']=pacing.settle(page)
         if action in ('scroll','show'):
             geometry.update(measure(target))
             geometry.update(target.evaluate(r'''el=>{

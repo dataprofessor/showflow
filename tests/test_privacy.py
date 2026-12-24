@@ -100,3 +100,20 @@ class PrivacyTests(unittest.TestCase):
         with Image.open(BytesIO(raw)) as im:
             self.assertLess(im.convert("L").crop((63,113,620,136)).getextrema()[1], 10)
             self.assertGreater(im.getpixel((20,20))[0], 245)
+
+    @unittest.skipUnless(shutil.which("tesseract"), "optional local OCR")
+    def test_changed_lines_and_duplicate_frames(self):
+        from PIL import ImageDraw, ImageFont
+        font = ImageFont.truetype(str(Path(sf.__file__).parent/"fonts/DejaVuSansMono-Bold.ttf"), 40)
+        frame = Image.new("RGB", (1000, 720), "white")
+        initial = frame.tobytes()
+        ImageDraw.Draw(frame).text((60, 510), "API_KEY=EXAMPLE123456789", font=font, fill="black")
+        src = self.root/"incremental.mkv"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-s", "1000x720",
+                        "-pix_fmt", "rgb24", "-r", "1", "-i", "-", "-c:v", "ffv1", str(src)],
+                       input=initial*2 + frame.tobytes()*2, check=True)
+        report = sf.redact_video(src, self.root/"safe.mp4", incremental=True)
+        self.assertEqual(report["samples"], 4)
+        self.assertEqual(report["ocr_scans"], 2)
+        self.assertLess(report["ocr_pixels"], 2*1000*720)
+        self.assertTrue(any(y < 535 < y+h for _,y,_,h in report["regions"]))

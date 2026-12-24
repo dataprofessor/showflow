@@ -35,6 +35,11 @@ SCAN=r"""([query,skip])=>{
     return path.join(' > ');
  }
  const matches=[];
+ const graph = window.__sfGraph ??= {nodes:new WeakMap(), next:1, document:crypto.randomUUID?.() || Math.random().toString()};
+ const nodeId = el => {
+    if (!graph.nodes.has(el)) graph.nodes.set(el, graph.next++);
+    return graph.nodes.get(el);
+ };
  for(const el of nodes){
     if(!el.getClientRects().length || getComputedStyle(el).visibility==='hidden' ||
        el.closest('[aria-hidden=true],[data-showflow-private]') || el.querySelector('[data-showflow-private]'))continue;
@@ -49,7 +54,10 @@ SCAN=r"""([query,skip])=>{
     const visible=cx>0 && cy>0 && cx<innerWidth && cy<innerHeight && el.contains(document.elementFromPoint(cx,cy));
     let score=(name.toLowerCase()===query?20:0)+(visible?5:0)+(el.closest('main,article')?3:0)+
        (el.matches('h1,[role=dialog],[role=alert]')?9:el.matches('h2,pre')?5:0);
-    matches.push({el,tag,name:name.slice(0,110),visible,score,disabled:el.matches(':disabled,[aria-disabled=true]')});
+    const group=el.closest('main,article,nav,form,section,aside,[role=dialog]');
+    matches.push({el,tag,node:nodeId(el),doc:graph.document,link:el.href||'',
+       role:el.getAttribute('role')||tag,region:group?.localName,
+       parent:group ? nodeId(group) : null, bounds:[r.x,r.y,r.width,r.height].map(Math.round),name:name.slice(0,110),visible,score,disabled:el.matches(':disabled,[aria-disabled=true]')});
  }
  matches.sort((a,b)=>b.score-a.score);
  return {total:matches.length,items:matches.slice(skip,skip+16).map(({el,score,...item})=>({
@@ -75,17 +83,31 @@ class Tools:
             i=self.next_id
             self.next_id+=1
             css=item.pop('css')
-            self.refs[i]=(self.page.url,css,dict(item))
+            identity = (item.pop('doc'), item.pop('node'), item.pop('link'))
+            self.refs[i]=(self.page.url,css,dict(item),identity)
+            if len(self.refs)>512:
+                self.refs.pop(next(iter(self.refs)))
             item['id']=i
         return clean(dict(path=urlsplit(self.page.url).path,title=self.page.title(),**batch))
 
     def resolve(self,i):
         if type(i) is not int or i not in self.refs:
             raise StaleTarget('Unknown reference. Search for the target again.')
-        url,css,old=self.refs[i]
+        url,css,old,stamp=self.refs[i]
         target=self.page.locator(css)
         if self.page.url!=url or target.count()!=1 or not target.is_visible():
             raise StaleTarget('Page changed. Search again.')
+        self.check(target,old,stamp)
+        return target,old,css
+
+    @staticmethod
+    def check(target,old,stamp):
+        actual = target.evaluate("""el=>[window.__sfGraph?.document,
+            window.__sfGraph?.nodes.get(el),el.href||'',el.getAttribute('role')||el.localName,
+            !!(el.closest('[aria-hidden=true],[data-showflow-private]') ||
+            el.querySelector('[data-showflow-private]'))]""")
+        if actual != [*stamp,old['role'],False]:
+            raise StaleTarget('Control replaced or protected. Inspect again.')
         # Recheck the exact node identity before allowing a stale index to click.
         identity=target.evaluate(r"""el=>[el.localName,(el.getAttribute('aria-label') ||
             el.labels?.[0]?.innerText || el.placeholder || (el.matches('input,textarea,[contenteditable]')?'':el.innerText)
@@ -93,7 +115,6 @@ class Tools:
             el.localName==='a'?el.getAttribute('href')?.split(/[?#]/)[0]:null]""")
         if identity!=[old['tag'],old['name'],old.get('href')]:
             raise StaleTarget('The selected control changed. Inspect it again.')
-        return target,old,css
 
     def step(self,request):
         target,item,css=self.resolve(request['id'])
@@ -151,7 +172,7 @@ def drive(page,plan,steps,output,perform):
             if op=='read':
                 target,item,_=tools.resolve(req['id'])
                 text=item['name'] if item['tag'] in ('input','textarea') else target.inner_text()
-                emit(event=op,text=text[:1800])
+                emit(event=op,text=clean(text)[:1800])
                 continue
             if op=='check':
                 locator=page.get_by_text(req['text'],exact=False).filter(visible=True).first
@@ -177,10 +198,17 @@ def drive(page,plan,steps,output,perform):
             emit(event='retry',reason=str(exc)[:280])
             continue
         try:
+            # The transient validator is never serialized into a saved plan.
+            if page is not None:
+                _, _, item, stamp = tools.refs[req['id']]
+                page._sf_validate = lambda target, old=item, ref=stamp: tools.check(target, old, ref)
             stats=perform(step)
         except StaleTarget as exc:
             emit(event='retry',reason=str(exc))
             continue
+        finally:
+            if page is not None:
+                vars(page).pop('_sf_validate', None)
         # Never retry an action that may already have taken effect.
         accepted.append(step)
         output.with_suffix('.accepted.json').write_text(json.dumps(clean(dict(plan,steps=accepted)),indent=2))

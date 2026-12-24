@@ -1,0 +1,12 @@
+{
+  "url": "https://docs.python.org/3/",
+  "steps": [
+    {
+      "action": "click",
+      "target": "a[href='tutorial/index.html']:visible >> nth=0",
+      "path": "/3/tutorial/index.html",
+      "expect": "h1:has-text('The Python Tutorial')"
+    },
+    {"action": "show", "target": "h1"}
+  ]
+}
