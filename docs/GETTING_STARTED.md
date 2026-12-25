@@ -49,7 +49,7 @@ Fix any failures and rerun the checks. Skip optional voice downloads.
 Tell me what passed, what’s still blocked and how to reactivate the environment.
 ```
 
-**Showflow 0.1.14** includes an optional [recording skill](agents/skills.md). Run `showflow skills --list` to inspect bundled instructions offline. Run `showflow skills` in the project for version-matched links or `showflow skills --global` for cross-project discovery. Add `--yes` for an authorized non-interactive installation.
+**Showflow 0.1.15** includes an optional [recording skill](agents/skills.md). Run `showflow skills --list` to inspect bundled instructions offline. Run `showflow skills` in the project for version-matched links or `showflow skills --global` for cross-project discovery. Add `--yes` for an authorized non-interactive installation.
 
 **Showflow 0.1.13** adds [instructional lower thirds](features/captions.md), single-frame previews, reusable themes and SRT and WebVTT export.
 

@@ -138,6 +138,10 @@ def paint(_, cr):
 term = Vte.Terminal()
 term.set_font(Pango.FontDescription.from_string("DejaVu Sans Mono 55px"))
 term.set_color_background(color(background))
+if not light:
+    # Keep ANSI blue (including Streamlit startup messages) legible on charcoal.
+    palette = "1e1e1e ff6961 60d394 ffd866 70acff d497ff 66d9ef e5e5e5 909090 ff8580 8fe594 ffe595 94c4ff e4b8ff 99eaff ffffff"
+    term.set_colors(color('#f5f5f5'), color(background), [color('#'+rgb) for rgb in palette.split()])
 if transparency:
     # Let the already blended GTK image show through between glyphs.
     term.set_clear_background(False)

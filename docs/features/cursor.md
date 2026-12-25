@@ -4,9 +4,9 @@ For CLI examples, run commands from the [repository root](../GETTING_STARTED.md#
 
 ## Keyboard sound
 
-The recorder synthesizes press and release sounds locally. The mixer varies samples and volume within six families and adjusts release timing to the typing pace. Browser `type` and `press`, VS Code edits and saves, and terminal commands generate sound. Instant browser `fill` is silent. Long editor insertions sound like a single paste shortcut.
+Showflow includes 35 recorded key presses and releases. Local samples override the bundled sounds for each matching key family. If neither source is available, Showflow synthesizes that family. The mixer varies samples and volume within six families and adjusts release timing to the typing pace. Browser `type` and `press`, VS Code edits and saves, and terminal commands generate sound. Instant browser `fill` is silent. Long editor insertions sound like a single paste shortcut.
 
-Use `--keyboard-volume 0.65` (default) on `showflow record`, `showflow agent`, `showflow tutorial` record or `showflow export`. The range is 0 to 1. Set it to 0 to mute. Plans and the recording profile accept `keyboard_volume`. Projects retain per-scene timing and sound families, so you can adjust the mix offline. Older timelines without `keystrokes` remain silent. Keep the keys directory alongside keysound.py.
+Use `--keyboard-volume 0.65` (default) on `showflow record`, `showflow agent`, `showflow tutorial` record or `showflow export`. The range is 0 to 1. Set it to 0 to mute. Plans and the recording profile accept `keyboard_volume`. Projects retain per-scene timing and sound families, so you can adjust the mix offline. Older timelines without `keystrokes` remain silent.
 
 ```sh
 showflow export Studio.project quieter.mp4 --keyboard-volume 0.35
@@ -86,3 +86,13 @@ All steps use target. Captions are optional by default. A position pair such as 
 | shake | Move back and forth for one second while enlarging and shrinking the pointer. Choose a target with room on both sides. |
 
 CSS cursor values drive the grab, grabbing, crosshair, zoom, resize, copy and prohibited shapes. The recorder emulates these inside Chromium. Browser chrome, operating system menus and native drag images are outside page capture. The shake action is explicitly scripted. Run `python -m unittest` to test motion, controls and video rendering.
+
+
+## Local keyboard and Dock assets
+
+Showflow reads media from `~/.config/showflow/assets/` at capture and export time. Set `SHOWFLOW_ASSET_DIR` to use another folder. Custom files stay on that machine. To reproduce an export elsewhere, transfer the same assets separately.
+
+- **Keyboard.** Put WAV files in `keys/` under the asset folder. Use a family name (`letter`, `symbol`, `space`, `enter`, `modifier`, or `navigation`) followed by two digits, for example `letter00.wav`. Each file holds up to one second of stereo 16-bit PCM at 24 kHz. The left channel contains the press and the right contains the release.
+- **Mission Control.** For the optional `custom` Dock only, place a 1774 × 887 PNG named `dock.png` in the asset folder. The renderer crops two rows of four icons centered near x = 259, 672, 1093 and 1513, at y = 251 and 641. Custom mode requires this sheet. The [bundled Dock styles](desktop.md#dock-styles) work without local files.
+
+Use media you have permission to include in your recordings.

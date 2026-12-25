@@ -3,11 +3,16 @@ from io import BytesIO
 from pathlib import Path
 import subprocess
 if __package__:
+    from .local_assets import asset_dir
+else:
+    from local_assets import asset_dir
+
+if __package__:
     from .credentials import child_env
 else:
     from credentials import child_env
 
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import ImageOps, Image, ImageDraw, ImageFont, ImageFilter
 
 if __package__:
     from .camera import view
@@ -23,6 +28,8 @@ modes=('mission-control','fade','cut')
 
 def window(step):
     name=step.get('surface')
+    if name=='terminal' and step.get('terminal_mode')=='standalone':
+        return 'terminal'
     return 'editor' if name in ('editor','terminal') else name
 
 
@@ -66,7 +73,50 @@ def endpoint(data,scale):
     return frame,pos
 
 
-def controls(k):
+dock_styles = ('modern', 'minimal', 'custom')
+
+
+def check_dock(style):
+    if style not in dock_styles:
+        raise ValueError('Choose modern, minimal or custom for dock_style')
+    return style
+
+
+# Generic Tabler outline symbols. See dock_icons/Tabler-LICENSE.txt.
+TILES = (
+    ('folder', '#53d5fe', '#1062ed'),
+    ('compass', '#42d7cc', '#016c88'),
+    ('world', '#9297ff', '#4934ce'),
+    ('terminal-2', '#464953', '#101116'),
+    ('notes', '#ffbf32', '#ec6a0a'),
+    ('list-check', '#ff809b', '#d02868'),
+    ('apps', '#5cd199', '#008763'),
+    ('code', '#39b5ff', '#1644bd'),
+)
+
+
+def tile(index, size, style):
+    name, top, bottom = TILES[index]
+    if style == 'minimal':
+        top, bottom = '#464854', '#20212a'
+    gradient = Image.linear_gradient('L').resize((size,size))
+    icon = ImageOps.colorize(gradient, top, bottom).convert('RGBA')
+    # Inset highlight and a short shadow keep the symbol legible at 1x.
+    inset = Image.new('RGBA', icon.size)
+    ImageDraw.Draw(inset).rounded_rectangle((1,1,size-2,size-2), size//4,
+                                             outline=(255,255,255,80), width=2)
+    icon.alpha_composite(inset)
+    with Image.open(Path(__file__).with_name('dock_icons') / (name+'.png')) as source:
+        glyph = source.getchannel('A').resize((size*3//4,)*2, Image.Resampling.LANCZOS)
+    x = (size-glyph.width)//2
+    shade = Image.new('RGBA', icon.size)
+    shade.paste((0,0,0,64), (x,x+size//40), glyph)
+    icon.alpha_composite(shade.filter(ImageFilter.GaussianBlur(size/90)))
+    icon.paste('white', (x,x), glyph)
+    return icon
+
+
+def controls(k, dock_style='modern'):
     # Small translucent Spaces strip and a compact dock for the demo desktop.
     w=1920*k
     strip=Image.new('RGBA',(w,72*k),(16,20,39,105))
@@ -76,15 +126,25 @@ def controls(k):
     d.text((905*k,36*k),'Desktop 1',font=font,fill='#DEDFEB',anchor='mm')
     d.text((1014*k,36*k),'Desktop 2',font=font,fill='white',anchor='mm')
     d.text((1884*k,36*k),'+',font=ImageFont.truetype(font.path,34*k),anchor='mm')
-    return strip,dock_layer(k)
+    return strip,dock_layer(k,dock_style)
 
 
-def dock_layer(k):
-    """Draw generic app tiles without using a screenshot atlas."""
-    icons = [('F','#138BDC'), ('@','#1D69CF'), ('W','#138877'), ('>_','#25262C'),
-             ('N','#DC9619'), ('=','#595DC4'), ('+','#139BCA'), ('<>','#1765B6')]
+def dock_layer(k, dock_style='modern'):
+    """Only load private artwork when explicitly selected."""
+    check_dock(dock_style)
+    sheet = asset_dir() / 'dock.png'
+    atlas = None
+    if dock_style == 'custom':
+        if not sheet.is_file():
+            raise FileNotFoundError(f'Custom Dock needs a local icon sheet at {sheet}')
+        with Image.open(sheet) as image:
+            if image.size != (1774, 887):
+                raise ValueError("Expected a 1774 × 887 Dock icon sheet")
+            atlas = image.convert('RGBA')
+    crops = [(259,251,330),(672,251,330),(1093,251,330),(1513,251,330),
+             (260,641,333),(671,641,330),(1092,641,340),(1512,641,334)]
     s=4
-    width=2*16+44+(len(icons)-1)*59
+    width=2*16+44+(len(TILES)-1)*59
     layer=Image.new('RGBA',(width*s,78*s))
     d=ImageDraw.Draw(layer)
     d.rounded_rectangle((0,0,layer.width-1,layer.height-1),25*s,
@@ -94,11 +154,14 @@ def dock_layer(k):
     ImageDraw.Draw(mask).rounded_rectangle((0,0,size-1,size-1),11*s,255)
     shadow=Image.new('RGBA',layer.size)
     sprites=Image.new('RGBA',layer.size)
-    font = ImageFont.truetype(str(Path(__file__).with_name('fonts')/'UbuntuSans.ttf'), 23*s)
-    for j,(symbol,color) in enumerate(icons):
+    for j in range(len(TILES)):
         x,y=(16+j*59)*s,17*s
-        icon=Image.new('RGBA',(size,size),color)
-        ImageDraw.Draw(icon).text((size/2,size/2),symbol,'white',font=font,anchor='mm')
+        if atlas is not None:
+            cx,cy,span = crops[j]
+            r = span//2
+            icon = atlas.resize((size,size),Image.Resampling.LANCZOS,box=(cx-r,cy-r,cx+r,cy+r))
+        else:
+            icon=tile(j,size,dock_style)
         icon.putalpha(mask)
         shadow.paste((0,0,0,79),(x,y+s,x+size,y+s+size),mask)
         sprites.alpha_composite(icon,(x,y))
@@ -193,7 +256,7 @@ def animate(cap,i,path):
     new,end=endpoint(cap.endpoints[i,'in'],k)
     full=cap.layout.geometry(k)
     bg=wallpaper(cap.layout.background,old.size)
-    strip,dock=controls(k)
+    strip,dock=controls(k,cap.edits[i].get('dock_style','modern'))
     if __package__:
         from .macdesk import menu
     else:
@@ -205,8 +268,13 @@ def animate(cap,i,path):
     def screen(p):
         return (full[0]+round(p[0]*full[2]/old.width),full[1]+round(p[1]*full[3]/old.height))
     end=screen(end) if end else (650*k,410*k)
-    start=screen(start) if start else end
     chosen,other=overview(k,end)
+    if start:
+        start=screen(start)
+    elif cap.edits[i-1].get('terminal_mode')=='standalone':
+        start=(other[0]+other[2]//2,other[1]+other[3]//2)
+    else:
+        start=end
     title=cap.edits[i].get('window_title') or ('Visual Studio Code' if window(cap.edits[i])=='editor' else 'Browser')
     count=round(1.4*fps)
     cmd=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{old.width}x{old.height}',

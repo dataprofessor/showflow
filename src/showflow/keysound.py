@@ -1,4 +1,4 @@
-"""Synthesized keyboard audio. Store only timing and sound families in the edit."""
+"""Recorded keyboard audio with a synthesized fallback. Store only timing and sound families in the edit."""
 from array import array
 from bisect import bisect_right
 from functools import lru_cache
@@ -6,11 +6,17 @@ from pathlib import Path
 import random
 import subprocess
 if __package__:
+    from .local_assets import asset_dir
+else:
+    from local_assets import asset_dir
+
+if __package__:
     from .credentials import child_env
 else:
     from credentials import child_env
 import tempfile
 import math
+import wave
 
 if __package__:
     from . import polish
@@ -99,13 +105,42 @@ def sample(group, variant):
     return impact(pitch, 4800), impact(pitch * 1.35, 2450)
 
 
+def recorded_bank():
+    directory = asset_dir() / 'keys'
+    bundled = Path(__file__).with_name('keyboard')
+    bank = {}
+    for group in PITCH:
+        pattern = group + '[0-9][0-9].wav'
+        bank[group] = sorted(directory.glob(pattern)) or sorted(bundled.glob(pattern))
+    return bank
+
+
+def recorded_sample(path):
+    # The two channels hold separate press and release transients.
+    with wave.open(str(path)) as f:
+        if (f.getnchannels(), f.getsampwidth(), f.getframerate()) != (2, 2, RATE) or not 0 < f.getnframes() <= RATE:
+            raise ValueError(f'Expected a stereo 16-bit 24 kHz sample up to one second long: {path.name}')
+        pcm = array('h', f.readframes(f.getnframes()))
+        if len(pcm) != 2*f.getnframes():
+            raise ValueError(f'Truncated keyboard sample: {path.name}')
+    return pcm[::2], pcm[1::2]
+
+
 def mix(track, events, level, speech=()):
+    bank = recorded_bank()
+    samples = {}
     rng = random.Random(5418)
     previous = {}
     for i,(t,group) in enumerate(events):
-        variant = rng.choice([v for v in range(6) if v != previous.get(group)])
+        choices = bank[group] or range(6)
+        variant = rng.choice([v for v in choices if v != previous.get(group)] or choices)
         previous[group] = variant
-        down,up = sample(group,variant)
+        if bank[group]:
+            if variant not in samples:
+                samples[variant] = recorded_sample(variant)
+            down,up = samples[variant]
+        else:
+            down,up = sample(group,variant)
         gap = events[i+1][0]-t if i+1<len(events) else .2
         hold = min(.155,max(.055,gap*.75))*rng.uniform(.87,1.08)
         if group=='modifier':

@@ -104,6 +104,15 @@ def studio(root,env,report,theme="dark",editor="desktop",scale=1,lesson=None):
                    STREAMLIT_SERVER_PORT=str(appport),STREAMLIT_SERVER_HEADLESS='true',
                    STREAMLIT_BROWSER_GATHER_USAGE_STATS='false',STREAMLIT_THEME_BASE=theme,
                    STREAMLIT_SERVER_FILE_WATCHER_TYPE='none')
+        if lesson and any(s['surface']=='terminal' for s in lesson['steps']) and not any(
+                s['surface']=='editor' for s in lesson['steps']):
+            from .terminal_lesson import TerminalLesson
+            for name in ('GI_TYPELIB_PATH','XVFB','XDG_DATA_DIRS'):
+                if name in os.environ:
+                    child[name]=os.environ[name]
+            with TerminalLesson(folder,child,scale,lesson.get('environment','macos')) as terminal:
+                yield terminal,None,f'http://127.0.0.1:{appport}'
+            return
         if editor=='desktop':
             if __package__:
                 from .desktop import desktop
@@ -175,6 +184,13 @@ class Workspace:
         if not isinstance(cap,Pipeline):
             raise ValueError('Use show, hover, click or scroll in a multi-page recording')
         name=step['surface']
+        if name=='terminal' and getattr(self.lab,'_standalone',False):
+            if self.active is not None and cap.page is not self.lab:
+                cap.session.detach()
+                cap.session=None
+                cap.page=self.lab
+            self.active=name
+            return self.lab
         key=self.window_key(step)
         if key in self.pages:
             page=self.pages[key]
@@ -273,7 +289,8 @@ class Workspace:
             ready(page,plan)
             page.evaluate("window.dispatchEvent(new Event('resize'))")
             if self.active is not None:
-                cap.session.detach()
+                if cap.session is not None:
+                    cap.session.detach()
                 cap.page=page
                 cap.session=page.context.new_cdp_session(page)
         self.active=name
@@ -348,6 +365,7 @@ class Workspace:
         for _ in range(120):
             try:
                 with socket.create_connection(('127.0.0.1',urlsplit(self.app).port),.2):
+                    expect(page.locator('.xterm-screen:visible .xterm-rows').first).to_contain_text(self.app,timeout=5000)
                     self.launched=True
                     page.wait_for_timeout(320)
                     return

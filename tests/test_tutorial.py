@@ -20,6 +20,27 @@ class TutorialTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             app_zoom({'app_zoom':'400%'},{})
 
+    def test_terminal_and_browser_handoff(self):
+        profile=load_profile()
+        for goal in ('Run a Streamlit app locally', 'Run a CSV bar chart with Streamlit',
+                     'Run a Streamlit app from GitHub locally'):
+            plan=plan_goal(goal,profile)
+            rows=plan['outline']
+            terminals=[s for s in rows if s['surface']=='terminal']
+            self.assertTrue(terminals)
+            self.assertEqual({s['terminal_mode'] for s in terminals},{'standalone'})
+            self.assertEqual(next(s for s in rows if s['surface']=='app')['transition'],'mission-control')
+            self.assertNotIn('VS Code',plan['references_needed'])
+        cli=plan_goal('Turn a CSV into a Streamlit bar chart, terminal only',profile)
+        self.assertEqual([s['surface'] for s in cli['scenes']],['terminal','app'])
+        self.assertNotIn('term',cli['scenes'][0]['sources'])
+        self.assertEqual(cli['scenes'][0]['terminal_mode'],'standalone')
+        code=plan_goal('Show app.py in VS Code then run Streamlit locally',profile)
+        launch=next(s for s in code['outline'] if s.get('stage')=='launch')
+        self.assertEqual(launch['terminal_mode'],'integrated')
+        self.assertEqual(code['app_transition'],'mission-control')
+        self.assertEqual(plan_goal('Show CLI commands',profile)['outline'][-1]['tool'],'Terminal')
+
     def test_routes(self):
         profile=load_profile()
         plan=plan_goal("Plot CSV data in a Streamlit bar chart",profile)

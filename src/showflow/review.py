@@ -162,7 +162,7 @@ def inspect(cap,path):
             page=desktop_page if cap.edits[key].get('native') else browser_page
             gray=im.crop(page).convert('L')
             core=gray.crop((gray.width*.20,gray.height*.16,gray.width*.82,gray.height*.83))
-            if row['role']=='terminal' and t>=row['time']:
+            if row['role']=='terminal' and (t>=row['time'] or cap.edits[key].get('terminal_mode')=='standalone'):
                 box=project(cap.edits[key]['geometry']['box'],cap.camera.get(key),round((t-row['start'])*cap.fps))
                 x,y,bw,bh=box
                 core=gray.crop((round(gray.width*x)+3,round(gray.height*y)+3,

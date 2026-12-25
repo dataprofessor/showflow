@@ -20,7 +20,9 @@ from .verify import verify
 class Agent:
     """Use live documentation headings, a trusted Python director, or a verified lesson."""
     def __init__(self, preset='dataprofessor', narration=False, *, planner=None, env=None,
-                 resolution='4k', fps=60, instructional_detail='standard'):
+                 resolution='4k', fps=60, instructional_detail='standard', dock_style='modern'):
+        from .mission import check_dock
+        self.dock_style=check_dock(dock_style)
         if preset not in (None,'dataprofessor'):
             raise ValueError('Unknown preset')
         self.preset=preset
@@ -117,7 +119,7 @@ class Agent:
                            or re.search(r'\b(scatter|line chart|pie chart|chatbot|login|map|database)\b', intent, re.I)):
             raise ValueError('Supply a verified lesson for this app. The built-in demo shows a CSV bar chart.')
         if not self.env:
-            raise ValueError('Pass env=Path(...) for a prepared Streamlit lesson environment with desktop VS Code')
+            raise ValueError('Pass env=Path(...) for a prepared Streamlit lesson environment')
         if output.exists():
             raise FileExistsError('Choose an unused output for desktop capture')
         output.parent.mkdir(parents=True,exist_ok=True)
@@ -128,7 +130,9 @@ class Agent:
                 plan=json.loads(plan_path.read_text())
             else:
                 root=tutorial.CSV
-                plan=self.plan('Build a CSV bar chart with Streamlit')
+                plan=self.plan(intent)
+                if plan.get('example')!='csv':
+                    raise ValueError('Supply a verified lesson for this workflow')
                 plan['intent']=intent
                 report=folder/'verification.json'
                 verify(root/'check.py',self.env,report,plan['expected'],assets=[root/'app.py',root/'visits.csv'])
@@ -144,12 +148,12 @@ class Agent:
                 raise FileExistsError('Choose an unused project name')
             args=SimpleNamespace(plan=plan_path,root=root,verification=report,env=self.env,
                 caption_text_transparency=None,keyboard_volume=None,chrome_ui_scale=None,
-                app_zoom=None,app_transition='mission-control',draft=False,editor='desktop',output=capture)
+                app_zoom=None,dock_style=self.dock_style,app_transition='mission-control',draft=False,editor='desktop',output=capture)
             tutorial.capture(args,self.profile)
             self.project=Project.load(capture.with_suffix('.project'))
             lines={str(i):{'text':step.get('narration',plain(step.get('caption',''))).replace('`','')}
                    for i,step in enumerate(plan['scenes'],1) if step.get('narration',step.get('caption'))}
-            if not lesson:
+            if not lesson and len(plan['scenes'])==4:
                 lines={str(i):{'text':line} for i,line in enumerate((
                     "Let's load five days of visits from a C S V file with pandas.",
                     "Now, let's plot each day on the horizontal axis, and visits on the vertical axis.",

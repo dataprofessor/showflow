@@ -4,7 +4,11 @@ Record a browser walkthrough in Python. Save the capture as an editable project 
 
 You can also [record a standalone terminal](https://github.com/dataprofessor/showflow/blob/master/docs/GETTING_STARTED.md#terminal-recording) using Apple Terminal with zsh on macOS 15+, or Bash or zsh on Linux. Linux also supports the VS Code integrated terminal.
 
-## New in 0.1.14
+## New in 0.1.15
+
+Desktop lessons can switch between colorful and monochrome Mission Control Docks or use your own local icon sheet. Showflow includes 35 recorded keyboard sounds and uses a standalone terminal for verified launches without a code walkthrough.
+
+## Previously in 0.1.14
 
 Use `showflow skills` for version-matched project links or `showflow skills --global` for cross-project discovery. [Install a project skill](https://dataprofessor.github.io/showflow/agents/skills/) and check for missing steps between repository discovery and a working local application.
 

@@ -8,3 +8,5 @@ include src/showflow/examples/csv/explore.ipynb
 recursive-include tests *.py
 recursive-include scripts *.sh *.py
 global-exclude *.pyc .env *.wav *.onnx *.safetensors
+include src/showflow/dock_icons/*.png src/showflow/dock_icons/Tabler-LICENSE.txt
+include src/showflow/keyboard/*.wav

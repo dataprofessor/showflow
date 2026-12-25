@@ -16,7 +16,7 @@ pages = {
 out = [
     '# Python API reference',
     'Use Python 3.11–3.13 on macOS, Windows or Linux. These signatures follow the repository. '
-    'These examples cover Showflow 0.1.14. '
+    'These examples cover Showflow 0.1.15. '
     'Check your version with `showflow --version`. '
     '[Install or upgrade Showflow](GETTING_STARTED.md#install-showflow).',
 

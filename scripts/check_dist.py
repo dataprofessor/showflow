@@ -1,4 +1,5 @@
 """Validate both distributions before granting a job publishing credentials."""
+from hashlib import sha256
 from pathlib import Path
 import re
 import tarfile
@@ -30,10 +31,30 @@ with zipfile.ZipFile(wheel) as whl, tarfile.open(source) as sdist:
         raise SystemExit(f"Missing runtime files: {sorted(missing)}")
     if any(name.startswith(("tests/", "scripts/", "src/", "showflow/test_")) for name in whl.namelist()):
         raise SystemExit("Unexpected development files in wheel")
-    for names in (whl.namelist(), sdist.getnames()):
+    # Only the approved clips may ship, even if a local WAV has a matching name.
+    for names, folder, read in (
+        (whl.namelist(), "showflow/keyboard/", whl.read),
+        (sdist.getnames(), f"{prefix}/src/showflow/keyboard/", lambda n: sdist.extractfile(n).read()),
+    ):
+        icon_dir = folder.removesuffix("keyboard/") + "dock_icons/"
+        required = {f"{icon_dir}{icon}.png" for icon in
+                    ("folder", "compass", "world", "terminal-2", "notes", "list-check", "apps", "code")}
+        if {n for n in names if n.startswith(icon_dir) and n.endswith(".png")} != required:
+            raise SystemExit("Unexpected or missing Dock icons")
+        notice = icon_dir + "Tabler-LICENSE.txt"
+        if notice not in names or read(notice) != Path("src/showflow/dock_icons/Tabler-LICENSE.txt").read_bytes():
+            raise SystemExit("Missing or modified Tabler license")
+        clips = sorted(n for n in names if n.lower().endswith(".wav"))
+        digest = sha256()
+        for name in clips:
+            if name != folder + Path(name).name:
+                raise SystemExit(f"Unexpected audio file {name}")
+            digest.update(Path(name).name.encode() + b"\0" + sha256(read(name)).digest())
+        if len(clips) != 35 or digest.hexdigest() != "7b8299ee1443140ecf1fe1fd2fc1928f2034d4ec09e2cd81936ac87a4422f2ba":
+            raise SystemExit("Missing or changed keyboard samples")
         for name in names:
             if Path(name).name in {"dock.png", "tide.png", ".pypirc"} or name.endswith(
-                (".wav", ".mp4", ".gif", ".onnx", ".safetensors", ".bin", ".pem", ".key")
+                (".mp4", ".gif", ".onnx", ".safetensors", ".bin", ".pem", ".key")
             ) or Path(name).name.startswith(".env"):
                 raise SystemExit(f"Unexpected asset or secret file {name}")
         for expected in ("LICENSE", "THIRD_PARTY.md", "Inter-LICENSE.txt", "Ubuntu-LICENSE.txt", "DejaVu-LICENSE.txt", "DejaVuSansMono-Bold.ttf"):

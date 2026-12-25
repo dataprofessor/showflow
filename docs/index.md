@@ -44,7 +44,7 @@ python -m playwright install chromium
 showflow doctor
 ```
 
-**Showflow 0.1.14** · [Install a recording skill and check tutorial transitions](agents/skills.md).
+**Showflow 0.1.15** · [Choose a Dock style](features/desktop.md#dock-styles) · [Install a recording skill and check tutorial transitions](agents/skills.md).
 
 **Showflow 0.1.13** · [Compare six caption themes](features/captions.md#themes-and-previews), [time captions and export subtitles](features/captions.md#timing-and-subtitles) or [reuse a series configuration](features/captions.md#reuse-settings-across-a-series).
 

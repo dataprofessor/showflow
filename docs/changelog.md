@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.15
+
+- Choose a modern, minimal or local custom Dock for Mission Control transitions. The two built-in styles use generic Tabler Icons under the MIT license.
+- Mix 35 recorded keyboard samples by default with optional local overrides.
+- Launch verified Streamlit lessons in standalone Bash when no editor scene is present. Keep the integrated terminal for VS Code walkthroughs and check the local URL before switching to the browser.
+
 ## 0.1.14
 
 - Discover and install the offline `showflow-record` skill for Codex, Claude Code and compatible agents. Project links follow upgrades. Global discovery loads the current environment's instructions. Existing user edits are preserved.

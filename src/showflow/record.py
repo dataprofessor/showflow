@@ -602,7 +602,8 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                         if workspace and report['steps']:
                             page=workspace.open(browser,cap,plan,step)
                         pane=None
-                        if workspace and getattr(page,'_native',False):
+                        standalone=getattr(page,'_standalone',False)
+                        if workspace and not standalone and getattr(page,'_native',False):
                             # Measure before a terminal drag changes the return ramp’s bounds.
                             pane=page.evaluate('''() => {
                                 const line = document.querySelector('.part.editor .monaco-editor .view-lines');
@@ -615,8 +616,11 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                             }''')
                         if not workspace and step.get("caption"):
                             step["caption"] = clean(step["caption"])
-                        before = page.url
-                        stats=run_step(page,plan,step,cap,workspace,guard=None if workspace else guard)
+                        if standalone:
+                            stats=page.show(cap,step,workspace)
+                        else:
+                            before = page.url
+                            stats=run_step(page,plan,step,cap,workspace,guard=None if workspace else guard)
                         if not workspace and guard.enabled and step["action"] == "click":
                             before = guard.click_url
                         if not workspace:
@@ -648,11 +652,13 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                                 from .mission import configure
                             else:
                                 from mission import configure
-                            shot.update(native=stats['native'],surface=step['surface'])
+                            shot.update(native=stats['native'],surface=step['surface'],dock_style=plan.get('dock_style','modern'))
+                            if standalone:
+                                shot.update(terminal_mode='standalone',window_title='Terminal',camera=1)
                             if pane:
                                 shot['geometry']['editor_bounds']=pane
                             if plan.get('os','mac')=='mac' and cap.layout.browser_padding>=36:
-                                shot['desktop']=['Code' if stats['native'] else ('Browser' if cap.toolbar.style=='none' else cap.toolbar.style.title()),clock]
+                                shot['desktop']=['Terminal' if standalone else 'Code' if stats['native'] else ('Browser' if cap.toolbar.style=='none' else cap.toolbar.style.title()),clock]
                             if not stats['native']:
                                 shot['window_title']=page.title()[:64]
                             configure(shot,steps,idx,plan.get('app_transition','mission-control'),workspace.window_key)
@@ -688,7 +694,7 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                         return stats
                     execute(page,plan,steps,output,perform,interactive)
                 except Exception:
-                    if not page.is_closed():
+                    if not getattr(page,'_standalone',False) and not page.is_closed():
                         page.screenshot(path=str(output.with_suffix('.failure.png')),timeout=4000)
                     raise
                 finally:

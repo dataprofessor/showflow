@@ -32,7 +32,7 @@ Follow the complete [recording workflow](docs/development/recording.md) when pla
 
 **Never use mock content in Showflow example videos, animated GIFs, tutorials, or previews.** This includes drafts. Capture real applications and real output. Use a real browser window when showing its controls. Confine fixtures to automated tests. If the real target is unavailable, explain the blocker and ask before switching targets.
 
-Use Google Colab for notebooks. For Streamlit coding lessons, use desktop VS Code, its integrated Bash terminal and the running app in a browser. Inspect exported frames and verify the result against the code. Never replay an action with external effects just to improve the recording.
+Use Google Colab for notebooks. Use a real standalone terminal application for CLI commands by default. Use the integrated terminal only when showing code in desktop VS Code. Click the prompt before typing. After `streamlit run`, keep the successful startup and printed local URL visible. Open that URL in the browser, then show a four-finger swipe up into Mission Control, move the pointer to the browser preview, select it and expand it. Verify the running app. Never cut directly from the command to the app or invent a missing window. Inspect exported frames and verify the result against the code. Never replay an action with external effects just to improve the recording.
 
 Keep strict mode enabled for demonstrations. Check expected paths and visible results or terminal transcripts. Inspect exported frames and QA flags. Never use fixture mode or intercepted responses to work around a failed recording. Report any outcome that could not be verified.
 

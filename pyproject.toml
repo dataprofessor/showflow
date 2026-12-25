@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "showflow"
-version = "0.1.14"
+version = "0.1.15"
 readme = "docs/PYPI.md"
 description = "Editable browser walkthroughs and synchronized narration"
 requires-python = ">=3.11,<3.14"
 authors = [{name = "Showflow contributors"}]
 license = "MIT"
-license-files = ["LICENSE", "THIRD_PARTY.md", "src/showflow/fonts/*LICENSE.txt"]
+license-files = ["LICENSE", "THIRD_PARTY.md", "src/showflow/fonts/*LICENSE.txt", "src/showflow/dock_icons/Tabler-LICENSE.txt"]
 keywords = ["playwright", "screencast", "tutorial", "narration", "video"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -35,7 +35,7 @@ package-dir = {"" = "src"}
 include-package-data = false
 
 [tool.setuptools.package-data]
-showflow = ["skills/*/SKILL.md", "skills/*/references/*.md", "terminal.swift", "cursor.js", "editor.html", "toolbar.html", "recorder-profile.json", "fonts/*", "examples/csv/*.py", "examples/csv/*.csv", "examples/csv/*.json", "examples/csv/requirements.txt"]
+showflow = ["dock_icons/*.png", "dock_icons/Tabler-LICENSE.txt", "keyboard/*.wav", "skills/*/SKILL.md", "skills/*/references/*.md", "terminal.swift", "cursor.js", "editor.html", "toolbar.html", "recorder-profile.json", "fonts/*", "examples/csv/*.py", "examples/csv/*.csv", "examples/csv/*.json", "examples/csv/requirements.txt"]
 
 [project.urls]
 Repository = "https://github.com/dataprofessor/showflow"

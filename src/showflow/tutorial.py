@@ -22,6 +22,48 @@ else:
 CSV=Path(__file__).parent/'examples/csv'
 
 
+def _terminal_choices(plan, words):
+    intent=plan['intent']
+    shell_only=bool(re.search(r'\b(?:terminal|cli)[ -]only\b|\b(?:without|no|skip) (?:the )?(?:editor|code|vs code)\b',intent,re.I))
+    teach_code=not shell_only and bool(re.search(
+        r'\b(?:vs\s*code|visual studio code)\b|\b(?:show|explain|edit|walk through) (?:the )?(?:source|code|app\.py)\b',intent,re.I))
+    rows=plan['outline']
+    if not teach_code and words & {'run','launch','start','terminal','cli'} and not words & {'build','create','write','edit'}:
+        shell_only=True
+    if shell_only:
+        for key in ('outline','scenes'):
+            if key in plan:
+                plan[key][:]=[row for row in plan[key] if row['surface']!='editor']
+    if teach_code and not any(r['surface']=='editor' for r in rows):
+        for i,row in enumerate(rows):
+            if row.get('stage') in ('launch','run'):
+                rows.insert(i,dict(surface='editor',tool='VS Code',objective='Show the relevant source in desktop VS Code.'))
+                break
+    editor=False
+    for row in rows:
+        if row['surface']=='editor':
+            editor=True
+        if row['surface']=='terminal':
+            row.update(terminal_mode='integrated' if editor else 'standalone',tool='Bash' if editor else 'Terminal')
+            if not row.get('stage'):
+                row['objective']='Click the integrated Bash prompt and show the command and output.' if editor else 'Show the command and output in a standalone terminal.'
+        if row['surface']=='app' and 'streamlit' in words:
+            plan['app_transition']='mission-control'
+            row.update(transition='mission-control')
+            row['objective']=('Wait for successful startup and the printed URL. Swipe up with four fingers, '
+                              'select the browser preview in Mission Control and expand it. '+row['objective'])
+            break
+    if not editor:
+        plan['references_needed']=[t for t in plan['references_needed'] if t!='VS Code']
+    for scene in plan.get('scenes',[]):
+        if scene['surface']=='terminal':
+            scene['terminal_mode']='integrated' if editor else 'standalone'
+            if not editor:
+                scene.update(target='Terminal',sources=[k for k in scene['sources'] if k!='term'])
+        if scene['surface']=='app':
+            scene['transition']='mission-control'
+
+
 def plan_goal(intent,profile,*,browser_only=False):
     if not intent.strip():
         raise ValueError('Describe the intended result')
@@ -40,7 +82,11 @@ def plan_goal(intent,profile,*,browser_only=False):
     if notebook and (not docs or 'ipynb' in words or notebook_link(intent)):
         topics.append('Google Colab')
         stages.append(('notebook','Open the notebook in Google Colab and inspect the relevant cells and outputs.'))
-    if code and (not notebook or 'streamlit' in words):
+    if not docs and not notebook and words & {'terminal','cli','bash'} and not words & {'code','streamlit'}:
+        code=True
+        topics.append('Bash')
+        stages.append(('terminal','Show the command and output in a standalone terminal.'))
+    elif code and (not notebook or 'streamlit' in words):
         topics.extend(['VS Code','Bash'])
         stages.extend([('editor','Open the Python file in VS Code and explain the relevant lines.'),
                        ('terminal','Show the command and its output in the integrated Bash terminal.'),
@@ -81,6 +127,7 @@ def plan_goal(intent,profile,*,browser_only=False):
             plan['next_action']='Inspect the real README, runtime, OS, files and manifest before selecting commands'
         if 'open' not in workflow:
             plan['requires_execution']=True
+    _terminal_choices(plan,words)
     plan['continuity']=evaluate(plan,browser_only=browser_only)
     return plan
 
@@ -149,10 +196,12 @@ def capture(args,profile):
     if args.app_zoom is not None:
         options['app_zoom']=args.app_zoom
     options['app_transition']=args.app_transition
+    options['dock_style']=getattr(args,'dock_style','modern')
     if args.draft:
         options.update(resolution='1080p',fps=30)
     args.output.parent.mkdir(parents=True,exist_ok=True)
-    lesson=dict(app=plan["app"],steps=steps)
+    lesson=dict(app=plan["app"],steps=steps,
+                environment="ubuntu" if options.get("os")=="ubuntu" else "macos")
     with studio(root,args.env,args.verification,options['theme'],args.editor,2 if options['resolution']=='4k' else 1,lesson) as session:
         run(options,steps,args.output,workspace=Workspace(session,plan['app'],lesson['file']))
     print('Selected',finish(args.output,profile))
@@ -192,10 +241,11 @@ def main(argv=None):
     text_flag(record)
     style_flags(record)
     if __package__:
-        from .mission import modes
+        from .mission import modes, dock_styles
     else:
-        from mission import modes
+        from mission import modes, dock_styles
     record.add_argument('--app-transition',choices=modes,default='mission-control')
+    record.add_argument('--dock-style',choices=dock_styles,default='modern')
     record.add_argument('--editor',choices=['desktop','web'],default='desktop')
     record.add_argument('--draft',action='store_true')
     args=parser.parse_args(argv)

@@ -12,6 +12,7 @@ keys/
 dock.png
 tide.png
 *.wav
+!src/showflow/keyboard/*.wav
 *.onnx
 *.safetensors
 *.pem

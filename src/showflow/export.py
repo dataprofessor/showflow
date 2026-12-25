@@ -52,7 +52,7 @@ def retime(scene, edit, fps):
     return out,bars
 
 
-def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,voice_script=None,voice_model=None,voice_rate=1,voice_volume=1,keyboard_volume=None,timeline=None,app_transition=None,qa=None,background_image=None,clicks=None,spotlight=None,shortcuts=None,watermark=None,intro=None,outro=None,cursor_size=None,draft=False,workers=1,captions=None,caption_theme=None,subtitles=(),sync="scene",caption_style=None,caption_design=None,caption_text_transparency=None,caption_transparency=None,caption_blur=None,caption_fade=None,badge_color=None,caption_font=None,caption_align=None,cursor=None,frame=True,camera=None,
+def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,voice_script=None,voice_model=None,voice_rate=1,voice_volume=1,keyboard_volume=None,timeline=None,app_transition=None,dock_style=None,qa=None,background_image=None,clicks=None,spotlight=None,shortcuts=None,watermark=None,intro=None,outro=None,cursor_size=None,draft=False,workers=1,captions=None,caption_theme=None,subtitles=(),sync="scene",caption_style=None,caption_design=None,caption_text_transparency=None,caption_transparency=None,caption_blur=None,caption_fade=None,badge_color=None,caption_font=None,caption_align=None,cursor=None,frame=True,camera=None,
            browser_padding=None,background=None,caption_position=None,
            resolution='source',pacing='original',encoder='auto',profile='balanced',speech_options=None,preflight=False,output_fps=None,_review=None):
     start=monotonic()
@@ -80,10 +80,14 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
     if not edits:
         raise ValueError('No enabled scenes')
     if __package__:
-        from .mission import configure
+        from .mission import configure, check_dock
     else:
-        from mission import configure
+        from mission import configure, check_dock
+    if dock_style is not None:
+        check_dock(dock_style)
     for idx,edit in enumerate(edits):
+        if dock_style is not None:
+            edit['dock_style']=dock_style
         if edit.get('surface') and (app_transition or 'app_transition' in edit):
             configure(edit,edits,idx,app_transition or edit['app_transition'])
     def load(key,ext):
@@ -306,10 +310,11 @@ def main(argv=None):
     p.add_argument('--draft',action='store_true',help='Render directly to 720p 30fps for review')
     p.add_argument('--workers',choices=(1,2),type=int,default=1)
     if __package__:
-        from .mission import modes
+        from .mission import modes, dock_styles
     else:
-        from mission import modes
+        from mission import modes, dock_styles
     p.add_argument('--app-transition',choices=modes)
+    p.add_argument('--dock-style',choices=dock_styles)
     p.add_argument('--timeline',type=Path)
     p.add_argument('--narration',dest='voice_script',type=Path,help='Scene-to-voice JSON file')
     p.add_argument('--kokoro-voice',help='Stock English voice for text narration (default af_heart)')

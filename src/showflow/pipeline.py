@@ -184,7 +184,7 @@ class Pipeline(Capture):
             other='mac' if self.cursor_style=='ubuntu' else 'ubuntu'
             self.project.atlas(other,sprites(browser,js,self.scale,other))
         self.page=page
-        self.session=page.context.new_cdp_session(page)
+        self.session=None if getattr(page,"_standalone",False) else page.context.new_cdp_session(page)
 
     def snapshot(self):
         if getattr(self.page,'_density',1)>1:

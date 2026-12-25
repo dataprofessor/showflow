@@ -13,6 +13,7 @@ The supervising agent interprets the goal, reviews official sources and selects 
 ### Where to record
 
 - Open an existing `.ipynb` in [Google Colab](https://research.google.com/colaboratory/faq.html). The agent accepts accessible Colab URLs or public GitHub notebook links. For local files, obtain an accessible link or explicit permission before uploading. Verification with nbclient happens off camera and makes no claim of execution on a Colab runtime.
+- Use a real standalone terminal application for CLI commands by default. Use the integrated terminal only when showing code in desktop VS Code. Click the prompt before typing. After `streamlit run`, keep the successful startup and printed local URL visible. Open that URL in the browser, then show a four-finger swipe up into Mission Control, move the pointer to the browser preview, select it and expand it. Verify the running app. Never cut directly from the command to the app or invent a missing window. Showflow renders this macOS-style gesture from the two captured windows. It does not send a physical trackpad gesture.
 - Explain a Streamlit app's Python file in VS Code. Keep the same editor open while launching the verified app in the [integrated terminal](https://code.visualstudio.com/docs/terminal/basics) with a [Bash profile](https://code.visualstudio.com/docs/terminal/profiles). Show the running app in Chromium after the server responds. CSV input alone does not add a notebook scene.
 - In a mixed lesson, set the notebook scene's `url` to its accessible Colab or public GitHub link and choose a target from the actual Colab page. The notebook is never copied into the VS Code workspace. Use the live agent for a standalone notebook.
 
@@ -22,9 +23,23 @@ showflow agent "Walk through this notebook" \
   --output renders/Colab
 ```
 
-The Streamlit workflow defaults to Microsoft Visual Studio Code desktop on Linux x86-64. The recorder starts a fresh [VS Code profile](https://code.visualstudio.com/docs/configure/command-line) and a private Xvfb display. It captures the application's Electron workbench through [Playwright](https://playwright.dev/python/docs/api/class-browsertype#browser-type-connect-over-cdp). The native editor and Bash scenes use the full frame. The workbench is rendered at 150% for legible menus, Outline and Timeline. The code stays at an effective 24 pixels per 1080p frame. When the lesson includes Bash, the panel stays open below the editor. The cursor moves to the prompt and clicks it, the recorder checks keyboard focus, then types the command and checks the visible text before pressing Enter. Editor and terminal scenes share a window and never fade between them. Only browser scenes get the configured browser toolbar. With the Mac appearance and at least 36 design pixels of padding, the recorder styles the temporary VS Code window with traffic lights and adds an app-specific desktop menu. The status icons are simulated and the clock shows the capture start time. The underlying application is VS Code for Linux. Ubuntu keeps its native controls. Mac tutorials default to the bundled `tide` wallpaper. Set `background` in the recording profile to override it.
+The Streamlit code walkthrough defaults to Microsoft Visual Studio Code desktop on Linux x86-64. The recorder starts a fresh [VS Code profile](https://code.visualstudio.com/docs/configure/command-line) and a private Xvfb display. It captures the application's Electron workbench through [Playwright](https://playwright.dev/python/docs/api/class-browsertype#browser-type-connect-over-cdp). The native editor and Bash scenes use the full frame. The workbench is rendered at 150% for legible menus, Outline and Timeline. The code stays at an effective 24 pixels per 1080p frame. When the lesson includes Bash, the panel stays open below the editor. The cursor moves to the prompt and clicks it, the recorder checks keyboard focus, then types the command and checks the visible text before pressing Enter. Editor and terminal scenes share a window and never fade between them. Only browser scenes get the configured browser toolbar. With the Mac appearance and at least 36 design pixels of padding, the recorder styles the temporary VS Code window with traffic lights and adds an app-specific desktop menu. The status icons are simulated and the clock shows the capture start time. The underlying application is VS Code for Linux. Ubuntu keeps its native controls. Mac tutorials default to the bundled `tide` wallpaper. Set `background` in the recording profile to override it.
 
 The cursor follows a gently asymmetric arc with less curvature for short trips. Word boundaries and punctuation slow the typing rhythm. Smart framing holds the full editor for wide rows, keeps the camera continuous within an app, and eases into small chart targets that have a tooltip. A window switch resets the framing before the next app takes focus.
+
+### Dock styles
+
+Desktop Mission Control transitions default to `modern` with eight colorful generic tiles. Select `minimal` for a monochrome Dock. Both use [Tabler Icons](https://tabler.io/icons) under the MIT license. Select `custom` to use a [local icon sheet](cursor.md#local-keyboard-and-dock-assets) you have permission to use. The project stores the style name. A custom export needs the same sheet on the rendering machine.
+
+Pass `dock_style="minimal"` to `Agent` or change the style when exporting an existing desktop lesson. Browser-only recordings and transitions without Mission Control have no Dock.
+
+```python
+from showflow import export
+
+export("Studio.project", "minimal.mp4", dock_style="minimal")
+```
+
+The CLI accepts `--dock-style modern|minimal|custom` on `showflow tutorial record` and `showflow export`.
 
 Desktop tutorials use `--app-transition mission-control` by default. The recorder animates the two captured windows over the configured background with a simulated Spaces strip and Dock. Each switch adds 1.4 seconds. The selected window settles near the incoming pointer position, shows a blue outline and title, then expands. Set `window_title` on the incoming timeline scene to customize the hover label. Moving into the VS Code terminal stays continuous. Use `--app-transition fade` or `--app-transition cut` for a shorter switch. The same option works with `export.py` on saved desktop projects.
 

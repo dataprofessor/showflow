@@ -510,7 +510,7 @@ class Studio:
         self.window.stdin.write(data)
         self.window.stdin.flush()
 
-    def standalone(self, shell):
+    def standalone(self, shell, *, lesson_folder=None):
         if shell not in ("zsh", "bash"):
             raise ValueError("Choose zsh or bash")
         if sys.platform == "darwin":
@@ -523,6 +523,8 @@ class Studio:
             self.state = "recording"
             return
         self._screen("4096x2160")
+        if lesson_folder is not None:
+            self.work = lesson_folder
         self.env.update(HOME=str(self.work), ZDOTDIR=str(self.tmp), SHELL="/bin/sh",
                         HISTFILE="/dev/null", GDK_BACKEND="x11", GDK_SCALE="1",
                         PS0=r"\e]133;C\a", PROMPT_COMMAND=r"""printf '\033]133;D;%s\007' "$?" """)
@@ -562,5 +564,7 @@ precmd() { printf '\033]133;D;%s\007' "$?" }
             return b"\x1b]133;D;" in self.transcript.read_bytes()
         wait_for(ready, "Waiting for shell prompt", 10)
         time.sleep(.7)
+        if lesson_folder is not None:
+            return
         self._record()
         time.sleep(.55)
