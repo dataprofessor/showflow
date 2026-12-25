@@ -42,7 +42,7 @@ nav = [
     {"Export and performance" = "features/export.md"},
     {"Recording plans" = "features/plans.md"}
   ]},
-  {"AI agents" = [{"Setup and prompts" = "agents/index.md"}, {"Local plans and MCP" = "agents/local.md"}, {"Python Agent tools" = "agents/tools.md"}]},
+  {"AI agents" = [{"Setup and prompts" = "agents/index.md"}, {"Recording skills and CLI" = "agents/skills.md"}, {"Local plans and MCP" = "agents/local.md"}, {"Python Agent tools" = "agents/tools.md"}]},
   {"API reference" = [
     {"Overview" = "reference.md"},
     {"Recorder" = "api/recorder.md"},

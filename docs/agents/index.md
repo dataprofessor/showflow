@@ -4,6 +4,8 @@ Codex or Claude Code can plan and run a Python script on the computer where it h
 
 [Check a recording plan and connect a local MCP client →](local.md) (development version)
 
+[Install the bundled skill and check for skipped steps →](skills.md)
+
 ## Recording instructions
 
 ```text

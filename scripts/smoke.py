@@ -11,6 +11,15 @@ from showflow import Recorder, Narration
 from showflow.browser_runtime import launch_checked
 
 assert Path(showflow.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
+from showflow import skill
+assert "showflow-record" in skill.list_skills()
+assert skill.read("showflow-record").startswith("---")
+assert "showflow-record" in subprocess.check_output(["showflow", "skill"], text=True)
+assert "showflow-record" in subprocess.check_output(["showflow", "skills", "--list"], text=True)
+assert "references" in subprocess.check_output(
+    ["showflow", "skills", "--show", "showflow-record", "--full"], text=True)
+assert skill.install("offline-skills")
+assert not skill.install("offline-skills")
 examples = re.findall(r"```python\n(.*?)```", Path("PYPI.md").read_text(encoding="utf-8"), re.S)
 assert len(examples) == 2
 exec(examples[0])

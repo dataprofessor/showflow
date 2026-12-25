@@ -39,7 +39,12 @@ def requests():
 
 def main(argv=None):
     p=argparse.ArgumentParser(prog="showflow agent", description=__doc__)
+    if __package__:
+        from .continuity import DETAILS
+    else:
+        from continuity import DETAILS
     p.add_argument('intent')
+    p.add_argument('--instructional-detail',choices=DETAILS)
     p.add_argument('--url',help='Starting page if the goal has no URL')
     p.add_argument('--output',type=Path)
     p.add_argument('--hide',help='Optional CSS selector for visual distractions')
@@ -72,11 +77,17 @@ def main(argv=None):
         p.error('The supervising agent must choose a starting URL with --url')
     output=project_output(args.output,'Walkthrough')
     profile=load_profile(args.preferences)
-    outline=plan_goal(args.intent,profile,browser_only=True)
+    if args.instructional_detail:
+        profile['instructional_detail']=args.instructional_detail
+    outline=plan_goal(args.intent+' '+url if args.url else args.intent,profile,browser_only=True)
+    outline['intent']=args.intent
     if urlsplit(url).hostname=='colab.research.google.com':
         outline=plan_goal(args.intent+' '+url,profile,browser_only=True)
         outline['intent']=args.intent
     save(output.with_suffix('.plan.json'),outline)
+    if outline['continuity']['unsupported']:
+        emit(event='continuity', unsupported=outline['continuity']['unsupported'],
+             reason='Use a separate desktop capture for these steps')
     options=profile['recording']
     if args.caption_theme and not args.preferences:
         options.pop('caption_font',None)
@@ -84,7 +95,7 @@ def main(argv=None):
         options.pop('caption_transparency',None)
         options.pop('caption_text_transparency',None)
     options.update({k:v for k,v in vars(args).items() if k in ('keyboard_volume','pace','captions','qa','chrome_ui_scale','caption_theme','caption_style','caption_design','caption_text_transparency') and v is not None})
-    plan=dict(options,intent=args.intent,grounded=True,url=url,project=True,preset='dataprofessor')
+    plan=dict(options,teaching_plan=outline,intent=args.intent,grounded=True,url=url,project=True,preset='dataprofessor')
     if args.hide:
         plan['hide']=args.hide
     if args.draft:

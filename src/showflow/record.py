@@ -486,6 +486,13 @@ def run_step(page, plan, step, cap, workspace=None, *, guard=None):
 def run(plan, steps, output, insecure=False, interactive=False, review=False, workspace=None):
     start = monotonic()
     plan=apply_preset(plan)
+    teaching=plan.pop('teaching_plan',None)
+    observed=[]
+    if teaching:
+        if __package__:
+            from .continuity import evaluate, capture_observation
+        else:
+            from continuity import evaluate, capture_observation
     if __package__:
         from .privacy import Privacy
         from .evidence import Guard, origin, sidecar
@@ -671,6 +678,9 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                         for key in ('references','adaptation','source_caption','caption'):
                             if key in step and 'references' in step:
                                 stats[key]=step[key]
+                        if teaching:
+                            observed.append(capture_observation(page,step,workspace))
+                            stats['observation']=observed[-1]
                         report['steps'].append(stats)
                         save()
                         if not (interactive and plan.get('intent')):
@@ -738,6 +748,8 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                 from .sources import save_sources
             else:
                 from sources import save_sources
+            if teaching:
+                report['continuity']=evaluate(teaching,observed,browser_only=not workspace)
             report['sourced_scenes']=save_sources(output,report['steps'])
             if not workspace and plan.get("provenance"):
                 sidecar(output, dict(guard.report(), qa_flags=report.get("qa_flags")))

@@ -16,7 +16,7 @@ pages = {
 out = [
     '# Python API reference',
     'Use Python 3.11–3.13 on macOS, Windows or Linux. These signatures follow the repository. '
-    'These examples cover Showflow 0.1.12. '
+    'These examples cover Showflow 0.1.14. '
     'Check your version with `showflow --version`. '
     '[Install or upgrade Showflow](GETTING_STARTED.md#install-showflow).',
 
@@ -25,7 +25,7 @@ out = [
 # The examples use the public package namespace. Signatures come from the source
 # so documenting a new argument never requires importing browser dependencies.
 guides = {
-    'preflight': 'Use `inspect=True` to visit the starting URL or `follow=True` to check approved destinations without clicking. See [recording plans](agents/local.md).',
+    'preflight': 'Tutorial outlines receive a structural continuity check only. For browser plans use `inspect=True` to visit the starting URL or `follow=True` to check approved destinations without clicking. See [recording plans](agents/local.md).',
     'Privacy': 'Use CSS selectors to cover additional fields. See [privacy and redaction](features/privacy.md).',
     'redact_video': 'Returns the sample count, regions, mode and audio setting. See [local OCR and manual regions](features/privacy.md).',
     'record': 'Use `rehearsal=True` for read-only browser plans and `quality_check=True` for export checks. Call `rec.report()` after the recording block. See [plans and checks](agents/local.md). Use `with showflow.record("demo.mp4") as rec:` with a fresh output path. See [presets and verification](features/verification.md).',
@@ -102,7 +102,11 @@ voice.preview("Open the Python tutorial.", "voice.wav")
 ```
 
 [Voices and credentials](features/narration.md)""",
-    'Agent': """**Returns** a Python controller. Choose the `dataprofessor` preset or None. Supply a trusted planner callable for custom actions, an optional lesson environment path (`env`), and recorder fps and resolution plus optional export narration. Browser tours run across platforms. Native coding lessons require Linux. No hosted language model is required.
+    'Agent': """Choose `instructional_detail="beginner"`, `"standard"` or `"advanced"`. Use `plan(..., browser_only=True)` to flag unsupported terminal and editor steps. See [offline skills](agents/skills.md).
+
+`from showflow import skill` exposes `skill.list_skills()` (sorted names), `skill.read(name)` (Markdown) and `skill.install(directory)` (new snapshot paths only). Use the `showflow skills` CLI for version-matched project links or global discovery.
+
+**Returns** a Python controller. Choose the `dataprofessor` preset or None. Supply a trusted planner callable for custom actions, an optional lesson environment path (`env`), and recorder fps and resolution plus optional export narration. Browser tours run across platforms. Native coding lessons require Linux. No hosted language model is required.
 
 ```python
 from showflow import Agent
@@ -202,6 +206,7 @@ methods = {
     'Narration.preview': ('Synthesize a text string to WAV. Returns its Path. A hosted voice can incur charges.', 'voice.preview("Welcome", "welcome.wav")'),
     'Narration.compare': ('Generate WAVs for a sequence of voice IDs. Returns a mapping of IDs to Paths. Extra options configure Narration.', 'Narration.compare("Welcome", ["af_heart", "am_michael"])'),
     'Narration.estimate': ('Return preflight statistics without synthesizing speech. Supply a nonnegative rate per thousand characters to estimate cost.', 'voice.estimate("tutorial", price_per_thousand=0.1)'),
+    'Agent.review': ('Check ordered observations for missing or unverified stages. See [review format](agents/skills.md#review-a-recording).', 'agent.review(plan, observed=[])'),
     'Agent.plan': ('Return a plan dictionary for a nonempty intent string without recording.', 'agent.plan("Tour the Python docs")'),
     'Agent.record': ('Record a goal to an MP4 path. Provide public HTTPS sources, an optional project name and export quality. For coding tasks use a verified lesson or planner. Returns export statistics.', 'agent.record("Tour Python docs", output="docs.mp4",\n             sources=["https://docs.python.org/3/"])'),
 }

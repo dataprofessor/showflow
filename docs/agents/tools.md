@@ -2,6 +2,22 @@
 
 The Python `Agent` class uses built-in routes or a planner you supply. It does not call a language model by default. For copyable prompts, see [Use a coding agent](index.md). Run `showflow download` before the narrated examples.
 
+## Offline skills and continuity
+
+```python
+from showflow import Agent, skill, preflight
+
+print(skill.list_skills())
+print(skill.read("showflow-record"))
+created = skill.install("offline-skills")  # Optional standalone copy
+agent = Agent(instructional_detail="beginner")
+plan = agent.plan("Run a GitHub app locally", browser_only=True)
+print(preflight(plan)["continuity"]["unsupported"])
+print(agent.review(plan, observed=[])["missing"])
+```
+
+See the [CLI and evidence guide](skills.md) for recording capabilities and the review format.
+
 ## Intent and agent tools
 
 ```python

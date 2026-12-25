@@ -52,6 +52,12 @@ Fix any failures and rerun the checks. Skip optional voice downloads.
 Tell me what passed, what’s still blocked and how to reactivate the environment.
 ```
 
+### Install the recording skill
+
+With Showflow 0.1.14, run `showflow skills` from the project root. The links follow upgrades in that Python environment. For all projects use `showflow skills --global`. Coding agents can add `--yes` after you authorize installation. [See the setup and review guide](docs/agents/skills.md).
+
+> Use showflow-record to teach a beginner how to run this project locally. Show acquisition, setup, launch and the actual URL. Verify the result on screen and flag anything a viewer would have to guess.
+
 ### What can I record on my computer?
 
 | Task | macOS | Windows | Linux |

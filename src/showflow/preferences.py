@@ -116,4 +116,10 @@ def load_profile(path=None):
     result={**defaults,**config,'recording':options}
     if not all(type(v)==bool for v in (options['qa'],options['captions'],result['auto_correct'])):
         raise ValueError('Use JSON booleans for QA, captions and auto_correct')
+    if __package__:
+        from .continuity import DETAILS
+    else:
+        from continuity import DETAILS
+    if result['instructional_detail'] not in DETAILS:
+        raise ValueError('Invalid instructional_detail')
     return result

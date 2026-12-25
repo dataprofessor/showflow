@@ -49,6 +49,8 @@ Fix any failures and rerun the checks. Skip optional voice downloads.
 Tell me what passed, what’s still blocked and how to reactivate the environment.
 ```
 
+**Showflow 0.1.14** includes an optional [recording skill](agents/skills.md). Run `showflow skills --list` to inspect bundled instructions offline. Run `showflow skills` in the project for version-matched links or `showflow skills --global` for cross-project discovery. Add `--yes` for an authorized non-interactive installation.
+
 **Showflow 0.1.13** adds [instructional lower thirds](features/captions.md), single-frame previews, reusable themes and SRT and WebVTT export.
 
 **Showflow 0.1.12** adds [automatic page zoom](features/camera.md#automatic-page-zoom), [read-only rehearsal and recording reports](features/verification.md#rehearse-and-check-a-walkthrough), and [single-scene retakes](features/verification.md#record-a-replacement-scene). To upgrade an existing installation, run `python -m pip install --upgrade showflow`, then `python -m playwright install chromium` and `showflow doctor`.

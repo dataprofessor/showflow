@@ -2,6 +2,10 @@
 
 Keep releases on 0.1.x until the owner changes the version policy. Increment the patch in `pyproject.toml` for each published release. Never reuse a version already on PyPI.
 
+## 0.1.14 release checks
+
+Review the [changelog](changelog.md). Verify skill resources in both archives, offline installation, project symlink upgrades, global loader refresh and preservation of user edits. Check a ZIP and a Git plan, a browser-only warning and an evidence review. Review the example recording before authorizing publication.
+
 ## 0.1.13 release checks
 
 Verify the compact default, structured lower thirds, theme previews, project re-export and reading-time warnings. Check the exported subtitles against the final scene clock. Run both `examples/lesson.py` and `examples/caption_themes.py` in a fresh output directory. Keep test videos and voice assets out of the distributions.

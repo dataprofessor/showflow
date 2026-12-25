@@ -20,6 +20,11 @@ with zipfile.ZipFile(wheel) as whl, tarfile.open(source) as sdist:
         "lesson.py", "timed_captions.py", "lower_third.py", "themes.py", "caption_preview.py", "series.py", "caption_content.py", "page_fit.py", "quick.py", "planning.py", "observation.py", "local_mcp.py", "evidence.py", "privacy.py", "splice.py", "studio.py", "_apple_terminal.py", "terminal.swift", "_stage.py", "_terminal_window.py", "cli.py", "cursor.js", "editor.html",
         "toolbar.html", "recorder-profile.json", "examples/csv/scenes.json",
     )}
+    for path in Path("src/showflow/skills").rglob("*.md"):
+        expected_files.add(path.relative_to("src").as_posix())
+        if f"{prefix}/{path.as_posix()}" not in sdist.getnames():
+            raise SystemExit(f"Missing skill resource: {path}")
+    expected_files.update({"showflow/skill.py", "showflow/skills/showflow-record/SKILL.md", "showflow/continuity.py"})
     missing = expected_files.difference(whl.namelist())
     if missing:
         raise SystemExit(f"Missing runtime files: {sorted(missing)}")

@@ -2,6 +2,7 @@ include CONTRIBUTING.md AGENTS.md
 recursive-include docs/development *.md
 include LICENSE THIRD_PARTY.md README.md requirements.txt
 include docs/GETTING_STARTED.md docs/GUIDE.md docs/PYPI.md docs/RELEASING.md
+include docs/changelog.md docs/agents/skills.md
 recursive-include examples *.toml *.py *.html *.csv *.json *.txt
 include src/showflow/examples/csv/explore.ipynb
 recursive-include tests *.py

@@ -20,7 +20,7 @@ from .verify import verify
 class Agent:
     """Use live documentation headings, a trusted Python director, or a verified lesson."""
     def __init__(self, preset='dataprofessor', narration=False, *, planner=None, env=None,
-                 resolution='4k', fps=60):
+                 resolution='4k', fps=60, instructional_detail='standard'):
         if preset not in (None,'dataprofessor'):
             raise ValueError('Unknown preset')
         self.preset=preset
@@ -30,12 +30,20 @@ class Agent:
         self.env=Path(env).expanduser() if env else None
         self.resolution=resolution
         self.fps=fps
+        from .continuity import DETAILS
+        if instructional_detail not in DETAILS:
+            raise ValueError("Choose beginner, standard or advanced")
         self.profile=load_profile()
+        self.profile['instructional_detail']=instructional_detail
         self.profile['recording'].update(resolution=resolution,fps=fps)
         self.profile['auto_correct']=False
 
-    def plan(self,intent):
-        return tutorial.plan_goal(intent,self.profile)
+    def plan(self,intent,*,browser_only=False):
+        return tutorial.plan_goal(intent,self.profile,browser_only=browser_only)
+
+    def review(self, plan, observed):
+        '''Check reviewed observations against teaching objectives without executing them.'''
+        return tutorial.evaluate(plan, observed, browser_only=plan.get('browser_only', False))
 
     def record(self,intent,*,output,sources=(),project=None,quality='balanced',lesson=None,provenance=False):
         output=Path(output).resolve()
@@ -43,6 +51,8 @@ class Agent:
         outline=self.plan(intent)
         if isinstance(sources,str):
             sources=[sources]
+        if outline.get("workflow") and "repository" in outline["workflow"] and not (lesson or self.planner):
+            raise ValueError("A repository walkthrough requires a supervised planner or verified lesson")
         if lesson or (not self.planner and outline['requires_execution'] and
                       'streamlit' in intent.lower() and not outline.get('notebook_url') and
                       not any(s['surface']=='notebook' for s in outline['outline'])):

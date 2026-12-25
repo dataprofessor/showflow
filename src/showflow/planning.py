@@ -131,6 +131,15 @@ def preflight(plan, *, inspect=False, follow=False, presentation=None):
 
     from .privacy import Privacy
 
+    if isinstance(plan, dict) and ("outline" in plan or "scenes" in plan) and "steps" not in plan:
+        if inspect or follow:
+            raise ValueError("Tutorial outlines support structural preflight only")
+        from .continuity import evaluate
+        if not (plan.get("scenes") or plan.get("outline")):
+            raise ValueError("A tutorial requires at least one scene")
+        check = evaluate(plan, browser_only=plan.get("browser_only", False))
+        return {"ready": not (check["missing"] or check["unsupported"]),
+                "checks": {"structural_only": True}, "actions_executed": 0, "continuity": check}
     validate_plan(plan)
     checks = {}
     for name, probe in (

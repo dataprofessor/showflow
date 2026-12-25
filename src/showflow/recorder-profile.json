@@ -21,6 +21,7 @@
     "workers": 2,
     "render_profile": "fast"
   },
+  "instructional_detail": "standard",
   "audience": "Python beginners",
   "tone": "Concise, friendly, explain one idea per scene",
   "auto_correct": true

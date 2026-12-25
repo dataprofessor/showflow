@@ -14,6 +14,11 @@ else:
     from preferences import load_profile
     from notebook_route import notebook_link
 
+if __package__:
+    from .continuity import DETAILS, evaluate, outline, route
+else:
+    from continuity import DETAILS, evaluate, outline, route
+
 CSV=Path(__file__).parent/'examples/csv'
 
 
@@ -54,6 +59,29 @@ def plan_goal(intent,profile,*,browser_only=False):
     if recipe:
         plan.update(example='csv',app='app.py',scenes=json.loads((CSV/'scenes.json').read_text()),
                     expected='Peak: Thursday, 242 visits. Chart rendered.')
+    detail=profile.get("instructional_detail","standard")
+    if detail not in DETAILS:
+        raise ValueError("Choose beginner, standard or advanced")
+    workflow=route(intent)
+    if recipe and 'repository' not in workflow:
+        # The verified CSV recipe starts with a prepared environment.
+        workflow=[]
+        plan["workflow"]=[]
+    plan.update(instructional_detail=detail, browser_only=browser_only)
+    if workflow:
+        prior=[]
+        if 'clone' in workflow and re.search(r'\balready[- ]cloned\b',intent,re.I):
+            prior=['repository','clone']
+            plan['completed_before']=prior
+        remaining=[stage for stage in workflow if stage not in prior]
+        plan.update(workflow=workflow, outline=[plan['outline'][0], *outline(remaining,detail)])
+        if 'repository' in workflow:
+            for key in ('example','app','scenes','expected'):
+                plan.pop(key,None)
+            plan['next_action']='Inspect the real README, runtime, OS, files and manifest before selecting commands'
+        if 'open' not in workflow:
+            plan['requires_execution']=True
+    plan['continuity']=evaluate(plan,browser_only=browser_only)
     return plan
 
 
@@ -89,6 +117,9 @@ def capture(args,profile):
     steps=plan.get('scenes')
     if not steps:
         raise ValueError('The agent must ground the outline in live targets before recording')
+    check=evaluate(plan)
+    if check['missing']:
+        print('Instructional continuity warning',json.dumps(check['missing']))
     root=args.root
     info=require_verified(root,args.verification)
     if plan['app'] not in info['files'] or not plan.get('expected') or plan['expected']!=info['expected']:
@@ -100,7 +131,7 @@ def capture(args,profile):
         ids=s.pop('sources')
         attach(s,dict(sources=list(range(len(ids))),technical=True,adaptation=s.get('adaptation','')),
                dict(enumerate([refs[k] for k in ids])))
-    options=dict(profile['recording'],preset='dataprofessor',project=True,timeout_ms=18000)
+    options=dict(profile['recording'],teaching_plan=plan,preset='dataprofessor',project=True,timeout_ms=18000)
     for key in ('caption_theme','caption_style','caption_design'):
         if getattr(args,key,None) is not None:
             options[key]=getattr(args,key)
@@ -132,6 +163,11 @@ def main(argv=None):
     subs=parser.add_subparsers(dest='mode',required=True)
     outline=subs.add_parser('plan')
     outline.add_argument('intent')
+    outline.add_argument('--instructional-detail',choices=DETAILS)
+    outline.add_argument('--browser-only',action='store_true')
+    review=subs.add_parser('review',help='Compare an outline with reviewed scene evidence')
+    review.add_argument('plan',type=Path)
+    review.add_argument('observed',type=Path)
     record=subs.add_parser('record')
     for p in (outline,record):
         p.add_argument('--preferences',type=Path)
@@ -163,9 +199,17 @@ def main(argv=None):
     record.add_argument('--editor',choices=['desktop','web'],default='desktop')
     record.add_argument('--draft',action='store_true')
     args=parser.parse_args(argv)
+    if args.mode=='review':
+        plan=json.loads(args.plan.read_text(encoding='utf-8'))
+        observed=json.loads(args.observed.read_text(encoding='utf-8'))
+        result=evaluate(plan,observed,browser_only=plan.get('browser_only',False))
+        print(json.dumps(result,indent=2))
+        return int(bool(result['missing'] or result['unverified'] or result['unsupported']))
     profile=load_profile(args.preferences)
+    if getattr(args,'instructional_detail',None):
+        profile['instructional_detail']=args.instructional_detail
     if args.mode=='plan':
-        save(args.output,plan_goal(args.intent,profile))
+        save(args.output,plan_goal(args.intent,profile,browser_only=args.browser_only))
     else:
         capture(args,profile)
 

@@ -6,13 +6,19 @@ from importlib.metadata import version
 from . import credentials, stock_voice
 
 
-COMMANDS = ("agent", "preflight", "benchmark", "mcp", "demo", "export", "instructions", "record", "redact", "repair",
+COMMANDS = ("skills", "skill", "agent", "preflight", "benchmark", "mcp", "demo", "export", "instructions", "record", "redact", "repair",
             "stock-voice", "tutorial", "verify")
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] in COMMANDS:
+        if argv[0] in ("skill", "skills"):
+            from . import skill
+            return skill.main(argv[1:], legacy=argv[0] == "skill")
+        if argv[0] in ("record", "demo", "agent", "tutorial") and not set(argv).intersection({"--help", "-h"}):
+            from .skill import suggest
+            suggest()
         if argv[0] in ("preflight", "benchmark"):
             from . import planning
             return planning.main(argv[1:], benchmark=argv[0]=="benchmark")
@@ -30,6 +36,8 @@ def main(argv=None):
     parser.add_argument("action", choices=[*COMMANDS, "doctor", "configure", "download", "voices", "clear-cache"])
     action = parser.parse_args(argv).action
     if action == "doctor":
+        from .skill import suggest
+        suggest()
         from .doctor import run
         return run()
     if action == "configure":
