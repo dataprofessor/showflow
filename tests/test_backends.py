@@ -117,3 +117,17 @@ class BackendTests(unittest.TestCase):
             cleanup.side_effect = PermissionError("other error")
             with self.assertRaises(PermissionError), _workspace_directory():
                 pass
+
+    @patch("showflow.backends.host", return_value="macos")
+    def test_find_mac_binary_by_bundle_metadata(self, _):
+        import plistlib
+        from showflow.backends import editor_path
+        with tempfile.TemporaryDirectory() as root:
+            app = Path(root) / "Visual Studio Code.app"
+            exe = app / "Contents/MacOS/Code"
+            exe.parent.mkdir(parents=True)
+            exe.touch(mode=0o700)
+            with (app / "Contents/Info.plist").open("wb") as stream:
+                plistlib.dump({"CFBundleExecutable": "Code"}, stream, fmt=plistlib.FMT_BINARY)
+            with patch.dict(os.environ, VSCODE_DESKTOP=str(app)):
+                self.assertEqual(editor_path(), str(exe.resolve()))

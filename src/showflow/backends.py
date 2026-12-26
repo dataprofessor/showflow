@@ -5,6 +5,7 @@ from importlib.util import find_spec
 import os
 from pathlib import Path
 import platform
+import plistlib
 import shutil
 import sys
 import subprocess
@@ -30,7 +31,7 @@ def editor_path():
     if override:
         candidates = [Path(override).expanduser()]
     elif host() == "macos":
-        candidates = [root / "Visual Studio Code.app/Contents/MacOS/Electron"
+        candidates = [root / "Visual Studio Code.app"
                       for root in (Path("/Applications"), Path.home() / "Applications")]
     elif host() == "windows":
         candidates = [Path(os.environ[key]) / subdir / "Microsoft VS Code/Code.exe"
@@ -42,6 +43,16 @@ def editor_path():
         if path := shutil.which("code"):
             candidates.append(Path(path).resolve())
     for path in candidates:
+        if host() == "macos" and path.suffix == ".app":
+            contents = path / "Contents"
+            try:
+                with (contents / "Info.plist").open("rb") as plist:
+                    binary = plistlib.load(plist)["CFBundleExecutable"]
+                if not isinstance(binary, str) or not binary or Path(binary).name != binary:
+                    continue
+                path = contents / "MacOS" / binary
+            except (OSError, KeyError, plistlib.InvalidFileException):
+                continue
         if path.parent.name == "bin" and (path.parents[1] / "code").is_file():
             path = path.parents[1] / "code"
         if path.is_file() and os.access(path, os.X_OK):

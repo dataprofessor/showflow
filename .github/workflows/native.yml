@@ -29,7 +29,10 @@ jobs:
           xcrun swiftc -typecheck src/showflow/terminal.swift
           curl -fsSL --retry 3 https://update.code.visualstudio.com/latest/darwin-arm64/stable -o "$RUNNER_TEMP/code.zip"
           ditto -x -k "$RUNNER_TEMP/code.zip" "$RUNNER_TEMP/editor"
-          echo "VSCODE_DESKTOP=$RUNNER_TEMP/editor/Visual Studio Code.app/Contents/MacOS/Electron" >> "$GITHUB_ENV"
+          app=$(find "$RUNNER_TEMP/editor" -type d -name 'Visual Studio Code.app' -print -quit)
+          test -n "$app"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist"
+          echo "VSCODE_DESKTOP=$app" >> "$GITHUB_ENV"
           brew install ffmpeg-full
           echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
       - name: Prepare Windows desktop
