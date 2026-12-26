@@ -26,6 +26,8 @@ jobs:
       - name: Prepare Mac desktop
         if: runner.os == 'macOS'
         run: |
+          # Keep hostname resolution local on the disposable runner.
+          sudo scutil --set HostName localhost
           xcrun swiftc -typecheck src/showflow/terminal.swift
           curl -fsSL --retry 3 https://update.code.visualstudio.com/latest/darwin-arm64/stable -o "$RUNNER_TEMP/code.zip"
           ditto -x -k "$RUNNER_TEMP/code.zip" "$RUNNER_TEMP/editor"
@@ -75,6 +77,13 @@ jobs:
           if [[ "$RUNNER_OS" == macOS ]]; then
             caffeinate -diu -w $$ &
             export TMPDIR="$RUNNER_TEMP/"
+            (
+              sleep 30
+              for pid in $(pgrep -x 'Code' || true) $(pgrep -x 'Code Helper (Renderer)' || true); do
+                sample "$pid" 1 -file "$RUNNER_TEMP/code-$pid.txt" >/dev/null 2>&1 || continue
+                grep -E '^[[:space:]+!|:0-9]+[[:alpha:]_]' "$RUNNER_TEMP/code-$pid.txt" | head -24 || true
+              done
+            ) &
           fi
           python -u scripts/check_host_capture.py --watchdog 145
       - name: Record Apple Terminal and verify output
