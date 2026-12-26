@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.16
+
+- Record a [five-window dashboard lesson](features/desktop.md#record-a-five-window-dashboard-tutorial) using native VS Code, standalone Bash and managed browser windows on Linux. Reuse prior previews, encode switches in parallel and optionally check sampled frames for credentials.
+- Keep an app and a notebook open in separate [named browser windows](features/desktop.md#switch-between-a-web-app-and-a-notebook). Return without reloading and show Mission Control on each switch.
+- Build a Streamlit chart in VS Code with a verified preview, linked spoken selections, prediction pause and recap. Choose an objective, audience, duration and source requirements.
+- Plan 14 kinds of [lessons](features/teaching.md) and review stage order, reading time, explanations and visible results.
+- Use the optional `words` extra for local Kokoro word timing, spoken cues within a single utterance and active-word captions.
+- [Teach with instructor pacing](features/narration.md#give-viewers-time-to-follow-along), verified text selections, live browser pauses and narration synchronized to visible results.
+- Reuse local Kokoro clips by opt-in, cache Mission Control renders and capture standalone Linux lesson terminals with one persistent frame reader.
+- Show the window overview for switches between recorded windows, including return visits, while keeping actions in the same window continuous.
+
 ## 0.1.15
 
 - Choose a modern, minimal or local custom Dock for Mission Control transitions. The two built-in styles use generic Tabler Icons under the MIT license.

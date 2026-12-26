@@ -57,6 +57,28 @@ class MissionTest(unittest.TestCase):
                 self.assertEqual([i for i,s in enumerate(steps) if s[prefix+'_in']],[2,4] if enabled else [])
                 self.assertEqual([i for i,s in enumerate(steps) if s[prefix+'_out']],[1,3] if enabled else [])
 
+    def test_round_trip_and_same_app_windows(self):
+        from showflow.lab_session import Workspace
+        steps = [dict(surface='browser',url='https://docs.python.org/'),
+                 dict(surface='browser',url='https://docs.streamlit.io/'),
+                 dict(surface='terminal',terminal_mode='standalone'),
+                 dict(surface='editor'),dict(surface='terminal',terminal_mode='integrated'),
+                 dict(surface='browser',url='https://docs.python.org/')]
+        edits = []
+        ids = {}
+        for i,step in enumerate(steps):
+            key = Workspace.window_key(step)
+            edit = dict(surface=step['surface'],window_id=ids.setdefault(key,len(ids)))
+            configure(edit,steps,i,key=Workspace.window_key)
+            edits.append(edit)
+        self.assertEqual([e['window_id'] for e in edits],[0,1,2,3,3,0])
+        expected = [False,True,True,True,False,True]
+        self.assertEqual([e['switch_in'] for e in edits],expected)
+        for i,edit in enumerate(edits):
+            configure(edit,edits,i)
+        self.assertEqual([e['switch_in'] for e in edits],expected)
+        self.assertEqual([e['switch_out'] for e in edits],expected[1:]+[False])
+
     def test_toolbar_and_cursor(self):
         def encode(size,color):
             b=BytesIO()

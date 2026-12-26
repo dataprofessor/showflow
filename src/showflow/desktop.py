@@ -23,7 +23,7 @@ def executable(setting,local,name):
 
 
 @contextmanager
-def desktop(folder,data,child,scale):
+def desktop(folder,data,child,scale,*,on_display=None):
     code=executable('VSCODE_DESKTOP','vscode-desktop/code','code')
     if Path(code).parent.name=='bin' and (Path(code).parents[1]/'code').is_file():
         code=str(Path(code).parents[1]/'code')
@@ -32,7 +32,8 @@ def desktop(folder,data,child,scale):
     auth=folder.parent/'Xauthority'
     auth.touch(mode=0o600)
     child=dict(child,DISPLAY=display,XAUTHORITY=str(auth))
-    subprocess.run(['xauth','-f',str(auth),'add',display,'.',secrets.token_hex(16)],check=True,env=child)
+    cookie=secrets.token_bytes(16)
+    subprocess.run(['xauth','-f',str(auth),'add',display,'.',cookie.hex()],check=True,env=child)
     x=subprocess.Popen([screen,display,'-screen','0',f'{1920*scale}x{1080*scale}x24','-auth',str(auth),
                         '-nolisten','tcp','-noreset'],env=child,stderr=subprocess.DEVNULL)
     proc=None
@@ -57,6 +58,8 @@ def desktop(folder,data,child,scale):
             time.sleep(.1)
         else:
             raise TimeoutError('VS Code did not expose a local workbench')
+        if on_display:
+            on_display(display, cookie)
         yield 'http://127.0.0.1:'+str(int(port.read_text().splitlines()[0]))
     finally:
         if proc is not None and proc.poll() is None:
@@ -73,7 +76,11 @@ def desktop(folder,data,child,scale):
 def workbench(engine,endpoint,scale):
     app=engine.connect_over_cdp(endpoint,timeout=20000)
     context=app.contexts[0]
-    for _ in range(150):
+    # The CDP port can become ready before Electron creates its first page.
+    # Keep Playwright dispatching events until the workbench navigates.
+    from playwright.sync_api import TimeoutError as PlaywrightTimeout
+    deadline=time.monotonic()+30
+    while time.monotonic()<deadline:
         for page in context.pages:
             if page.url.startswith('vscode-file://vscode-app/') and 'workbench' in page.url:
                 page._native=True
@@ -82,10 +89,10 @@ def workbench(engine,endpoint,scale):
                     width=round(1920/UI_SCALE),height=round(1080/UI_SCALE),
                     deviceScaleFactor=scale*UI_SCALE,mobile=False))
                 return page
-        if context.pages:
-            context.pages[0].wait_for_timeout(100)
-        else:
-            time.sleep(.1)
+        try:
+            context.wait_for_event("page",timeout=100)
+        except PlaywrightTimeout:
+            pass
     raise RuntimeError('No VS Code desktop workbench found')
 
 

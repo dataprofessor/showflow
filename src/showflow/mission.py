@@ -1,7 +1,10 @@
-"""Two-window Mission Control animation between captured desktop scenes."""
+"""Multi-window Mission Control animation between captured desktop scenes."""
 from io import BytesIO
 from pathlib import Path
 import subprocess
+import hashlib
+import tempfile
+import shutil
 if __package__:
     from .local_assets import asset_dir
 else:
@@ -33,12 +36,29 @@ def window(step):
     return 'editor' if name in ('editor','terminal') else name
 
 
-def configure(edit,steps,index,mode,key=window):
+def window_key(step):
+    """Match the workspace page cache. Exports use an opaque ID instead of a URL."""
+    name = window(step)
+    return (name, step.get('url') if name in ('browser', 'notebook') else None)
+
+
+def timeline_window(step):
+    if 'window_id' in step:
+        return ('capture', step['window_id'])
+    return window_key(step)
+
+
+def configure(edit,steps,index,mode='mission-control',key=timeline_window):
     if mode not in modes:
         raise ValueError('Invalid app transition')
     edit['app_transition']=mode
     for side,j in [('in',index-1),('out',index+1)]:
         change=0<=j<len(steps) and key(steps[j])!=key(steps[index])
+        if change:
+            before, after = (steps[j], edit) if side == "in" else (edit, steps[j])
+            if ("expanded_from" in after and after["expanded_from"] == before.get("window_id")
+                    and before.get("paired_window") == after.get("window_id")):
+                change = False
         edit['fade_'+side]=change and mode=='fade'
         edit['switch_'+side]=change and mode=='mission-control'
 
@@ -224,6 +244,17 @@ def overview(k,end):
     return rect(right,low),rect(not right,not low)
 
 
+def window_positions(previous,current,k,end):
+    """Anchor a browser pair to the same slots in both directions."""
+    browsers={"app","notebook","browser"}
+    a,b=previous.get("window_id"),current.get("window_id")
+    if (window(previous) in browsers and window(current) in browsers
+            and isinstance(a,int) and isinstance(b,int) and a!=b):
+        left,right=overview(k,(0,0))
+        return (left,right) if b<a else (right,left)
+    return overview(k,end)
+
+
 def pointer(t,start,end,rect,k):
     # Keep the selection inside the window, away from the edges. Only move
     # during expansion if the next recorded point lies outside the thumbnail.
@@ -250,6 +281,41 @@ def tooltip(canvas,rect,title,k,opacity):
     canvas.paste(label,(x+(w-width)//2,y+(h-height)//2),label)
 
 
+def slots(keys,k):
+    """Reserve positions for the whole edit without revealing future captures."""
+    from math import ceil, sqrt
+    columns=ceil(sqrt(len(keys)))
+    rows=ceil(len(keys)/columns)
+    w=min(1860//columns-24,int((858//rows-22)*16/9))
+    h=round(w*9/16)
+    return {key:((960+(i%columns)* (w+24)-(columns*(w+24))//2+12)*k,
+                 (552+(i//columns)*(h+22)-(rows*(h+22))//2+11)*k,w*k,h*k)
+            for i,key in enumerate(keys)}
+
+
+def gallery(cap,i,k):
+    ids={n:timeline_window(e) for n,e in sorted(cap.edits.items())}
+    order=list(dict.fromkeys(ids.values()))
+    if len(order)<3:
+        return None
+    rects=slots(order,k)
+    # Only the most recent outgoing frame can represent a background window.
+    # Never use an incoming capture from later in the tutorial.
+    previous={ids[n]:n for n in ids if n<i-1 and (n,"out") in cap.endpoints}
+    hidden={ids[i-1],ids[i]}
+    cache=vars(cap).setdefault('thumbnails',{})
+    idle=[]
+    for key,n in previous.items():
+        if key in hidden:
+            continue
+        rect=rects[key]
+        if n not in cache:
+            image,_=endpoint(cap.endpoints[n,"out"],k)
+            cache.setdefault(n,image.resize(rect[2:],Image.Resampling.LANCZOS))
+        idle.append((rect,cache[n]))
+    return rects[ids[i]],rects[ids[i-1]],idle
+
+
 def animate(cap,i,path):
     k,fps=cap.scale,cap.fps
     old,start=endpoint(cap.endpoints[i-1,'out'],k)
@@ -268,15 +334,39 @@ def animate(cap,i,path):
     def screen(p):
         return (full[0]+round(p[0]*full[2]/old.width),full[1]+round(p[1]*full[3]/old.height))
     end=screen(end) if end else (650*k,410*k)
-    chosen,other=overview(k,end)
+    group=gallery(cap,i,k)
+    idle=[]
+    if group:
+        chosen,other,idle=group
+        # Keep the previews in the same places in both directions. Reuse the
+        # background layer while the foreground moves across it.
+        spread=bg.copy()
+        for rect,image in idle:
+            put(spread,image,rect,k,0)
+    else:
+        chosen,other=window_positions(cap.edits[i-1],cap.edits[i],k,end)
     if start:
         start=screen(start)
-    elif cap.edits[i-1].get('terminal_mode')=='standalone':
-        start=(other[0]+other[2]//2,other[1]+other[3]//2)
     else:
-        start=end
+        start=(other[0]+other[2]//2,other[1]+other[3]//2)
     title=cap.edits[i].get('window_title') or ('Visual Studio Code' if window(cap.edits[i])=='editor' else 'Browser')
     count=round(1.4*fps)
+    cached=None
+    if getattr(cap,'cache',None):
+        # Hash the rendered inputs, including custom artwork and real window
+        # pixels. Narration, timing outside the switch and project paths are irrelevant.
+        h=hashlib.sha256(Path(__file__).read_bytes())
+        h.update(cap.version)
+        h.update(repr((full,chosen,other,start,end,k,fps,cap.args,cap.draft,title)).encode())
+        for image in (old,new,spread if idle else bg,strip,dock,*menus,sprite):
+            h.update(repr(image.size if image else None).encode())
+            if image:
+                h.update(image.tobytes())
+        cached=cap.cache/('switch-'+h.hexdigest()+'.mp4')
+        if cached.is_file():
+            shutil.copyfile(cached,path)
+            cap.switch_hits=getattr(cap,'switch_hits',0)+1
+            return count
     cmd=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{old.width}x{old.height}',
          '-r',str(fps),'-i','-']
     if cap.draft:
@@ -290,7 +380,7 @@ def animate(cap,i,path):
             selected=t>=1.09
             state=(u,reveal,focus,selected)
             if state!=last:
-                canvas=bg.copy()
+                canvas=Image.blend(bg,spread,ease(u/.65)) if idle and u<.65 else (spread if idle else bg).copy()
                 a=(old,mix(full,other,u),0)
                 b=(new,mix(full,chosen,u),focus)
                 back,front=(a,b) if selected else (b,a)
@@ -312,17 +402,28 @@ def animate(cap,i,path):
             proc.stdin.write(frame.tobytes())
     if proc.returncode:
         raise RuntimeError('Mission Control encoding failed')
+    if cached:
+        with tempfile.NamedTemporaryFile(dir=cap.cache,delete=False) as dest:
+            with path.open('rb') as src:
+                shutil.copyfileobj(src,dest)
+        Path(dest.name).replace(cached)
     return count
 
 
 def insert(cap,parts):
     output=[]
+    jobs={}
     for i,part in enumerate(parts,1):
         if (i,'in') in cap.endpoints and (i-1,'out') in cap.endpoints:
             path=cap.root/f'switch{i}.mp4'
-            cap.switches[i]=animate(cap,i,path)
+            if getattr(cap,"workers",1)>1:
+                jobs[i]=cap.pool.submit(animate,cap,i,path)
+            else:
+                cap.switches[i]=animate(cap,i,path)
             output.append(path)
         output.append(part)
+    for i,job in jobs.items():
+        cap.switches[i]=job.result()
     if cap.switches:
         tick=shift=0
         trace=[]

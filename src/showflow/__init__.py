@@ -4,6 +4,7 @@ from .privacy import Privacy, redact_video
 try:
     from .api import Audio, Browser, Camera, Caption, Cursor, Narration, Project, export
     from .session import Recorder
+    from .teaching import Teaching
     from .playwright_record import record_page, async_record_page
     from .workflow import Agent
     from .planning import preflight
@@ -16,7 +17,7 @@ except ImportError as exc:
     def __getattr__(name):
         if name in {"Audio", "Browser", "Camera", "Caption", "Cursor", "Narration",
                     "Project", "export", "Recorder", "record_page", "async_record_page", "Agent",
-                    "record", "preflight", "CaptureError"}:
+                    "record", "preflight", "Teaching", "CaptureError"}:
             raise ImportError("Recording dependency unavailable. Run showflow doctor.") from _dependency_error
         raise AttributeError(name)
 

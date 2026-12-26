@@ -1,6 +1,6 @@
 # Record a complete tutorial with an agent
 
-Showflow 0.1.15 bundles an offline [Agent Skill](https://agentskills.io/specification). The skill teaches an agent how to plan, record and review a walkthrough. Python and CLI planning also work without an agent or model.
+Showflow 0.1.16 bundles an offline [Agent Skill](https://agentskills.io/specification). The skill teaches an agent how to plan, record and review a walkthrough. Python and CLI planning also work without an agent or model.
 
 ## Install in a project
 

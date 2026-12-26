@@ -76,11 +76,35 @@ def speak(engine,text,voice,rate,path):
         out.writeframes((audio.clip(-1,1)*32767).astype('<i2').tobytes())
 
 
-def render(lines,rate,tmp,voice=DEFAULT):
-    engine = load()
+def render(lines,rate,tmp,voice=DEFAULT,*,persistent=False,stats=None):
+    """Optional private, content-addressed cache shared across local exports."""
+    engine = None
+    if persistent:
+        if __package__:
+            from .credentials import private_dir, home, check
+        else:
+            from credentials import private_dir, home, check
+        folder=private_dir(private_dir(home())/'speech-cache')
     for i,text in enumerate(lines):
         path = Path(tmp)/f'kokoro-{i}.wav'
+        if persistent:
+            identity=('kokoro-1', tuple(FILES.values()), voice, float(rate), text)
+            name=hashlib.sha256(repr(identity).encode()).hexdigest()
+            cached=folder/(name+'.wav')
+            if cached.exists():
+                check(cached)
+                if stats is not None:
+                    stats['disk_hits']+=1
+                yield cached
+                continue
+        if engine is None:
+            engine=load()
         speak(engine,text,voice,rate,path)
+        if persistent:
+            with tempfile.NamedTemporaryFile(dir=folder, delete=False) as dest:
+                with path.open('rb') as src:
+                    shutil.copyfileobj(src,dest)
+            Path(dest.name).replace(cached)
         yield path
 
 

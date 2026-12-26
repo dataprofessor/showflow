@@ -49,12 +49,18 @@ def retime(scene, edit, fps):
     out=[frames[min(len(frames)-1,int(i*speed))] for i in range(duration)]
     out.extend([frames[-1]]*round(hold*fps))
     bars=[(round(at/speed),key) for at,key in scene['bars'] if round(at/speed)<duration]
+    if edit.get("reuse"):
+        return [out[-1]]*fps, ([(0,bars[-1][1])] if bars else [])
+    lead=edit.get("lead_frames",0)
+    if lead:
+        out[:0]=[out[0]]*lead
+        bars=[(at+lead if at else 0,key) for at,key in bars]
     return out,bars
 
 
-def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,voice_script=None,voice_model=None,voice_rate=1,voice_volume=1,keyboard_volume=None,timeline=None,app_transition=None,dock_style=None,qa=None,background_image=None,clicks=None,spotlight=None,shortcuts=None,watermark=None,intro=None,outro=None,cursor_size=None,draft=False,workers=1,captions=None,caption_theme=None,subtitles=(),sync="scene",caption_style=None,caption_design=None,caption_text_transparency=None,caption_transparency=None,caption_blur=None,caption_fade=None,badge_color=None,caption_font=None,caption_align=None,cursor=None,frame=True,camera=None,
+def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,voice_script=None,voice_model=None,voice_rate=1,voice_volume=1,keyboard_volume=None,timeline=None,app_transition=None,dock_style=None,qa=None,background_image=None,clicks=None,spotlight=None,shortcuts=None,watermark=None,intro=None,outro=None,cursor_size=None,draft=False,workers=1,captions=None,caption_theme=None,subtitles=(),sync="scene",breathing_room=.28,caption_style=None,caption_design=None,caption_text_transparency=None,caption_transparency=None,caption_blur=None,caption_fade=None,badge_color=None,caption_font=None,caption_align=None,cursor=None,frame=True,camera=None,
            browser_padding=None,background=None,caption_position=None,
-           resolution='source',pacing='original',encoder='auto',profile='balanced',speech_options=None,preflight=False,output_fps=None,_review=None):
+           resolution='source',pacing='original',encoder='auto',profile='balanced',speech_options=None,preflight=False,output_fps=None,_review=None,_planned=None,word_captions=False):
     start=monotonic()
     if __package__:
         from . import lesson
@@ -63,8 +69,16 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
         import lesson
         from themes import themed
     subtitles=lesson.formats(subtitles)
-    if sync not in ('scene','action'):
-        raise ValueError("Choose scene or action sync")
+    if sync not in ('scene','action','settled'):
+        raise ValueError("Choose scene, action or settled sync")
+    if isinstance(breathing_room,bool) or not 0<=breathing_room<=10:
+        raise ValueError('Use 0–10 seconds of breathing room')
+    if workers=='auto':
+        import os
+        cpus=len(os.sched_getaffinity(0)) if hasattr(os,'sched_getaffinity') else os.cpu_count() or 1
+        workers=2 if cpus>=8 else 1
+    if workers not in (1,2):
+        raise ValueError('Choose auto, 1 or 2 workers')
     if caption_theme:
         defaults=themed(dict(caption_theme=caption_theme))
         caption_style=caption_style or defaults['caption_style']
@@ -85,6 +99,14 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
         from mission import configure, check_dock
     if dock_style is not None:
         check_dock(dock_style)
+    if info.get("teaching",{}).get("grounding")=="strict":
+        from .teaching import Teaching
+        teaching=Teaching(**info["teaching"])
+        for edit in edits:
+            teaching._check_sources(info.get("teaching_refs",{}).get(str(edit["scene"])))
+        if teaching.verify_result and not any("result" in e.get("stage",[]) and
+                info.get("teaching_evidence",{}).get(str(e["scene"])) and not e.get("reuse") for e in edits):
+            raise ValueError("Keep a verified result in the lesson")
     for idx,edit in enumerate(edits):
         if dock_style is not None:
             edit['dock_style']=dock_style
@@ -131,10 +153,19 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
     if not preflight:
         lesson.check_tracks(target,subtitles)
         target.parent.mkdir(parents=True,exist_ok=True)
+    if word_captions and (not _planned or not all(line.words for line in _planned.values())):
+        raise ValueError('Record with narration=True, word_timing=True and export from the same recorder')
+    if word_captions and (info.get('captions') if captions is None else captions):
+        raise ValueError('Use captions=False with word_captions to avoid overlap')
     speech=dict(requests=0,characters=0,max_requests=0,max_characters=0)
     with tempfile.TemporaryDirectory() as tmp:
         level=keysound.volume(voice_volume)
-        clips=narration.prepare(voice_script,edits,len(info['scenes']),tmp,voice_model,voice_rate,tts=tts,voice=voice,tts_model=tts_model,kokoro_voice=kokoro_voice,stats=speech,dry_run=preflight,**(speech_options or {})) if level and voice_script else {}
+        if _planned is not None and level and not preflight:
+            from .voice_plan import materialize
+            clips=materialize(_planned,edits,tmp,speech)
+            speech['provider']=tts
+        else:
+            clips=narration.prepare(voice_script,edits,len(info['scenes']),tmp,voice_model,voice_rate,tts=tts,voice=voice,tts_model=tts_model,kokoro_voice=kokoro_voice,stats=speech,dry_run=preflight,**(speech_options or {})) if level and voice_script else {}
         if preflight:
             speech['pacing'] = pacing
             speech['captured_holds_s'] = [
@@ -203,12 +234,26 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
                 frames,bars=retime(info['scenes'][n-1],edit,info['fps'])
                 clip=clips.get(len(scenes)+1)
                 before=len(frames)
-                narration.trim_pause(frames,bars,edit,info['fps'],pacing,bool(clip))
+                removed=narration.trim_pause(frames,bars,edit,info['fps'],pacing,bool(clip))
                 clip=lesson.sync_scene(frames,clip,edit,info['fps'],sync,pacing,cap.captions,
-                                       narration.RATE,cap.caption_effects['caption_fade'])
+                                       narration.RATE,cap.caption_effects['caption_fade'],breathing_room)
+                if edit.get("cut_frames"):
+                    cut=edit["cut_frames"]
+                    frames=(frames[:cut]+[frames[-1]]*max(0,cut-len(frames)))
+                    bars=[b for b in bars if b[0]<cut]
                 if clip:
                     clips[len(scenes)+1]=clip
-                timing.append(dict(scene=n, original_s=before/info['fps'], final_s=len(frames)/info['fps']))
+                corrections=[]
+                if len(frames)<before:
+                    corrections.append('trimmed static tail')
+                if len(frames)>before:
+                    corrections.append('extended result hold')
+                timing.append(dict(scene=n,voice_id=edit.get("voice_id",n),corrections=corrections, original_s=before/info['fps'], final_s=len(frames)/info['fps'],
+                                   trimmed_s=removed/info['fps'], extended_s=(len(frames)-before+removed)/info['fps'],
+                                   pause_mode=edit.get('geometry',{}).get('pause_mode','static'),
+                                   cue_s=edit.get('cue_s'),selection_s=edit.get('geometry',{}).get('selection_at'),
+                                   sync=edit.get('sync',sync),voice_start_s=clip[0] if clip else None,
+                                   speech_s=clip[1].stat().st_size/(2*narration.RATE) if clip else 0))
                 if draft or divisor==2:
                     # Carry fractional output frames across cuts to avoid timing drift.
                     offset=(-elapsed)%stride
@@ -228,6 +273,13 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
                     viewport=dict(cap.viewport,height=1080*k) if edits[i].get('native') else cap.viewport
                     edits[i]=tracking_edit(edits[i],frames,fps,viewport,prior)
                     edits[i]['camera']=min(edits[i]['camera'],edits[i].get('max_zoom',3))
+                    if pacing=='adaptive' and edits[i]['camera']>1:
+                        change=edits[i].get('switch_in') or edits[i].get('fade_in')
+                        entering=not prior or change or prior.target==1
+                        leaving=i==len(scenes)-1 or edits[i].get('switch_out') or edits[i].get('fade_out')
+                        if entering and leaving and len(frames)<2.5*fps:
+                            edits[i]['camera']=1
+                            timing[i]['corrections'].append('suppressed short zoom')
                     prior=SimpleNamespace(focus=edits[i].get('focus',(.5,.4)),target=edits[i]['camera'])
                 camera=None
             cap.camera=plan_shots(edits,[len(frames) for frames,_ in scenes],fps,camera)
@@ -273,19 +325,38 @@ def export(root,target,*,kokoro_voice=None,tts=None,voice=None,tts_model=None,vo
             for i, row in enumerate(timing, 1):
                 row.update(start=starts[i], end=starts[i] + cap.lengths[i] / cap.fps)
             voice=list(narration.place(clips,starts))
-            keysound.mux(target,cap,keyboard,voice,level)
-            stats=dict(pacing=pacing,scene_timing=timing,narration=speech,positions=cap.positions,draft=draft,workers=workers,encoder=cap.args[1],**vars(cap.layout),caption_fonts=fonts,caption_style=cap.caption_style,caption_design=cap.caption_design,scenes=len(edits),**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_align=cap.caption_align,cache_hits=cap.hits,switches=cap.switches,frames=tick+cap.title_frames()+sum(cap.switches.values()),fps=fps,seconds=round(monotonic()-start,3))
+            words=[]
+            if _planned and any(line.words for line in _planned.values()):
+                from .word_timing import timeline as word_track, captions as highlight_words
+                words=word_track(_planned,timing)
+            if word_captions:
+                keysound.mux(target,cap,keyboard,voice,level,word_track=highlight_words(words))
+            else:
+                keysound.mux(target,cap,keyboard,voice,level)
+            stats=dict(pacing=pacing,scene_timing=timing,narration=speech,positions=cap.positions,draft=draft,workers=workers,encoder=cap.args[1],**vars(cap.layout),caption_fonts=fonts,caption_style=cap.caption_style,caption_design=cap.caption_design,scenes=len(edits),**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_align=cap.caption_align,cache_hits=cap.hits,transition_cache_hits=getattr(cap,'switch_hits',0),switches=cap.switches,frames=tick+cap.title_frames()+sum(cap.switches.values()),fps=fps,seconds=round(monotonic()-start,3))
+            if "teaching" in info:
+                if __package__:
+                    from .teaching import Teaching
+                else:
+                    from teaching import Teaching
+                stats["teaching"]=Teaching(**info["teaching"])._review(
+                    edits,timing,cap.captions,info.get("teaching_evidence",{}))
+            if words:
+                stats['words']=words
             if output_fps and output_fps!=fps:
                 stats.update(frames=round(stats['frames']*output_fps/fps),fps=output_fps)
             if subtitles:
                 stats['subtitles']=lesson.write_tracks(target,subtitles,edits,timing)
             cap.voice_ends={i:offset+pcm.stat().st_size/(2*narration.RATE)
                             for i,(offset,pcm) in clips.items()}
+            cap.live_extensions={i:r['extended_s'] for i,r in enumerate(timing,1) if r['pause_mode']=='live'}
+            stats['live_extensions_s']=cap.live_extensions
             if qa:
                 if __package__:
                     from .review import inspect
                 else:
                     from review import inspect
+                cap.check_secrets=qa=="privacy"
                 stats['qa_flags']=inspect(cap,target)
             if __package__:
                 from .sources import save_sources
@@ -308,7 +379,7 @@ def main(argv=None):
     p.add_argument('root',type=Path)
     p.add_argument('target',type=Path)
     p.add_argument('--draft',action='store_true',help='Render directly to 720p 30fps for review')
-    p.add_argument('--workers',choices=(1,2),type=int,default=1)
+    p.add_argument('--workers',choices=(1,2,'auto'),type=lambda v: v if v=='auto' else int(v),default=1)
     if __package__:
         from .mission import modes, dock_styles
     else:
@@ -328,7 +399,8 @@ def main(argv=None):
     polish.flags(p)
     add_caption_flags(p)
     p.add_argument('--subtitles',nargs='+',choices=('srt','vtt'),default=())
-    p.add_argument('--sync',choices=('scene','action'),default='scene')
+    p.add_argument('--sync',choices=('scene','action','settled'),default='scene')
+    p.add_argument('--breathing-room',type=float,default=.28)
     add_layout_flags(p)
     p.add_argument('--captions',action=argparse.BooleanOptionalAction,default=None)
     p.add_argument('--frame',action=argparse.BooleanOptionalAction,default=True)

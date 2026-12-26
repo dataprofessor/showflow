@@ -20,13 +20,19 @@ from .verify import verify
 class Agent:
     """Use live documentation headings, a trusted Python director, or a verified lesson."""
     def __init__(self, preset='dataprofessor', narration=False, *, planner=None, env=None,
-                 resolution='4k', fps=60, instructional_detail='standard', dock_style='modern'):
+                 resolution='4k', fps=60, instructional_detail='standard', dock_style='modern',
+                 humanization='instructor', pacing='adaptive', pause_mode='auto', narration_first=False, teaching=None):
         from .mission import check_dock
         self.dock_style=check_dock(dock_style)
         if preset not in (None,'dataprofessor'):
             raise ValueError('Unknown preset')
         self.preset=preset
         self.narration=narration
+        from .teaching import Teaching
+        if teaching is not None and not isinstance(teaching,Teaching):
+            raise TypeError("Use a Teaching instance")
+        self.teaching=teaching
+        self.narration_first=narration_first
         self.planner=planner
         env=env or os.environ.get('RECORDER_LESSON_ENV')
         self.env=Path(env).expanduser() if env else None
@@ -37,11 +43,20 @@ class Agent:
             raise ValueError("Choose beginner, standard or advanced")
         self.profile=load_profile()
         self.profile['instructional_detail']=instructional_detail
-        self.profile['recording'].update(resolution=resolution,fps=fps)
+        self.performance=dict(humanization=humanization,pacing=pacing,pause_mode=pause_mode)
+        self.profile['recording'].update(resolution=resolution,fps=fps,humanization=humanization,
+                                         pace='adaptive' if pacing=='adaptive' else 'natural',pause_mode=pause_mode)
         self.profile['auto_correct']=False
 
     def plan(self,intent,*,browser_only=False):
-        return tutorial.plan_goal(intent,self.profile,browser_only=browser_only)
+        plan=tutorial.plan_goal(intent,self.profile,browser_only=browser_only)
+        if self.teaching:
+            plan["teaching"]=self.teaching.outline()
+            plan["behavior"]=self.teaching.behavior()
+            if plan.get("example")=="csv" and self.teaching.approach=="learn-by-building":
+                from .build_lesson import csv_steps
+                plan["scenes"]=csv_steps(plan["scenes"])
+        return plan
 
     def review(self, plan, observed):
         '''Check reviewed observations against teaching objectives without executing them.'''
@@ -51,6 +66,8 @@ class Agent:
         output=Path(output).resolve()
         name=Path(project).resolve() if project else output.with_suffix('')
         outline=self.plan(intent)
+        if outline.get("window_tour") and not self.planner:
+            raise ValueError("Provide a planner with both live URLs or use Recorder.open(window=...) and switch_window()")
         if isinstance(sources,str):
             sources=[sources]
         if outline.get("workflow") and "repository" in outline["workflow"] and not (lesson or self.planner):
@@ -58,6 +75,8 @@ class Agent:
         if lesson or (not self.planner and outline['requires_execution'] and
                       'streamlit' in intent.lower() and not outline.get('notebook_url') and
                       not any(s['surface']=='notebook' for s in outline['outline'])):
+            if self.teaching and (lesson or self.teaching.approach!="learn-by-building"):
+                raise ValueError("Use learn-by-building with the built-in CSV Streamlit lesson")
             result = self._desktop(intent,output,name,quality,lesson,sources)
             if provenance:
                 from .evidence import sidecar
@@ -73,12 +92,14 @@ class Agent:
                urlsplit(u).username is not None or urlsplit(u).query for u in urls):
             raise ValueError('Use public HTTPS documentation links without credentials or queries')
         style=self.preset=='dataprofessor'
-        with Recorder(name,resolution=self.resolution,fps=self.fps,
-                      browser=Browser(name='none', theme='dark' if style else 'light'),qa=True,
+        with Recorder(name,resolution=self.resolution,fps=self.fps,teaching=self.teaching,
+                      narration=self.narration if self.narration_first else False,
+                      browser=Browser(name='chrome' if outline.get('window_tour') or outline.get('mixed_windows') else 'none', theme='dark' if style else 'light'),qa=True,
                       captions=Caption(enabled=style,position='auto',badge_color='#3A8EEE'),
-                      browser_padding='6%' if style else 0) as rec:
+                      browser_padding='6%' if style else 0,**self.performance) as rec:
             self.project=rec.project
             tools=Tools(rec.page,output)
+            rec._planner_tools=tools
             def docs(url,query='',component='Documentation',version=None):
                 return lookup(rec.page,url,query,component,version)
             if self.planner:
@@ -86,7 +107,7 @@ class Agent:
             else:
                 for url in urls:
                     self._tour(rec,intent,url,docs)
-        return export(self.project,output,narration=self.narration,quality=quality,provenance=provenance)
+        return rec.export(output,narration=self.narration,quality=quality,provenance=provenance)
 
     @staticmethod
     def _tour(rec,intent,url,docs):
@@ -149,8 +170,14 @@ class Agent:
             args=SimpleNamespace(plan=plan_path,root=root,verification=report,env=self.env,
                 caption_text_transparency=None,keyboard_volume=None,chrome_ui_scale=None,
                 app_zoom=None,dock_style=self.dock_style,app_transition='mission-control',draft=False,editor='desktop',output=capture)
+            if self.teaching:
+                self.profile['recording'].update(typing_speed=self.teaching.behavior()["typing_speed"])
             tutorial.capture(args,self.profile)
             self.project=Project.load(capture.with_suffix('.project'))
+            if self.teaching:
+                from .direction import render_lesson
+                return render_lesson(self.project.root,json.loads(capture.with_suffix(".json").read_text()),
+                                     plan,self.teaching,output,self.narration,quality)
             lines={str(i):{'text':step.get('narration',plain(step.get('caption',''))).replace('`','')}
                    for i,step in enumerate(plan['scenes'],1) if step.get('narration',step.get('caption'))}
             if not lesson and len(plan['scenes'])==4:
@@ -160,4 +187,6 @@ class Agent:
                     "In the terminal, type Streamlit run app dot P Y, then press Enter.",
                     "Which day was busiest? Thursday, with two hundred and forty-two visits."),1)}
             (self.project.root/'narration.json').write_text(json.dumps(lines,indent=2))
-            return export(self.project,output,narration=self.narration,quality=quality)
+            return export(self.project,output,narration=self.narration,quality=quality,
+                          pacing=self.performance['pacing'],
+                          sync='settled' if self.performance['humanization']=='instructor' else 'scene')

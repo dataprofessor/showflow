@@ -45,6 +45,10 @@ def tracking_edit(edit, frames, fps, viewport, previous=None):
     points=[(n,pos[:2]) for n,(_,pos) in enumerate(frames) if pos]
     moves=[n for (i,a),(n,b) in zip(points,points[1:]) if a!=b]
     meta=edit.get('geometry',{})
+    # editor_camera cannot apply a pane-local shot without bounds. Do not
+    # pass an invisible zoom on to the next measured selection either.
+    if edit.get('native') and not meta.get('editor_bounds'):
+        return dict(edit, camera=1)
     if edit.get('switch_in') or edit.get('fade_in'):
         previous=None
     speed=float(edit.get('speed',1))
@@ -101,6 +105,22 @@ def tracking_edit(edit, frames, fps, viewport, previous=None):
             elif fits(previous.focus,z,.02) and (nearby or
                     (meta['action']=='scroll' and meta['role']!='code')):
                 focus=previous.focus
+        if edit.get('instructor') and not meta.get('overview'):
+            # Prefer the previous crop while the new target still has ample margin.
+            if previous and previous.target>1 and fits(previous.focus,previous.target,.07):
+                focus,z=previous.focus,previous.target
+            elif detail and not meta.get('page_zoom',1)>1 and fits(focus,1.25,.04):
+                z=1.25
+        # A visible expression already has the selection for emphasis. Apply
+        # this after instructor and previous-shot preferences, only in smart mode.
+        pane = meta.get('editor_bounds')
+        if selection and pane:
+            left, top, right, bottom = pane
+            def visible(box):
+                bx, by, bw, bh = box
+                return left <= bx and top <= by and bx+bw <= right and by+bh <= bottom
+            if visible(meta['box']) and visible(meta.get('context') or meta['box']):
+                z, delay = 1, 0
         if selection and (meta.get('sidebar_resize') or meta.get('panel_resize')):
             z,delay=1,0
         # Limit combined CSS and camera enlargement for already enlarged pages.
@@ -111,7 +131,10 @@ def tracking_edit(edit, frames, fps, viewport, previous=None):
         if meta['action']=='scroll':
             delay=meta['event']+.08
         result=dict(edit,camera=z,camera_delay=delay,focus=focus)
-        if reach and meta['action']!='scroll':
+        if edit.get('instructor') and meta.get('settled_at') is not None:
+            result['camera_delay']=max(0,min(delay,meta['settled_at']-.8*speed))
+            result['camera_ramp']=.8*speed
+        elif reach and meta['action']!='scroll':
             result['camera_ramp']=max(.58,min(1.12,(reach[-1]/fps+.045)*speed-delay))
         return result
     if not points:

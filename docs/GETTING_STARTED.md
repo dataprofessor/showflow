@@ -1,5 +1,7 @@
 # Getting started with Showflow
 
+**First recording?** Follow the installation steps, then run the [Quickstart](#quickstart) to create `tutorial.mp4`. If you prefer a coding agent, [give it the installation prompt](agents/index.md#installation-prompt) and continue once `showflow doctor` passes.
+
 ## Installation
 
 Use **Python 3.11–3.13** in a fresh virtual environment. These steps cover browser recordings. Desktop tutorials have [additional Linux requirements](features/desktop.md#planning-and-recording-a-coding-tutorial).
@@ -27,57 +29,53 @@ Start in an empty working folder. Use an interpreter in the supported range.
 
 ### Install Showflow
 
+For a manual setup, run the three commands below and then [record your first video](#quickstart).
+
 ```sh
-pip install showflow
-```
-
-**Install with an AI agent** — Copy this prompt into Codex, Claude Code or another coding agent on the computer where you’ll record.
-
-```text
-Set up Showflow for browser recording on this computer. Detect my OS
-and use Python 3.11–3.13 in a project virtual environment. Create one
-if needed. Install any missing prerequisites, including FFprobe and
-FFmpeg with libx264 and drawtext. On Linux, check Chromium dependencies.
-
-In the activated environment, run:
 python -m pip install showflow
 python -m playwright install chromium
-python -m pip check
-showflow doctor
-
-Fix any failures and rerun the checks. Skip optional voice downloads.
-Tell me what passed, what’s still blocked and how to reactivate the environment.
-```
-
-**Showflow 0.1.15** includes an optional [recording skill](agents/skills.md). Run `showflow skills --list` to inspect bundled instructions offline. Run `showflow skills` in the project for version-matched links or `showflow skills --global` for cross-project discovery. Add `--yes` for an authorized non-interactive installation.
-
-**Showflow 0.1.13** adds [instructional lower thirds](features/captions.md), single-frame previews, reusable themes and SRT and WebVTT export.
-
-**Showflow 0.1.12** adds [automatic page zoom](features/camera.md#automatic-page-zoom), [read-only rehearsal and recording reports](features/verification.md#rehearse-and-check-a-walkthrough), and [single-scene retakes](features/verification.md#record-a-replacement-scene). To upgrade an existing installation, run `python -m pip install --upgrade showflow`, then `python -m playwright install chromium` and `showflow doctor`.
-
-The package includes [privacy and redaction](features/privacy.md), [visual review](features/review.md) and [scene replacement](projects.md#replace-one-recorded-scene). It also includes [recording presets and verification](features/verification.md), editor and terminal methods, Playwright capture and Linux X11 display recording.
-
-**Optional source install.** To work with the latest checkout, use the following commands in your virtual environment instead of installing from PyPI. If you already have a checkout, run just the final command from its root.
-
-```sh
-git clone https://github.com/dataprofessor/showflow.git
-cd showflow
-python -m pip install .
-```
-
-The wheel includes fonts for captions and inline code. Kokoro ONNX and its Python dependencies are installed even for silent recordings. The voice data is a separate download.
-
-### Set up Chromium and verify the installation
-
-```sh
-python -m playwright install chromium
-showflow --version
 showflow doctor
 ```
 
 The doctor command checks Python, FFmpeg, FFprobe, Pillow and Kokoro ONNX, launches headless Chromium and captures a blank page. It verifies any local narration files without downloading them. A failed dependency check returns exit code 1. An optional voice file notice is safe to ignore for silent recordings.
 
-Showflow probes a blank screenshot before recording. In automatic mode it tries Chromium on PATH if present, then Playwright’s headless shell and full Chromium. The first working browser wins. Doctor reports the version and fallback details. To force full Chromium on a Mac, run `export SHOWFLOW_CHROMIUM=full` and repeat `showflow doctor` in the same terminal. In PowerShell use `$env:SHOWFLOW_CHROMIUM="full"`. Other choices are `auto`, `shell` and `system`. An existing Playwright page stays in its original browser.
+??? info "Install with a coding agent"
+
+    **Install with an AI agent** — Copy this prompt into Codex, Claude Code or another coding agent on the computer where you’ll record.
+
+    ```text
+    Set up Showflow for browser recording on this computer. Detect my OS
+    and use Python 3.11–3.13 in a project virtual environment. Create one
+    if needed. Install any missing prerequisites, including FFprobe and
+    FFmpeg with libx264 and drawtext. On Linux, check Chromium dependencies.
+
+    In the activated environment, run:
+    python -m pip install showflow
+    python -m playwright install chromium
+    python -m pip check
+    showflow doctor
+
+    Fix any failures and rerun the checks. Skip optional voice downloads.
+    Tell me what passed, what’s still blocked and how to reactivate the environment.
+    ```
+
+??? info "Install from source or upgrade"
+
+    **Optional source install.** To work with the latest checkout, use the following commands in your virtual environment instead of installing from PyPI. If you already have a checkout, run just the final command from its root.
+
+    ```sh
+    git clone https://github.com/dataprofessor/showflow.git
+    cd showflow
+    python -m pip install .
+    ```
+
+    The wheel includes fonts for captions and inline code. Kokoro ONNX and its Python dependencies are installed even for silent recordings. The voice data is a separate download.
+
+    **Existing installation?** Run `showflow --version` and check the [changelog](changelog.md). To upgrade, run `python -m pip install --upgrade showflow`, then repeat the Chromium and doctor commands. For optional agent integration, [inspect the bundled skill](agents/skills.md).
+
+??? info "Choose a different Chromium installation"
+
+    Showflow probes a blank screenshot before recording. In automatic mode it tries Chromium on PATH if present, then Playwright’s headless shell and full Chromium. The first working browser wins. Doctor reports the version and fallback details. To force full Chromium on a Mac, run `export SHOWFLOW_CHROMIUM=full` and repeat `showflow doctor` in the same terminal. In PowerShell use `$env:SHOWFLOW_CHROMIUM="full"`. Other choices are `auto`, `shell` and `system`. An existing Playwright page stays in its original browser.
 
 ## Quickstart
 

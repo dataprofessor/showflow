@@ -1,0 +1,327 @@
+"""Named Linux desktop windows sharing a disposable working directory."""
+from contextlib import contextmanager
+from pathlib import Path
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+from urllib.parse import urlsplit
+
+from . import gestures, keysound
+from .desktop import desktop, workbench, UI_SCALE
+from .editor_selection import bounds
+from .privacy import scrub
+from .record import trajectory
+from .studio import SETTINGS, pointer, wait_for
+from .teaching import labels
+from .terminal_lesson import TerminalLesson
+
+
+class Workspace:
+    def __init__(self,rec):
+        self.rec=rec
+        self.root=Path(rec.stack.enter_context(tempfile.TemporaryDirectory()))
+        self.folder=self.root/'streamlit-demo'
+        self.folder.mkdir()
+        self.windows={}
+        self.env=dict(HOME=str(self.root),LANG="C.UTF-8",PATH=os.environ["PATH"],
+                      HISTFILE="/dev/null",SHELL="/bin/bash",USER="lesson")
+        for key in ("XVFB","GI_TYPELIB_PATH","XDG_DATA_DIRS"):
+            if key in os.environ:
+                self.env[key]=os.environ[key]
+
+    def editor(self,name,path):
+        source=Path(path).resolve(strict=True)
+        if not source.is_file() or not re.fullmatch(r"[\w.-]+",source.name):
+            raise ValueError("Choose a simple source filename")
+        text=source.read_text()
+        if scrub(text)!=text:
+            raise ValueError("Remove credentials from the source before capture")
+        folder=self.folder
+        if (folder/source.name).exists():
+            raise ValueError("Return to the existing editor with switch_window")
+        for f in [source,*source.parent.glob("*.csv")]:
+            if not f.is_symlink() and not (folder/f.name).exists():
+                shutil.copyfile(f,folder/f.name)
+        data=self.root/name/"profile"
+        (data/"User").mkdir(parents=True)
+        settings={**SETTINGS,"editor.autoIndent":"none","editor.autoClosingBrackets":"never",
+                  "editor.autoClosingQuotes":"never","editor.formatOnType":False,
+                  "editor.wordBasedSuggestions":"off","editor.dragAndDrop":False,
+                  "extensions.ignoreRecommendations":True,"security.workspace.trust.banner":"never"}
+        if self.rec.cap.toolbar.theme=="light":
+            settings["workbench.colorTheme"]="Default Light Modern"
+        (data/"User/settings.json").write_text(json.dumps(settings))
+        def bind(display, cookie):
+            nonlocal mouse
+            mouse = lambda: pointer(display, cookie, self.rec.stack, density=self.rec.scale)
+        mouse = None
+        url=self.rec.stack.enter_context(desktop(folder,data,self.env,self.rec.scale,on_display=bind))
+        page=workbench(self.rec._pw.chromium,url,self.rec.scale)
+        item=page.locator('.explorer-viewlet').get_by_text(source.name,exact=True).first
+        item.wait_for(timeout=20000)
+        page.wait_for_timeout(1500)
+        dialog=page.locator(".monaco-dialog-box")
+        if dialog.is_visible() and "streamlit-demo" in dialog.inner_text():
+            dialog.get_by_text("Yes, I trust the authors",exact=False).first.click()
+        item.dblclick(timeout=6000)
+        page.locator(".monaco-editor .view-line").first.wait_for()
+        page.wait_for_timeout(800)
+        page.keyboard.press("Escape")
+        self.windows[name]=Editor(self.rec,page,folder/source.name,text)
+        self.windows[name].layout_pointer = mouse
+
+    def terminal(self,name,env,shell):
+        child=dict(self.env,STREAMLIT_SERVER_HEADLESS="true",STREAMLIT_SERVER_ADDRESS="127.0.0.1",
+                   STREAMLIT_SERVER_RUN_ON_SAVE="true",STREAMLIT_BROWSER_GATHER_USAGE_STATS="false",
+                   STREAMLIT_THEME_BASE="light" if self.rec.cap.toolbar.theme=="light" else "dark")
+        if env:
+            bindir=Path(env).resolve(strict=True)/"bin"
+            if not (bindir/"python").exists():
+                raise ValueError("Choose a prepared Python environment")
+            child["PATH"]=str(bindir)+os.pathsep+child["PATH"]
+        lesson=self.rec.stack.enter_context(TerminalLesson(self.folder,child,self.rec.scale,
+                                                           self.rec.environment,shell=shell))
+        self.windows[name]=Terminal(self.rec,lesson)
+
+
+class Native:
+    def __init__(self,rec):
+        self.rec=rec
+        self.cap=rec.cap
+        self.xy=(460,320)
+
+    @contextmanager
+    def scene(self,action,*,caption="",narration=None,stage=None,hold=None,sync="scene",cue=None):
+        rec,c=self.rec,self.cap
+        rec._check()
+        rec.guard.require_result()
+        stages=labels(rec.teaching,stage)
+        if rec.teaching and rec.teaching.grounding=="strict" and not rec._reference:
+            raise ValueError("Check official documentation before recording")
+        if sync not in ("scene","settled","action"):
+            raise ValueError("Invalid scene sync")
+        if hold=="auto":
+            hold=None
+        if hold is not None:
+            from .pacing import duration
+            duration(hold)
+        if cue and (action!="code_selection" or not rec.voice or not narration):
+            raise ValueError("Use a spoken cue with a narrated editor selection")
+        rec._plan_line(narration,cue=cue)
+        start=c.key_start=c.elapsed
+        c.keystrokes=[]
+        g=dict(action=action,role=self.surface,event=0)
+        if self.surface=="terminal":
+            g["box"]=[.01,.05,.78,.32]
+        try:
+            yield g
+            g["settled_at"]=c.elapsed-start
+            c.hold(self.snap(),1.25 if hold is None else hold)
+            c.chapters.append((start,c.elapsed,caption if c.captions else ""))
+            rec.guard.events.append(dict(action=action,outcome=g.get("proof","captured window")))
+            rec._save(action,caption,narration,g,stages)
+            shot=rec.writer.shots[-1]
+            shot.update(sync=sync)
+            shot.update(native=True,surface=self.surface,window_title=self.title,explicit_hold=hold is not None)
+            if rec._pair:
+                shot.update(camera=1, paired_window=list(rec._windows).index(rec._pair.browser_name))
+            if self.surface=="terminal":
+                shot.update(terminal_mode="standalone",camera=1)
+            if g.get("proof"):
+                rec._proof[str(len(rec.writer.shots))]=g["proof"]
+        except Exception:
+            rec.guard.failed=True
+            raise
+
+    def overview(self,**options):
+        with self.scene("show",**options):
+            self.cap.hold(self.snap(),.28)
+
+    def move(self,end,drag=False):
+        rec,c=self.rec,self.cap
+        opts=gestures.settings(rec.plan,{},len(rec.writer.shots))
+        path=list(trajectory(*self.xy,*end,1,rec.plan["cursor_speed"],c.fps,
+                             0 if drag else opts["curve"],0 if drag else opts["overshoot"],opts["approach"]))
+        image=self.snap()
+        for i,(x,y) in enumerate(path or [end]):
+            if self.surface=="editor":
+                self.page.mouse.move(x/self.factor,y/self.factor)
+            if drag and (i%3==0 or i==len(path)-1):
+                image=self.snap()
+            shape = "arrow" if self.rec._pair and not drag and i < len(path)-3 else "text"
+            c.cursor_overrides[len(c.timeline)]=(round(x*c.scale),round(y*c.scale),shape)
+            c.hold(image,1/c.fps)
+        self.xy=end
+
+
+class Editor(Native):
+    surface="editor"
+    title="Visual Studio Code"
+
+    def __init__(self,rec,page,path,text):
+        super().__init__(rec)
+        self.page,self.path,self.text=page,path,text
+        self.factor=UI_SCALE
+
+    def snap(self):
+        if self.rec._pair:
+            pair=self.rec._pair
+            return pair.store(pair.final or pair.compose())
+        i=self.cap.add(self.page.screenshot(type="jpeg",quality=94))
+        self.cap.cursor_samples[i]=None
+        return i
+
+    def select(self,old,g):
+        if not old or self.text.count(old)!=1:
+            raise ValueError("Choose a unique, visible code fragment")
+        target=self.page.locator(".monaco-editor .view-line").filter(has_text=old.splitlines()[0]).first
+        target.wait_for(timeout=4000)
+        region=bounds(target,dict(surface="editor",action="hover",highlight=old))
+        self.move(tuple(v*self.factor for v in region["from"]))
+        self.cap.hold(self.snap(),.18)
+        self.page.mouse.down()
+        try:
+            self.move(tuple(v*self.factor for v in region["to"]),True)
+        finally:
+            self.page.mouse.up()
+        self.page.wait_for_timeout(160)
+        status=self.page.locator(".part.statusbar").inner_text()
+        if not re.search(rf"Col\s+{region['column']}\s*\({region['count']} selected\)",status):
+            raise RuntimeError("VS Code did not confirm the text selection")
+        pane=target.evaluate("""el=>{const r=el.closest('.monaco-editor').getBoundingClientRect();
+            return [r.left/innerWidth,r.top/innerHeight,r.right/innerWidth,r.bottom/innerHeight]}""")
+        g.update(box=region["box"],context=region["context"],role="code",editor_bounds=pane,
+                 event=self.cap.elapsed-self.cap.key_start,proof="verified editor selection")
+        g["selection_at"]=g["event"]
+        self.cap.hold(self.snap(),.32)
+
+    def edit(self,old,new=None,*,append=False,**options):
+        if new is not None and (not isinstance(new,str) or scrub(new)!=new):
+            raise ValueError("Use plain text without credentials")
+        with self.scene("code_selection",**options) as g:
+            if old:
+                self.select(old,g)
+            elif append and self.text:
+                # Collapse any prior selection without retyping the previous step.
+                self.page.keyboard.press("Control+End")
+            elif self.text or not new:
+                raise ValueError("An empty selection requires a blank starter file")
+            else:
+                target=self.page.locator(".monaco-editor .view-line").first
+                box=target.bounding_box()
+                self.move(((box["x"]+4)*self.factor,(box["y"]+box["height"]/2)*self.factor))
+                self.page.mouse.click(*(v/self.factor for v in self.xy))
+            if new is None:
+                return
+            if append:
+                g["event"] = self.cap.elapsed - self.cap.key_start
+            speed=self.rec.plan.get("typing_speed",110)
+            for key,delay in zip(new or "\b",gestures.cadence(new or "\b",speed,len(self.cap.chapters))):
+                keysound.mark(self.cap,key)
+                if key in ("\n","\b"):
+                    self.page.keyboard.press("Enter" if key=="\n" else "Backspace")
+                else:
+                    self.page.keyboard.insert_text(key)
+                self.page.wait_for_timeout(20)
+                self.cap.hold(self.snap(),delay)
+            self.text=self.text.replace(old,new,1) if old else self.text + new
+            g.pop("proof",None)
+
+    def save(self,*,ready_selector=None,timeout=10000,**options):
+        pair=self.rec._pair
+        if ready_selector is not None and (not isinstance(ready_selector,str) or not ready_selector.strip()):
+            raise ValueError("Use a non-empty selector")
+        if not 0 < timeout <= 3600000:
+            raise ValueError("Use a positive timeout up to one hour in milliseconds")
+        if ready_selector and not pair:
+            raise ValueError("A save result selector needs a paired browser")
+        result=pair.page.locator(ready_selector) if ready_selector else None
+        if result is not None and result.is_visible():
+            raise ValueError("Choose a result that is not already visible before saving")
+        with self.scene("save",**options) as g:
+            keysound.mark(self.cap,"Control+s")
+            self.page.keyboard.press("Control+s")
+            wait_for(lambda:self.path.read_text()==self.text,"Saved file differed from typed code",5)
+            if pair:
+                pair.observe_save(result,timeout if result is not None else 1000)
+            else:
+                self.page.wait_for_timeout(200)
+            proof = "saved source and browser change verified" if result is not None else "saved source verified"
+            g.update(proof=proof,saved=True)
+
+
+class Terminal(Native):
+    surface="terminal"
+    title="Terminal"
+
+    def __init__(self,rec,lesson):
+        super().__init__(rec)
+        self.lesson=lesson
+        self.shell=lesson.shell
+        self.mouse=pointer(self.shell.display,self.shell.cookie,self.shell.stack)
+        self.running=False
+
+    def snap(self):
+        i=self.lesson.snapshot(self.cap)
+        self.cap.cursor_samples[i]=None
+        return i
+
+    def command(self,command,check,timeout,expect_output,wait_for_url,**options):
+        if not 0<timeout<=3600:
+            raise ValueError("Use a positive timeout up to one hour")
+        if self.running or not command.strip() or not command.isprintable() or scrub(command)!=command:
+            raise ValueError("Use a free shell and a printable command without credentials")
+        if wait_for_url:
+            url=urlsplit(wait_for_url)
+            if url.username is not None or url.query or url.fragment:
+                raise ValueError("Use a public loopback URL without credentials or queries")
+            if url.scheme!="http" or url.hostname not in ("127.0.0.1","localhost") or not url.port:
+                raise ValueError("Expect a local HTTP server with a port")
+        with self.scene("command",**options) as g:
+            self.move((390,105))
+            self.mouse.move(*self.lesson.pointer_position(390,105),.08)
+            self.mouse.button(1)
+            self.cap.hold(self.snap(),.09)
+            self.mouse.button(0)
+            self.cap.hold(self.snap(),.25)
+            # Keep the prompt readable. Only capture the fresh transcript segment.
+            log=self.shell.transcript
+            start=log.stat().st_size
+            def output():
+                return log.read_bytes()[start:].partition(b"\x1b]133;C\x07")[2]
+            for ch,delay in zip(command,gestures.cadence(command,self.rec.plan.get("typing_speed",115),17)):
+                self.shell._send(ch.encode())
+                keysound.mark(self.cap,ch)
+                time.sleep(.035)
+                self.cap.hold(self.snap(),delay)
+            wait_for(lambda: command.encode() in log.read_bytes()[start:],
+                     "Command was not echoed by the shell",min(5,timeout))
+            self.cap.hold(self.snap(),.25)
+            keysound.mark(self.cap,"Enter")
+            self.shell._send(b"\r")
+            g["event"]=self.cap.elapsed-self.cap.key_start
+            if wait_for_url:
+                wait_for(lambda:wait_for_url.encode() in output(),"Server URL not printed",timeout)
+                with socket.create_connection((url.hostname,url.port),3):
+                    self.running=True
+                g["proof"]="server URL and listener verified"
+                code=0
+            else:
+                end=wait_for(lambda:re.search(rb"\x1b\]133;D;(\d+)\x07",output()),"Command timed out",timeout)
+                code=int(end[1])
+                g["proof"]="shell completion verified"
+            raw=output().split(b"\x1b]133;D;")[0].decode(errors="replace").replace("\r\n","\n").rstrip()
+            if scrub(raw)!=raw:
+                raise ValueError("Possible credential in terminal output")
+            result=subprocess.CompletedProcess(command,code,stdout=raw)
+            if check:
+                result.check_returncode()
+            if expect_output and expect_output not in raw:
+                raise ValueError("Missing expected terminal output")
+            time.sleep(.25)
+            return result

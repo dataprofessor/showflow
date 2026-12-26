@@ -4,7 +4,11 @@ Record a browser walkthrough in Python. Save the capture as an editable project 
 
 You can also [record a standalone terminal](https://github.com/dataprofessor/showflow/blob/master/docs/GETTING_STARTED.md#terminal-recording) using Apple Terminal with zsh on macOS 15+, or Bash or zsh on Linux. Linux also supports the VS Code integrated terminal.
 
-## New in 0.1.15
+## New in 0.1.16
+
+[Time a lesson to its narration](https://dataprofessor.github.io/showflow/features/narration/#give-viewers-time-to-follow-along) with instructor pacing, verified phrase selections and live pauses. Repeat exports can reuse window transitions and optionally cache local Kokoro speech.
+
+## Previously in 0.1.15
 
 Desktop lessons can switch between colorful and monochrome Mission Control Docks or use your own local icon sheet. Showflow includes 35 recorded keyboard sounds and uses a standalone terminal for verified launches without a code walkthrough.
 

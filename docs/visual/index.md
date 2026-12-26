@@ -1,10 +1,20 @@
 # Visual Examples
 
-Compare real recordings of the Streamlit and Python documentation. Choose a setting, play the clips together, then copy the Python script or coding agent prompt.
+Compare real desktop and browser recordings. Choose a setting, play the clips together, then copy the Python script or coding agent prompt.
 
 **Default** marks the library setting for the option being compared. Use the player controls for individual playback or full screen. Videos load on demand.
 
 <div class="sf-gallery" markdown>
+
+<div markdown>
+
+[![VS Code beside a running Streamlit chart](../media/layouts/app5.webp)](layouts.md)
+
+Compare split ratios and watch the pointer arrange VS Code and a live browser page.
+
+[Window layouts](layouts.md)
+
+</div>
 
 <div markdown>
 

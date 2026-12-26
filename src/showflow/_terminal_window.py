@@ -8,7 +8,13 @@ gi.require_version('Gtk','3.0')
 gi.require_version('Vte','2.91')
 from gi.repository import Gtk, Gdk, GLib, Vte, Pango
 
-shell, log, environment = sys.argv[1:]
+shell, log, environment, *crop = sys.argv[1:]
+# Keep the title bar and character cells at native size. Extend the body
+# for a widescreen lesson instead of stretching a shorter window in post.
+top, height = 58, 914
+if crop:
+    left, y, width, h = map(int, crop)
+    top, height = y - 2, h + 4
 ubuntu = environment == "ubuntu"
 background = os.getenv('SHOWFLOW_TERMINAL_COLOR') or ('#300a24' if ubuntu else '#1e1e1e')
 transparency = float(os.getenv('SHOWFLOW_TERMINAL_TRANSPARENCY', '0'))
@@ -53,7 +59,8 @@ def paint(_, cr):
     else:
         fill('#000000')
     cr.paint()
-    rounded(86,58,1876,914,radius)
+    cr.translate(0, top - 58)
+    rounded(86,58,1876,height,radius)
     tint = color(background)
     cr.set_source_rgba(tint.red,tint.green,tint.blue,1-transparency)
     cr.fill_preserve()
@@ -64,17 +71,17 @@ def paint(_, cr):
     cr.fill()
     cr.restore()
     if ubuntu:
-        rounded(86,58,1876,914,radius)
+        rounded(86,58,1876,height,radius)
         fill('#55555a')
         cr.set_line_width(1.5)
         cr.stroke()
     else:
         # Outer keyline and inset reflection follow the same corner centers.
-        rounded(85.5,57.5,1877,915,radius+.5)
+        rounded(85.5,57.5,1877,height+1,radius+.5)
         cr.set_source_rgba(0,0,0,.46)
         cr.set_line_width(1)
         cr.stroke()
-        rounded(86.75,58.75,1874.5,912.5,radius-.75)
+        rounded(86.75,58.75,1874.5,height-1.5,radius-.75)
         highlight = cairo.LinearGradient(0,58,0,972)
         highlight.add_color_stop_rgba(0,1,1,1,.26)
         highlight.add_color_stop_rgba(.14,1,1,1,.19)
@@ -150,13 +157,14 @@ term.set_color_cursor(color('#343434' if light else '#a4a4a4'))
 term.set_cursor_blink_mode(Vte.CursorBlinkMode.OFF)
 term.set_cursor_shape(Vte.CursorShape.BLOCK)
 term.set_cell_height_scale(1.09)
-term.set_size(110,24)
-term.set_size_request(term.get_char_width()*110 + 2,term.get_char_height()*24 + 2)
+rows = (2 * (height - 68)) // term.get_char_height() if crop else 24
+term.set_size(110,rows)
+term.set_size_request(term.get_char_width()*110 + 2,term.get_char_height()*rows + 2)
 image = cairo.ImageSurface(cairo.FORMAT_RGB24,4096,2160)
 paint(None,cairo.Context(image))
 image.write_to_png(log+'.png')
 fixed.put(Gtk.Image.new_from_file(log+'.png'),0,0)
-fixed.put(term,202,228)
+fixed.put(term,202,2*(top+56))
 window.show_all()
 window.get_window().focus(Gdk.CURRENT_TIME)
 term.grab_focus()

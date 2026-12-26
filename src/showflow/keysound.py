@@ -157,7 +157,7 @@ def mix(track, events, level, speech=()):
             track.write(array('h',(max(-32767,min(32767,a+round(b*gain))) for a,b in zip(old,clip))))
 
 
-def mux(target, cap, level, voice=(), voice_volume=1):
+def mux(target, cap, level, voice=(), voice_volume=1, *, word_track=None):
     level = volume(level)
     notes = sorted(events(cap))
     starts=scene_starts(cap)
@@ -183,8 +183,12 @@ def mux(target, cap, level, voice=(), voice_volume=1):
                 mix(track,notes,level,windows)
             if clicks:
                 mix(track,clicks,.38,windows)
+        video=['-c:v','copy']
+        if word_track:
+            (Path(tmp)/'words.ass').write_text(word_track,encoding='utf-8')
+            video=['-vf','ass=words.ass','-c:v','libx264','-preset','veryfast','-crf','16','-threads','4']
         subprocess.run(['ffmpeg','-v','error','-i',str(target),'-f','s16le','-ar',str(RATE),
                         '-ac','1','-i',str(pcm),'-map','0:v:0','-map','1:a:0',
-                        '-c:v','copy','-af','apad','-shortest','-c:a','aac','-ar','48000',
-                        '-b:a','128k','-movflags','+faststart',str(result)],check=True,env=child_env())
+                        *video,'-af','apad','-shortest','-c:a','aac','-ar','48000',
+                        '-b:a','128k','-movflags','+faststart',str(result)],check=True,env=child_env(),cwd=tmp)
         result.replace(target)

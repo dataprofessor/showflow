@@ -122,17 +122,39 @@ def automatic(source, rows, duration, evidence=None):
     return [dict(r,start=t) for r,t in zip(rows,starts)],method
 
 
-def sync_scene(frames, clip, edit, fps, sync, pacing, visible, rate, fade):
-    """Delay the voice to the interaction when requested. Never replay an event."""
-    if sync=='action' and clip:
+def sync_scene(frames, clip, edit, fps, sync, pacing, visible, rate, fade, breathing_room=.28):
+    """Align speech to the recorded action or its settled result without replay."""
+    sync=edit.get('sync',sync)
+    if sync not in ('scene','action','settled'):
+        raise ValueError('Choose scene, action or settled sync')
+    if clip and 'cue_s' in edit:
+        event=edit['geometry']['selection_at']/float(edit.get('speed',1))
+        clip=(max(0,event-edit['cue_s']),clip[1])
+    elif sync!='scene' and clip:
         offset,pcm=clip
-        event=edit.get('geometry',{}).get('event',0)/float(edit.get('speed',1))
+        geometry=edit.get('geometry',{})
+        event=geometry.get('event',0)
+        if sync=='settled':
+            event=geometry.get('settled_at',event)
+        event=event/float(edit.get('speed',1))
         clip=(max(offset,min(event,len(frames)/fps)),pcm)
     minimum=0
-    if visible and edit.get('caption') and (pacing=='reading' or sync=='action'):
+    if visible and edit.get('caption') and (pacing in ('reading','adaptive') or sync!='scene'):
         minimum=reading_time(edit['caption'],'natural')+2*fade
     if clip:
-        minimum=max(minimum,clip[0]+clip[1].stat().st_size/(2*rate)+max(.28,fade))
+        minimum=max(minimum,clip[0]+clip[1].stat().st_size/(2*rate)+max(breathing_room,fade))
+    if pacing=='adaptive':
+        geometry=edit.get('geometry',{})
+        if geometry.get('auto_hold') and not edit.get('explicit_hold'):
+            # Leave a readable result before a switch, even if speech ends early.
+            reading=1.5 if edit.get('switch_out') or edit.get('fade_out') else .85
+            minimum=max(minimum,geometry.get('settled_at',0)/float(edit.get('speed',1))+reading)
+    pause=edit.get("teaching_pause",0)
+    if pause:
+        anchor=edit.get("geometry",{}).get("settled_at",0)/float(edit.get("speed",1))
+        if clip and edit.get("wait_for_viewer"):
+            anchor=max(anchor,clip[0]+clip[1].stat().st_size/(2*rate))
+        minimum=max(minimum,anchor+pause)
     if minimum:
         frames.extend([frames[-1]]*max(0,math.ceil(minimum*fps)-len(frames)))
     return clip

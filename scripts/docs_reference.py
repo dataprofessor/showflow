@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 pages = {
+    "teaching": {"Teaching": "Plan and review browser lessons and a verified Streamlit build."},
     'planning': {'preflight': '**Since 0.1.12.** Check a read-only browser plan and local dependencies.'},
     'privacy': {'Privacy': '**Since 0.1.11.** Mask sensitive browser elements by default.', 'redact_video': '**Since 0.1.11.** Write a separate MP4 with selected regions hidden.'},
     'quick': {'record': 'Capture and export a single MP4 on successful exit.'},
@@ -16,7 +17,7 @@ pages = {
 out = [
     '# Python API reference',
     'Use Python 3.11–3.13 on macOS, Windows or Linux. These signatures follow the repository. '
-    'These examples cover Showflow 0.1.15. '
+    'These examples cover Showflow 0.1.16. '
     'Check your version with `showflow --version`. '
     '[Install or upgrade Showflow](GETTING_STARTED.md#install-showflow).',
 
@@ -25,6 +26,7 @@ out = [
 # The examples use the public package namespace. Signatures come from the source
 # so documenting a new argument never requires importing browser dependencies.
 guides = {
+    "Teaching": "Pass `teaching=Teaching()` to Recorder and use `stage=` on actions. See [lesson approaches](features/teaching.md).",
     'preflight': 'Tutorial outlines receive a structural continuity check only. For browser plans use `inspect=True` to visit the starting URL or `follow=True` to check approved destinations without clicking. See [recording plans](agents/local.md).',
     'Privacy': 'Use CSS selectors to cover additional fields. See [privacy and redaction](features/privacy.md).',
     'redact_video': 'Returns the sample count, regions, mode and audio setting. See [local OCR and manual regions](features/privacy.md).',
@@ -167,6 +169,19 @@ from showflow import {name}
 [Complete Playwright example](features/browser.md#record-an-existing-playwright-page) · [Editable alternative](#recorder)"""
 
 methods = {
+    "Teaching.beginner": ('Beginner with recap. Override any default by keyword.', 'from showflow import Teaching\nlesson = Teaching.beginner(objective="Build a Streamlit chart")'),
+    "Teaching.quick_tip": ('Short advanced demonstration. Override any default by keyword.', 'from showflow import Teaching\nlesson = Teaching.quick_tip(objective="Build a Streamlit chart")'),
+    "Teaching.workshop": ('Learn by building with preview, practice and recap. Override any default by keyword.', 'from showflow import Teaching\nlesson = Teaching.workshop(objective="Build a Streamlit chart")'),
+    "Teaching.troubleshooting": ('Diagnose and fix a failure. Override any default by keyword.', 'from showflow import Teaching\nlesson = Teaching.troubleshooting(objective="Build a Streamlit chart")'),
+    "Teaching.code_along_lesson": ('Pause for hands-on practice. Override any default by keyword.', 'from showflow import Teaching\nlesson = Teaching.code_along_lesson(objective="Build a Streamlit chart")'),
+    "Teaching.dataprofessor": ('Automatic approach with strict source checks. Override any default by keyword.', 'from showflow import Teaching\nlesson = Teaching.dataprofessor(objective="Build a Streamlit chart")'),
+    "Teaching.behavior": ('Inspect guidance, default zoom, typing speed and focus.', 'print(lesson.behavior())'),
+    "Teaching.focus_code": ('Select a literal Python span for this audience.', 'lesson.focus_code("data = read(path)", "path")'),
+    "Teaching.pause_for": ('Compute seconds for a teaching pause.', 'lesson.pause_for("prediction")'),
+    "Recorder.reference": ('Check an official passage before the next strict recording action.', 'rec.reference("https://docs.python.org/3/library/functions.html", "enumerate")'),
+    "Recorder.choreograph": ('Link two or more visible selections to one spoken sentence. Requires local word timing.', 'rec.choreograph("Use Day to label the bars along the bottom, and Visits for height.", [("Day", "Day"), ("Visits", "Visits")], target=code)'),
+    "Teaching.assess": ("Keep optional external feedback separate from measured checks.", 'lesson.assess(stats["teaching"], reviewer=my_reviewer)'),
+    "Teaching.outline": ("Return the expected stages and prompts in order.", "from showflow import Teaching\nprint(Teaching().outline())"),
     'Recorder.report': ('Combine interaction evidence, framing, privacy observations and visual checks. See [recording reports](features/verification.md#read-the-report).', 'report = rec.report()'),
     'Project.rerecord_scene': ('Record a replacement with a callback and insert its last scene in a new project. See [retakes](features/verification.md#record-a-replacement-scene).', 'updated = project.rerecord_scene(2, replacement, output="revised")'),
     'Recorder.verify': ('**Since 0.1.12.** Summarize each recorded action and its evidence in capture order.', 'report = rec.verify()'),
@@ -177,13 +192,18 @@ methods = {
     'Recorder.scroll_to': ('Scroll to a live target.', 'rec.scroll_to("css=h2 >> nth=1")'),
     'Recorder.expect_text': ('Require an exact text match in the viewport.', 'rec.expect_text("The Python Tutorial")'),
     'Recorder.export': ('Write an MP4. Browser projects accept [export options](#export) and return statistics. Native sessions accept only a destination and return a Path.', 'rec.export("demo.mp4")'),
-    'Recorder.open_editor': ('**Linux** — Open a disposable copy of a file and adjacent CSVs in VS Code. Returns None.', 'rec.open_editor("app.py")'),
-    'Recorder.open_terminal': ('Open a terminal first or use integrated Bash after open_editor. Use zsh on macOS 15+ or Bash or zsh on Linux. Returns None.', 'rec.open_terminal(shell="zsh")'),
-    'Recorder.run': ('Run a trusted shell command. Returns CompletedProcess. Set check=False for an expected failure. Timeout is in seconds. In editor mode without a terminal, only launching Streamlit on the open file is supported and returns None.', 'result = rec.run("pwd")'),
-    'Recorder.layout': ('**Linux** — Start capture after opening the editor, launching Streamlit and opening its local URL. Only side-by-side is supported. Returns None.', 'rec.layout("side-by-side")'),
+    "Recorder.teaching_hint": ("Suggest a next step using the recorded stages and verified outcomes.", "print(rec.teaching_hint())"),
+    "Teaching.next_step": ("Recommend the next teaching move based on completed stages and actual evidence.", 'lesson.next_step(["context", "prerequisites"], verified=False)'),
+    'Recorder.open_editor': ('**Linux** — Open a disposable copy of a file and adjacent CSVs in VS Code. Pass window to share it with a named terminal.', 'rec.open_editor("app.py")'),
+    'Recorder.open_terminal': ('Use window for standalone Bash alongside a named editor. With no name open a terminal first or use integrated Bash after open_editor. Use zsh on macOS 15+ or Bash or zsh on Linux. Returns None.', 'rec.open_terminal(shell="zsh")'),
+    'Recorder.run': ('Run a trusted shell command. In a named terminal wait_for_url verifies the printed local URL and listener. Returns CompletedProcess. Set check=False for an expected failure. Timeout is in seconds. In editor mode without a terminal, only launching Streamlit on the open file is supported and returns None.', 'result = rec.run("pwd")'),
+    'Recorder.is_paired': ('True while a named editor and browser share the frame.', 'print(rec.is_paired)'),
+    'Recorder.layout': ('**Linux X11** — Pair an active named VS Code editor with an open browser page. The editor takes 40–60% of the width. A successful pair returns `True`. If the views do not fit, `auto` returns `False` and `side-by-side` raises `ValueError`. Use `single` to expand either window. [Compare window layouts](visual/layouts.md).', 'rec.layout("side-by-side", windows=["code", "app"], ratio=0.5)'),
+    'Recorder.append_code': ('Type one step at the end of a named VS Code file. Speech starts with the typing by default. Use a separate call per explanation and save after the final step.', 'rec.append_code("import pandas as pd\\n", narration="Import pandas.")'),
     'Recorder.replace': ('**Linux** — Replace a unique string during editor capture. Use a distinct alphanumeric ASCII replacement. Returns None.', 'rec.replace("22C55E", "3A8EEE")'),
-    'Recorder.save': ('**Linux** — Save the replacement and wait for the app. Returns None.', 'rec.save()'),
-    'Recorder.open': ('Navigate to a URL and capture the overview. In editor mode, open the local Streamlit server on port 8501 and return None.', 'rec.open("https://docs.python.org/3/")'),
+    'Recorder.save': ('**Linux** — Save and verify the file. In split view supply ready_selector to wait for a new browser result. Returns None.', 'rec.save()'),
+    'Recorder.switch_window': ('Focus an existing named browser, editor or terminal window without reloading and record its overview. Use ready_selector to wait for a visible target.', 'rec.switch_window("app")'),
+    'Recorder.open': ('Use window to open a separate, named browser context. Omitting it navigates the current window. Navigate to a URL and capture the overview. In editor mode, open the local Streamlit server on port 8501 and return None.', 'rec.open("https://docs.python.org/3/")'),
     'Recorder.click': ('Click the matching target.', 'rec.click("Tutorial")'),
     'Recorder.hover': ('Move to the target without clicking.', 'rec.hover("Tutorial")'),
     'Recorder.show': ('Frame a target for reading without activating it.', 'rec.show("css=h1", hold=2)'),
@@ -191,6 +211,8 @@ methods = {
     'Recorder.type': ('Type a string at the insertion point. Avoid sensitive data.', 'rec.type("css=input[name=q]", "pathlib")'),
     'Recorder.press': ('Send a Playwright key name to the target.', 'rec.press("css=input[name=q]", "Enter")'),
     'Recorder.scroll': ('Move up or down by a positive pixel amount. A target switches to scrolling to that element.', 'rec.scroll("down", 350)'),
+    'Recorder.pause': ('Extend the current browser scene. Choose auto, static or live sampling.', 'rec.pause(1.5)'),
+    'Recorder.explain': ('Drag across each visible phrase and synchronize its spoken explanation.', 'rec.explain([("enumerate", "Get a counter and a value.")], target="#enumerate")'),
     'Recorder.highlight': ('Select a literal text match. Scope the search with a CSS selector or locator.', 'rec.highlight("Python", target="h1")'),
     'Recorder.scene': ('Group native sync actions. Yields the page. Optional hold is 0.05–60 seconds.', 'with rec.scene(hold=1) as page:\n    page.goto("https://docs.python.org/3/")'),
     'Project.load': ('Return a Project from a name, directory or Project. Missing metadata raises FileNotFoundError.', 'project = Project.load("tutorial")'),
@@ -220,7 +242,7 @@ def signature(fn):
 
 
 sections = {
-    'recorder': ('Recorder sessions', ['record', 'Recorder']),
+    'recorder': ('Recorder sessions', ['record', 'Recorder', 'Teaching']),
     'project': ('Projects and export', ['Project', 'export']),
     'settings': ('Appearance and sound', ['Browser', 'Camera', 'Cursor', 'Caption', 'Audio', 'Privacy']),
     'narration': ('Speech synthesis', ['Narration']),
@@ -249,7 +271,8 @@ for module, names in pages.items():
                 continue
             key = name + '.' + fn.name
             summary, example = methods[key]
-            out.extend(['### ' + key, '`' + signature(fn) + '`', summary,
+            sig = fn.name if any(ast.unparse(d) == 'property' for d in fn.decorator_list) else signature(fn)
+            out.extend(['### ' + key, '`' + sig + '`', summary,
                         f'```python\n{example}\n```'])
         out.append(f'[View source](https://github.com/dataprofessor/showflow/blob/master/src/showflow/{module}.py#L{node.lineno})')
 
@@ -279,7 +302,7 @@ for slug, (title, names) in sections.items():
         index.append(' · '.join(links))
     page = '\n\n'.join(blocks) + '\n'
     page = re.sub(r'\]\(#(\w+)\)', api_link, page)
-    page = re.sub(r'\]\((features/|tutorials/|agents/|projects.md|GETTING_STARTED.md)', r'](../\1', page)
+    page = re.sub(r'\]\((features/|tutorials/|visual/|agents/|projects.md|GETTING_STARTED.md)', r'](../\1', page)
     (directory / f'{slug}.md').write_text(page, encoding='utf-8')
 
 (root / 'docs/reference.md').write_text('\n\n'.join(index) + '\n', encoding='utf-8')

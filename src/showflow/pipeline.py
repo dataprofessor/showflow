@@ -7,6 +7,7 @@ else:
     import polish
 import base64
 import hashlib
+from functools import lru_cache
 import json
 import os
 import shutil
@@ -41,6 +42,20 @@ else:
 PRESETS = {'preview':'ultrafast','fast':'ultrafast','balanced':'superfast','quality':'veryfast'}
 
 
+def frame_clock(stamps):
+    """Bound FFmpeg expression depth even with hundreds of variable typing holds."""
+    terms=["N"]
+    previous=-1
+    for index,stamp in enumerate(stamps):
+        gap=stamp-previous-1
+        if gap:
+            terms.append(f"{gap}*gte(N,{index})")
+        previous=stamp
+    while len(terms)>1:
+        terms=["("+"+".join(terms[i:i+8])+")" for i in range(0,len(terms),8)]
+    return terms[0]
+
+
 def compact(frames, bars, shot, fade):
     """Render one copy of static holds, preserving every moving or fading frame."""
     last=len(frames)-1
@@ -52,11 +67,7 @@ def compact(frames, bars, shot, fade):
             keep.append(i)
     if len(keep)==len(frames) or len(keep)<fade*4:
         return frames,bars,shot,None
-    clock='N'
-    for j in range(1,len(keep)):
-        gap=keep[j]-keep[j-1]-1
-        if gap:
-            clock+=f'+{gap}*gte(N,{j})'
+    clock=frame_clock(keep)
     if len(clock)>8000:
         return frames,bars,shot,None
     if shot:
@@ -96,7 +107,29 @@ def position_expr(points, axis):
             f'{position_expr(points[:mid],axis)},{position_expr(points[mid:],axis)})')
 
 
+@lru_cache(maxsize=16)
+def benchmark_encoders(preset, scale, fps):
+    """Time actual encode jobs once per size and preset. Ignore unusable devices."""
+    scores={}
+    for name in ('cpu','h264_nvenc','h264_videotoolbox','h264_qsv','h264_amf'):
+        try:
+            args=encoder_args(name,preset,scale,fps)
+            start=monotonic()
+            subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',
+                f'testsrc2=s={1920*scale}x{1080*scale}:r={fps}','-frames:v','24',
+                *args,'-f','null','-'],capture_output=True,check=True,timeout=12,env=child_env())
+            scores[name]=monotonic()-start
+        except (RuntimeError,subprocess.SubprocessError):
+            continue
+    if not scores:
+        raise RuntimeError('No working H.264 encoder')
+    return scores
+
+
 def encoder_args(name, preset, scale, fps):
+    if name=='benchmark':
+        scores=benchmark_encoders(preset,scale,fps)
+        name=min(scores,key=scores.get)
     cpu = ['-c:v','libx264','-threads','4','-preset',preset,'-crf','16','-pix_fmt','yuv420p']
     if name == 'cpu':
         return cpu
@@ -329,7 +362,7 @@ class Pipeline(Capture):
             h.update(Path(__file__).with_name("camera.py").read_bytes())
             h.update(Path(polish.__file__).read_bytes())
             h.update(json.dumps([self.style,self.edits.get(index,{}).get('geometry')],sort_keys=True).encode())
-            h.update(repr((self.layout,edit.get('desktop'))).encode())
+            h.update(repr((self.layout,edit.get('desktop'),'paired_window' in edit)).encode())
             if edit.get('desktop'):
                 h.update(Path(__file__).with_name('macdesk.py').read_bytes())
             h.update(Path(__file__).with_name("layout.py").read_bytes())
@@ -383,11 +416,7 @@ class Pipeline(Capture):
                 previous=key
         stamps.append(len(frames))
         data.append(data[-1])
-        expr='N'
-        for n,stamp in enumerate(stamps):
-            gap=stamp-(stamps[n-1]+1 if n else 0)
-            if gap:
-                expr+=f'+{gap}*gte(N,{n})'
+        expr=frame_clock(stamps)
         cmd=['ffmpeg','-v','error','-y','-filter_complex_threads','2',
              '-threads','2','-f','image2pipe','-framerate',str(self.fps),'-vcodec','mjpeg','-i','pipe:0']
         filters=f"[0:v]setpts='{expr}',fps={self.fps},setsar=1,format=yuv420p"
@@ -437,7 +466,8 @@ class Pipeline(Capture):
                 filters+=(f',scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,'
                           f'pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x111b30,setsar=1')
         filters=decorate(cmd,filters,work,bars,k,inset,window)
-        filters=self.layout.place(cmd,filters,work,k,scaled=bool(window),desktop=tuple(edit.get('desktop',())))
+        filters=self.layout.place(cmd,filters,work,k,scaled=bool(window),desktop=tuple(edit.get('desktop',())),
+                                  paired='paired_window' in edit)
         filters=captions.overlay(cmd,filters,work,index,subtitle,k,**self.caption_effects,caption_transparency=edit.get("caption_transparency",self.caption_transparency),
                                  duration=len(frames)/self.fps,total=self.total,fps=self.fps,align=align,top=top,layout=self.layout)
 

@@ -15,10 +15,11 @@ hide:
 
 Record a browser walkthrough once. Export a silent demo, add a voiceover or share a looping GIF without repeating the clicks.
 
-[Record your first video](GETTING_STARTED.md#quickstart){ .md-button .md-button--primary }
+[Install and record your first video](GETTING_STARTED.md#installation){ .md-button .md-button--primary }
 
 [Explore tutorials →](tutorials/index.md){ .sf-link }
 [Visual Examples →](visual/index.md){ .sf-link }
+[Use a coding agent →](agents/index.md){ .sf-link }
 
 </div>
 
@@ -44,11 +45,7 @@ python -m playwright install chromium
 showflow doctor
 ```
 
-**Showflow 0.1.15** · [Choose a Dock style](features/desktop.md#dock-styles) · [Install a recording skill and check tutorial transitions](agents/skills.md).
-
-**Showflow 0.1.13** · [Compare six caption themes](features/captions.md#themes-and-previews), [time captions and export subtitles](features/captions.md#timing-and-subtitles) or [reuse a series configuration](features/captions.md#reuse-settings-across-a-series).
-
-**Browser tools** · [Rehearse a walkthrough](features/verification.md#rehearse-and-check-a-walkthrough), [fit the page automatically](features/camera.md#automatic-page-zoom) and [retake one scene](features/verification.md#record-a-replacement-scene).
+Once `showflow doctor` passes, [record a browser demo](GETTING_STARTED.md#quickstart) on macOS, Windows or Linux. For VS Code beside a browser, [prepare a Linux X11 desktop](GETTING_STARTED.md#desktop-capture) locally or in the cloud. [Compare window layouts](visual/layouts.md).
 
 **Install with an AI agent** — Copy this prompt into Codex, Claude Code or another coding agent on the computer where you’ll record.
 

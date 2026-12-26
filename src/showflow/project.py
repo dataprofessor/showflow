@@ -85,7 +85,9 @@ class Project:
                 clock+=d
                 cursor=cursor_override or samples.get(i,cursor)
                 frames.extend([(key,cursor)]*(round(clock*cap.fps)-n))
-            self.scene(frames,unique,cap.toolbar.interval(round(start*cap.fps),round(end*cap.fps)))
+            native=self.shots[len(self.timeline)].get("native")
+            bars=[] if native else cap.toolbar.interval(round(start*cap.fps),round(end*cap.fps))
+            self.scene(frames,unique,bars)
 
     def finish(self):
         if not self.info['layered'] or hasattr(self.cap,'cursor_samples'):

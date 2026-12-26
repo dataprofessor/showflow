@@ -10,6 +10,7 @@
 | Choose compact captions or instructional lower thirds | [Captions](features/captions.md) |
 | Change the browser frame, theme or background | [Frames and backgrounds](features/appearance.md) |
 | Tune movement, typing and sound | [Cursor and keyboard sounds](features/cursor.md) |
+| Plan and review a lesson | [Teaching](features/teaching.md) |
 | Add local or hosted speech | [Narration](features/narration.md) |
 | Render another version or speed up exports | [Export and performance](features/export.md) |
 | Write a reusable sequence of actions | [Recording plans](features/plans.md) |

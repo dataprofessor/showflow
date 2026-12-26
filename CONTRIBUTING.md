@@ -47,7 +47,10 @@ From the repository root with Python 3.12, run the following in a virtual enviro
 python -m pip install -r requirements-docs.txt
 python scripts/docs_reference.py
 zensical build --strict
-zensical serve
+python scripts/docs_markdown.py
+python -m http.server 8000 --directory site --bind 127.0.0.1
 ```
+
+The last command previews the published files at http://127.0.0.1:8000/. For live editing use `zensical serve`. After a build, `scripts/docs_markdown.py` adds Markdown downloads and `site/llms.txt` and checks navigation against every built page.
 
 Edit pages in `docs/` and navigation in `zensical.toml`. For API pages, edit the explanations and examples in `scripts/docs_reference.py`. Regenerate `docs/reference.md` and `docs/api/` after changing public signatures. The [Documentation workflow](.github/workflows/docs.yml) builds the site and publishes it to GitHub Pages on relevant pushes to `master`. To publish manually, select **Actions → Documentation → Run workflow** on `master`. The repository's Pages source must be **GitHub Actions**.

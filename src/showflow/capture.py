@@ -60,7 +60,7 @@ class Capture:
     def save(self, i, now, data):
         (self.root / f'{i}.jpg').write_bytes(data)
         with Image.open(BytesIO(data)) as im:
-            if self.scale == 2 and im.size != tuple(self.viewport.values()):
+            if self.scale == 2 and im.size not in (tuple(self.viewport.values()), (3840,2160)):
                 raise ValueError(f'Unexpected 4K source dimensions {im.size}')
             im.draft('L', (96, 60))
             thumb = im.convert('L').resize((96, 60))

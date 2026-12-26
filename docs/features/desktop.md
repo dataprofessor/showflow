@@ -13,7 +13,8 @@ The supervising agent interprets the goal, reviews official sources and selects 
 ### Where to record
 
 - Open an existing `.ipynb` in [Google Colab](https://research.google.com/colaboratory/faq.html). The agent accepts accessible Colab URLs or public GitHub notebook links. For local files, obtain an accessible link or explicit permission before uploading. Verification with nbclient happens off camera and makes no claim of execution on a Colab runtime.
-- Use a real standalone terminal application for CLI commands by default. Use the integrated terminal only when showing code in desktop VS Code. Click the prompt before typing. After `streamlit run`, keep the successful startup and printed local URL visible. Open that URL in the browser, then show a four-finger swipe up into Mission Control, move the pointer to the browser preview, select it and expand it. Verify the running app. Never cut directly from the command to the app or invent a missing window. Showflow renders this macOS-style gesture from the two captured windows. It does not send a physical trackpad gesture.
+- For every switch to another window, including a return to a previous window or a switch between windows of the same app, show a four-finger swipe up into Mission Control. Move the pointer to the destination preview, select it and let it expand before interacting. Use both real window captures. Report missing captures instead of inventing a window. Keep tab changes, pane changes and VS Code integrated terminal focus continuous within one window. Use a cut or fade only when explicitly requested.
+- Use a real standalone terminal application for CLI commands by default. Use the integrated terminal only when showing code in desktop VS Code. Click the prompt before typing. After `streamlit run`, keep the successful startup and printed local URL visible. Open the reported URL in the browser and verify the running app after the switch. Showflow renders this macOS-style gesture from the two captured windows. It does not send a physical trackpad gesture.
 - Explain a Streamlit app's Python file in VS Code. Keep the same editor open while launching the verified app in the [integrated terminal](https://code.visualstudio.com/docs/terminal/basics) with a [Bash profile](https://code.visualstudio.com/docs/terminal/profiles). Show the running app in Chromium after the server responds. CSV input alone does not add a notebook scene.
 - In a mixed lesson, set the notebook scene's `url` to its accessible Colab or public GitHub link and choose a target from the actual Colab page. The notebook is never copied into the VS Code workspace. Use the live agent for a standalone notebook.
 
@@ -114,3 +115,77 @@ Run verification against the **finished** app. In a trusted tutorial plan use an
 ```
 
 The recorder works backward from the verified result to prepare the initial temporary file. It selects the old text, enters the new text with variable timing, saves and compares the actual file with the planned result. Replacements must be printable single-line fragments and precede launch. Longer fragments over 45 characters are inserted together. The original file stays unchanged. The launch step verifies the final file again before running Streamlit. A failed comparison stops the recording. Review the captured frames and the selected MP4 in the corrections report.
+
+## Switch between a web app and a notebook
+
+Keep the app and notebook in separate browser windows so viewers can follow a round trip. Start both services before this example. Use the live URLs and visible selectors from your session. The example assumes an executed JupyterLab notebook with a table and a Streamlit bar chart.
+
+```python
+from showflow import Recorder
+
+with Recorder("visits", browser_padding="5%", background="tide") as rec:
+    rec.open(app_url, window="app", ready_selector=".mark-rect.role-mark")
+    rec.open(notebook_url, window="jupyter", ready_selector=".jp-OutputArea-output table")
+    rec.expect_text("242")
+    rec.switch_window("app", ready_selector=".mark-rect.role-mark")
+
+rec.export("visits.mp4")
+```
+
+For Google Colab, use an accessible notebook URL, `window="colab"` and a visible marker from that notebook. Never upload files or record a login without approval. Each name creates an isolated browser context with separate cookies. Use public labels because they appear in the overview. The original unnamed window is `main`. Use this API with a Recorder-managed browser. External Playwright pages and raw desktop capture have separate lifecycles.
+
+`open` navigates. Omit the window name to stay in the active window. `switch_window` returns without reloading. Export uses the two captured views to animate a four-finger swipe, pointer selection and expansion. Same-window actions stay continuous. To override the default, pass `app_transition="cut"` or `"fade"` to export.
+
+## Record a five-window dashboard tutorial
+
+On Linux X11, use named windows to combine browser sessions, the native VS Code workbench and a standalone GTK/VTE terminal in a single editable project. Each new name gets a position in the Mission Control overview. The overview uses the last recorded view of each previous window. It never shows a future scene before the window is introduced. When a window returns, Showflow captures its current state.
+
+Prepare the desktop and Python environment above, plus the VTE dependencies for standalone terminal capture. Install the words extra and run `showflow download` for local Kokoro speech. From a trusted checkout, execute `src/showflow/examples/csv/explore.ipynb` in JupyterLab with the adjacent `visits.csv`. Save it with the table output visible. Provide its accessible URL in `NOTEBOOK_URL` privately. Port 8501 must be available.
+
+Run [the full example](https://github.com/dataprofessor/showflow/blob/master/examples/dashboard_windows.py) with `python examples/dashboard_windows.py`. It opens on the notebook data, types imports and data loading in separate narrated steps, then visits the chart reference before adding the chart. It launches the app and changes the bar color in the original editor. The notebook is a prerequisite. The script does not upload it or sign in to a service.
+
+For your own walkthrough, use the following pattern with a reviewed app file and a prepared environment. Choose lowercase window names and reuse them exactly in `switch_window` and `layout`. Names are case-sensitive.
+
+```python
+from showflow import Recorder
+
+with Recorder("project", resolution="1080p", fps=60, browser_padding="5%") as rec:
+    rec.open(notebook_url, window="jupyter", ready_selector=".jp-OutputArea-output table")
+    rec.open(docs_url, window="docs")
+    rec.open_editor("app.py", window="code")
+    rec.highlight("st.bar_chart")
+    rec.open_terminal(window="terminal", env=".lesson-env")
+    rec.run("streamlit run app.py", wait_for_url="http://127.0.0.1:8501")
+    rec.open("http://127.0.0.1:8501", window="app", ready_selector=".mark-rect.role-mark")
+    rec.switch_window("code")
+    rec.layout("side-by-side", windows=["code", "app"], ratio=0.6)
+    rec.replace("#3A8EEE", "#16B88D")
+    rec.save(ready_selector='path[fill="#16B88D" i] >> nth=4')
+    rec.expect_text("920")
+    rec.layout("single", window="app")
+
+rec.export("draft.mp4", quality="draft", workers=2)
+rec.export("tutorial.mp4", quality="fast", workers=2, qa="privacy")
+```
+
+The editor and shell share a disposable directory with a copy of the source and adjacent CSV files. Pass an empty file and use `rec.replace("", source)` to type from scratch. Later replacements must start on a visible line and match one unique fragment. A save verifies the file against the requested content. Shell commands run on the host with your permissions. Review them first. A disposable directory is not a security boundary. Named native windows require a managed Recorder and Linux desktop tools. Unnamed desktop calls retain their existing workflow.
+
+Use `wait_for_url` for a long-lived local HTTP server. The recorder checks the address in the terminal output and connects to its port. Follow that with a visible browser check. A running server occupies its shell. Use a different named terminal to run more commands.
+
+With `qa="privacy"`, local Tesseract checks a representative frame per scene for likely credentials. This adds review warnings. It does not blur the output or guarantee that every secret is found. Inspect the exported video before sharing, especially terminal output, other windows in the overview and notebook cells.
+
+With smart camera framing, a VS Code selection stays at the original scale when the selected text and its surrounding lines fit inside the measured editor pane. The drag highlight draws attention to the code. Set a numeric camera zoom at export to override this behavior. Standalone terminal scenes in a lesson use a 16:9 capture area so text and window controls keep their proportions.
+
+## Show a code change beside its result
+
+[Compare window layouts](../visual/layouts.md) to see split ratios, window pairs and transitions from real captures.
+
+Use this layout when an edit changes a live browser view. Open the page first and switch back to the named editor through Mission Control. The editor must be active. The first name goes on the left. The second names the existing browser session. Use a ratio from 0.4 to 0.6 for the editor. The recorder checks the visible lines at their original font size and checks the browser width. When the sidebar is open, the pointer clicks the VS Code sidebar toggle before resizing. If a line is too long, give the editor more width or use a single window. The dashboard example uses a 60/40 split.
+
+- `rec.layout("side-by-side", windows=["code", "app"])` requests the split and raises if it won't fit.
+- `rec.layout("auto", windows=["code", "app"])` returns `False` and restores the original sizes if either view is too narrow. In that case save normally, then use `switch_window("app", ready_selector=...)`.
+- With `Recorder(layout="auto", teaching=Teaching())`, returning from a browser to a named editor with `stage="refinement"` tries this layout automatically. Check `rec.is_paired` before requesting a paired save. The default is single window.
+- While paired, `rec.save(ready_selector=..., timeout=10000)` checks that the target starts hidden or absent, verifies the saved source, captures the live page while it updates and waits for the new target. Use a selector unique to the changed state. The timeout is in milliseconds. A save without a selector samples the browser for one second and only verifies the file.
+- Use `rec.expect_text("920")` to check a value that should stay unchanged. Call `rec.layout("single", window="app")` to expand the visible page before interacting with it. Choose `window="code"` to expand the editor instead.
+
+This feature pairs one named desktop VS Code window with one managed browser page on Linux X11. Both views are sampled during editing. A fast rerun may complete between samples. The layout uses mouse gestures by default. The pointer resizes VS Code by its right edge, grabs the exposed browser title bar and positions the browser alongside the code. To expand a view, the pointer drags the shared edge back across the desktop. Showflow drives an X11 pointer on a private display and uses the measured drag to resize the live views and position their captured frames. Window decorations and stacking are composed by Showflow. This works without touching the user's own desktop.

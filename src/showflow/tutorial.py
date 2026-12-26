@@ -8,9 +8,11 @@ import json
 from pathlib import Path
 import re
 if __package__:
+    from .mission import window_key
     from .preferences import load_profile
     from .notebook_route import notebook_link
 else:
+    from mission import window_key
     from preferences import load_profile
     from notebook_route import notebook_link
 
@@ -39,20 +41,18 @@ def _terminal_choices(plan, words):
             if row.get('stage') in ('launch','run'):
                 rows.insert(i,dict(surface='editor',tool='VS Code',objective='Show the relevant source in desktop VS Code.'))
                 break
+    separate="standalone" in words or "separate terminal" in intent.lower()
     editor=False
     for row in rows:
         if row['surface']=='editor':
             editor=True
         if row['surface']=='terminal':
-            row.update(terminal_mode='integrated' if editor else 'standalone',tool='Bash' if editor else 'Terminal')
+            integrated=editor and not separate
+            row.update(terminal_mode='integrated' if integrated else 'standalone',tool='Bash' if integrated else 'Terminal')
             if not row.get('stage'):
-                row['objective']='Click the integrated Bash prompt and show the command and output.' if editor else 'Show the command and output in a standalone terminal.'
-        if row['surface']=='app' and 'streamlit' in words:
-            plan['app_transition']='mission-control'
-            row.update(transition='mission-control')
-            row['objective']=('Wait for successful startup and the printed URL. Swipe up with four fingers, '
-                              'select the browser preview in Mission Control and expand it. '+row['objective'])
-            break
+                row['objective']='Click the integrated Bash prompt and show the command and output.' if integrated else 'Show the command and output in a standalone terminal.'
+        if not plan.get("window_tour") and row["surface"]=="app" and row.get('stage') in (None,'localhost') and 'streamlit' in words:
+            row['objective']='Wait for successful startup and the printed URL. '+row['objective']
     if not editor:
         plan['references_needed']=[t for t in plan['references_needed'] if t!='VS Code']
     for scene in plan.get('scenes',[]):
@@ -60,14 +60,33 @@ def _terminal_choices(plan, words):
             scene['terminal_mode']='integrated' if editor else 'standalone'
             if not editor:
                 scene.update(target='Terminal',sources=[k for k in scene['sources'] if k!='term'])
-        if scene['surface']=='app':
-            scene['transition']='mission-control'
+    # The first outline item is off-camera research. Output stays in the current shell.
+    for outline_only,sequence in ((True,rows[1:]), (False,plan.get('scenes', []))):
+        previous=None
+        for step in sequence:
+            if step['surface']=='output':
+                continue
+            if step.get("surface")=="terminal" and step.get("terminal_mode")=="integrated" and step.get("window"):
+                step["window"]="editor"
+            current=window_key(step)
+            if outline_only and current[0] in ('browser','app'):
+                # Two browser tasks in a high-level outline can share a window.
+                current=('browser',None)
+            if previous is not None and current!=previous:
+                plan['app_transition']='mission-control'
+                step['transition']='mission-control'
+                if 'objective' in step:
+                    step['objective']+=(' For the window switch, swipe up with four fingers, '
+                                        'select the destination preview in Mission Control and let it expand.')
+            previous=current
 
 
 def plan_goal(intent,profile,*,browser_only=False):
     if not intent.strip():
         raise ValueError('Describe the intended result')
     words=set(re.findall(r'[a-z0-9]+',intent.lower()))
+    if 'jupyterlab' in words:
+        words.add('jupyter')
     chart=bool(words & {'chart','plot','visualize','graph'})
     docs=browser_only or bool(words & {'docs','documentation','tour'})
     notebook=bool(words & {'ipynb','notebook','jupyter','colab'})
@@ -127,6 +146,54 @@ def plan_goal(intent,profile,*,browser_only=False):
             plan['next_action']='Inspect the real README, runtime, OS, files and manifest before selecting commands'
         if 'open' not in workflow:
             plan['requires_execution']=True
+    if notebook and "streamlit" in words and not workflow:
+        # A tour of two already running tools needs no build or terminal scenes.
+        text=intent.lower()
+        jupyter="jupyter" in words and "colab" not in words and "ipynb" not in words and not plan.get("notebook_url")
+        destination="Jupyter" if jupyter else "Google Colab"
+        if (words & {"switch","switching","compare","tour","show","running","transition"}
+                and not words & {"build","create","install","launch","run","start","edit","write","clone","terminal","code"}):
+            app=dict(surface="app",tool="Browser",window="app",objective="Show the running Streamlit app and verify its output.")
+            book=dict(surface="notebook",tool=destination,window="jupyter" if jupyter else "colab",
+                      objective=f"Show the relevant cell and output in a separate {destination} browser window.")
+            pair=[app,book]
+            if re.search(r"\b(?:colab|jupyter(?:lab)?|notebook|ipynb)\b",text).start()<text.index("streamlit"):
+                pair.reverse()
+            if re.search(r"\b(?:back|return)\b",text):
+                pair.append(dict(pair[0],objective="Return to the original window and verify its preserved state."))
+            plan.update(outline=[plan["outline"][0],*pair],requires_execution=False,
+                        references_needed=["streamlit",destination],
+                        next_action="Confirm both live URLs. Use Recorder.open with separate window names and switch_window for returns.")
+            plan["window_tour"]=True
+        elif (not browser_only and words & {"build","create","edit","write"}
+              and words & {"docs","documentation","reference"}):
+            # A request for on-screen docs alongside a build is not a docs-only tour.
+            names=["docs","notebook","editor","terminal","app"]
+            jobs=["Consult the official API reference on screen.",
+                  f"Inspect the actual data and cell output in {destination}.",
+                  "Write and save the app in a disposable VS Code workspace.",
+                  "Run the app from the shared working directory.",
+                  "Verify the live app against the notebook output."]
+            surfaces=["browser","notebook","editor","terminal","app"]
+            tools=["Browser",destination,"VS Code","Terminal","Browser"]
+            steps=[dict(window=n,surface=s,tool=t,objective=o)
+                   for n,s,t,o in zip(names,surfaces,tools,jobs)]
+            docs, book, editor, terminal, app = steps
+            docs_first = re.search(r"\b(?:docs|documentation|reference) first\b|\b(?:start|begin|open) (?:with |on )?(?:the )?(?:streamlit )?(?:docs|documentation|reference)\b", text)
+            if not docs_first:
+                steps = [
+                    dict(book, objective=f"Introduce the problem over the visible data in {destination}."),
+                    dict(editor, objective="Type imports and data loading in separate narrated steps. Finish each before explaining the next."),
+                    dict(docs, objective="Show the official reference while explaining the API you are about to use."),
+                    dict(editor, objective="Apply the API in the same file and verify the save."),
+                    terminal, app,
+                ]
+            if words & {"modify","change","update","return","refine","edit"}:
+                steps.extend([dict(editor,objective="Change the saved code in the original editor."),
+                              dict(app,objective="Verify the update in the original browser window.")])
+            plan.update(outline=[plan["outline"][0],*steps],mixed_windows=True,requires_execution=True,
+                        references_needed=["streamlit",destination,"VS Code","Bash"],
+                        next_action="Inspect the real files, confirm notebook access and use a supervised named-window recording.")
     _terminal_choices(plan,words)
     plan['continuity']=evaluate(plan,browser_only=browser_only)
     return plan

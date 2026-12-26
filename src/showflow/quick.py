@@ -22,7 +22,7 @@ def presets():
 
 @contextmanager
 def record(output, *, preset="tutorial", project=None, theme=None, narration=None,
-           config=None, subtitles=(), sync="scene",
+           config=None, narration_first=False, subtitles=(), sync=None,
            quality="balanced", provenance=False, authenticity="strict", dry_run=False,
            rehearsal=False, quality_check=None, **options):
     """Record browser scenes and export once, after the block succeeds."""
@@ -63,6 +63,10 @@ def record(output, *, preset="tutorial", project=None, theme=None, narration=Non
     if theme is not None:
         browser = replace(browser, theme=theme)
     settings.setdefault("qa", True)
+    if narration_first or settings.get('word_timing'):
+        settings['narration']=narration
+        if sync is not None:
+            settings['sync']=sync
     rec = Recorder(project or path.with_suffix(""), browser=browser, provenance=provenance,
                    authenticity=authenticity, quality_check=quality_check, **settings)
     rec.auto_labels = rec.plan["captions"] or bool(narration)
@@ -76,8 +80,8 @@ def record(output, *, preset="tutorial", project=None, theme=None, narration=Non
         with rec:
             yield rec
     if rec.desktop:
-        if narration or subtitles or sync!="scene":
+        if narration or subtitles or sync not in (None,"scene"):
             raise ValueError("Use Caption.apply for timed desktop captions and subtitles")
         rec.export(path)
     else:
-        rec.export(path, quality=quality, narration=narration, subtitles=subtitles, sync=sync)
+        rec.export(path, quality=quality, narration=narration, subtitles=subtitles, sync=sync or rec.export_defaults.get("sync","scene"))

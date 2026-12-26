@@ -36,6 +36,24 @@ def observations(cap):
         shot=cap.camera.get(i)
         pos=cap.positions[i]
         notes=[]
+        if meta.get('pause_mode')=='live' and getattr(cap,'live_extensions',{}).get(i,0)>.1:
+            notes.append('Playback exceeds the live capture. The final frame is held.')
+        if i>1 and edit.get("app_transition")=="mission-control":
+            last=cap.edits[i-1]
+            if "window_id" in edit and "window_id" in last:
+                changed=edit["window_id"]!=last["window_id"]
+                expanding = (edit.get("expanded_from")==last["window_id"] and
+                             last.get("paired_window")==edit["window_id"])
+                if (changed and not expanding)!=bool(edit.get("switch_in")):
+                    notes.append("Transition does not match window identity")
+                if not changed and i in getattr(cap,"switches",{}):
+                    notes.append("Unexpected window transition")
+        if not cap.captions and getattr(cap,"voice_ends",{}).get(i,0)>count/fps+.04:
+            notes.append("Narration continues past the scene")
+        if edit.get('switch_in') and i not in getattr(cap,'switches',{}):
+            notes.append('Missing window transition')
+        if any(t/float(edit.get('speed',1))>=count/fps for t,_ in edit.get('keystrokes',[])):
+            notes.append('Keystroke outside scene')
         if meta.get('wrong_panel'):
             notes.append('Pointer outside the intended scroll panel')
         if meta.get('expected') and meta.get('shape') and meta['shape']!=meta['expected']:
@@ -105,6 +123,12 @@ def timing_gaps(path,fps):
     return [i for i in range(1,len(times)) if abs((times[i]-times[i-1])*fps-1)>.1]
 
 
+def content_region(gray, role):
+    # Blank files still have a visible explorer, gutter and editor tab.
+    bounds = (.015, .05, .82, .83) if role == "editor" else (.20, .16, .82, .83)
+    return gray.crop(tuple(round(v * gray.size[i % 2]) for i, v in enumerate(bounds)))
+
+
 def inspect(cap,path):
     scenes=observations(cap)
     probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0',
@@ -161,7 +185,7 @@ def inspect(cap,path):
             key=row['scene']
             page=desktop_page if cap.edits[key].get('native') else browser_page
             gray=im.crop(page).convert('L')
-            core=gray.crop((gray.width*.20,gray.height*.16,gray.width*.82,gray.height*.83))
+            core=content_region(gray, row['role'])
             if row['role']=='terminal' and (t>=row['time'] or cap.edits[key].get('terminal_mode')=='standalone'):
                 box=project(cap.edits[key]['geometry']['box'],cap.camera.get(key),round((t-row['start'])*cap.fps))
                 x,y,bw,bh=box
@@ -187,6 +211,13 @@ def inspect(cap,path):
             row['issues'].append('Scene too short to sample')
             continue
         t,im=samples[i]
+        if getattr(cap,"check_secrets",False):
+            if __package__:
+                from .privacy import suspected
+            else:
+                from privacy import suspected
+            if suspected(im):
+                row["issues"].append("Possible credential in sampled frame")
         page=desktop_page if cap.edits[i].get('native') else browser_page
         if cap.captions and cap.layout.caption_position=='overlay' and row['start']+.2<t<row['end']-.2:
             y=page[1]+21 if row['position'].startswith('top') else page[3]-21

@@ -1,4 +1,7 @@
 """Standalone Bash surface for a verified Streamlit lesson on Linux."""
+import os
+from pathlib import Path
+import select
 import socket
 import subprocess
 import time
@@ -13,15 +16,27 @@ from .studio import Studio, wait_for
 class TerminalLesson:
     _native = True
     _standalone = True
+    # Logical X11 pixels. The private GTK display renders at double density.
+    crop = (88, 14, 1872, 1053)
 
-    def __init__(self, folder, child, scale, theme):
+    @classmethod
+    def pointer_position(cls, x, y):
+        left, top, width, height = cls.crop
+        return left + x * width / 1920, top + y * height / 1080
+
+    def __init__(self, folder, child, scale, theme, *, shell="bash"):
+        self.program = shell
         self._density = scale
         self.shell = Studio(None, folder, 30, environment=theme)
         self.shell.env = dict(child)
 
     def __enter__(self):
         try:
-            self.shell.standalone("bash", lesson_folder=self.shell.root)
+            self.shell.standalone(self.program, lesson_folder=self.shell.root, crop=self.crop)
+            self.frames = subprocess.Popen(
+                ["/usr/bin/python3", "-I", Path(__file__).with_name("_terminal_frames.py"), str(self._density), *map(str, self.crop)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=self.shell.env, bufsize=0)
+            self.shell.stack.callback(self.close_frames)
         except BaseException:
             self.shell.stack.close()
             raise
@@ -30,16 +45,40 @@ class TerminalLesson:
     def __exit__(self, *args):
         self.shell.stack.close()
 
-    def snapshot(self, cap):
-        # Crop the actual VTE window on its private display. The scene renderer
-        # supplies the desktop background and shadow for both windows.
-        frame = subprocess.check_output([
-            "ffmpeg", "-loglevel", "error", "-f", "x11grab", "-draw_mouse", "0",
-            "-video_size", "3748x1824", "-i", self.shell.display + "+174,118",
-            "-frames:v", "1", "-vf", f"scale={1920*cap.scale}:{1080*cap.scale}",
-            "-c:v", "mjpeg", "-q:v", "2", "-threads", "1", "-f", "image2pipe", "-"
-        ], env=self.shell.env, timeout=10)
-        return cap.add(frame)
+    def close_frames(self):
+        self.frames.stdin.close()
+        self.frames.stdout.close()
+        try:
+            self.frames.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            self.frames.kill()
+            self.frames.wait()
+
+    def snapshot(self, cap, *, changed=False):
+        # Capture only on demand so idle reading time consumes no encoder cycles.
+        deadline = time.monotonic() + 10
+        stream = self.frames.stdout
+        def read(count):
+            data = bytearray()
+            while len(data) < count:
+                if not select.select([stream], [], [], max(0, deadline-time.monotonic()))[0]:
+                    raise TimeoutError("Terminal capture timed out")
+                chunk = os.read(stream.fileno(), count-len(data))
+                if not chunk:
+                    raise RuntimeError("Terminal capture stopped unexpectedly")
+                data.extend(chunk)
+            return bytes(data)
+        while True:
+            self.frames.stdin.write(b"F")
+            size = int.from_bytes(read(4), "big")
+            if not 0 < size <= 32*1024*1024:
+                raise RuntimeError("Invalid terminal frame")
+            data = read(size)
+            if not changed or data != self.previous:
+                self.previous = data
+                return cap.add(data)
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Terminal echoed input without a visible update")
 
     def show(self, cap, step, workspace):
         start = cap.key_start = cap.elapsed
@@ -50,11 +89,18 @@ class TerminalLesson:
                 raise ValueError("Already launched")
             verify_saved(*workspace.verified)
             command = "streamlit run " + workspace.app_file
-            for key, delay in zip(command, cadence(command, 135, 17)):
+            transcript = self.shell.transcript
+            for n, (key, delay) in enumerate(zip(command, cadence(command, 135, 17)), 1):
                 keysound.mark(cap, key)
                 self.shell._send(key.encode())
-                cap.hold(self.snapshot(cap), delay)
-            transcript = self.shell.transcript
+                deadline = time.monotonic() + 3
+                while command[:n].encode() not in transcript.read_bytes():
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError("Terminal echo")
+                    time.sleep(.004)
+                # VTE paints at the next display refresh after the shell echoes.
+                time.sleep(.022)
+                cap.hold(self.snapshot(cap, changed=True), delay)
             wait_for(lambda: command.encode() in transcript.read_bytes(), "Visible launch command", 5)
             cap.hold(self.snapshot(cap), .35)
             keysound.mark(cap, "Enter")
@@ -66,7 +112,7 @@ class TerminalLesson:
         settled = cap.elapsed - start
         cap.hold(self.snapshot(cap), max(2., step.get("hold", 0)))
         cap.chapters.append((start, cap.elapsed, step.get("caption", "") if cap.captions else ""))
-        return dict(action="show", geometry=dict(action="show", role="terminal", box=[0, .05, .75, .33], event=settled),
+        return dict(action="show", geometry=dict(action="show", role="terminal", box=[0, .05, .75, .33], event=settled, settled_at=settled),
                     video_start=start, video_end=cap.elapsed, settled=settled,
                     zoom=1, zoom_frames=0, cursor_frames=0, scroll_frames=0,
                     fallback=False, terminal_mode="standalone")

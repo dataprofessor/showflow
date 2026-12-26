@@ -21,6 +21,7 @@ nav = [
   ]},
   {"Visual Examples" = [
     {"Compare settings" = "visual/index.md"},
+    {"Window layouts" = "visual/layouts.md"},
     {"Cursor and camera" = "visual/motion.md"},
     {"Appearance" = "visual/appearance.md"},
     {"Captions" = "visual/captions.md"},
@@ -38,6 +39,7 @@ nav = [
     {"Captions" = "features/captions.md"},
     {"Frames and backgrounds" = "features/appearance.md"},
     {"Cursor and keyboard sounds" = "features/cursor.md"},
+    {"Teaching" = "features/teaching.md"},
     {"Narration" = "features/narration.md"},
     {"Export and performance" = "features/export.md"},
     {"Recording plans" = "features/plans.md"}
@@ -57,6 +59,7 @@ nav = [
     {"Design decisions" = "development/design-decisions.md"},
     {"Recording standards" = "development/recording.md"},
     {"Testing" = "development/testing.md"},
+    {"Changelog" = "changelog.md"},
     {"Releases" = "RELEASING.md"}
   ]}
 ]

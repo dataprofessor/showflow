@@ -1,8 +1,10 @@
 """Ephemeral local VS Code workspace. Only trusted, verified files are copied."""
 if __package__:
     from . import keysound
+    from .mission import window_key
 else:
     import keysound
+    from mission import window_key
 from contextlib import contextmanager
 import os
 from pathlib import Path
@@ -168,10 +170,7 @@ class Workspace:
         self.pages={}
         self.launched=False
 
-    @staticmethod
-    def window_key(step):
-        name=step['surface']
-        return ('editor',None) if name in ('editor','terminal') else (name,step.get('url'))
+    window_key = staticmethod(window_key)
 
     def open(self,browser,cap,plan,step):
         if __package__:

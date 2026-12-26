@@ -159,20 +159,49 @@ def glide(page, x, y, speed, cap, opts):
     samples = 0
     points=list(trajectory(x0, y0, x, y, page._scale, speed, cap.fps, opts["curve"], opts["overshoot"], opts.get("approach",0)))
     if isinstance(cap,Pipeline) and points:
-        cap.move(page,[(max(0,min(cap.viewport['width']-1,a)),max(0,min(cap.viewport['height']-1,b))) for a,b in points])
+        cap.move(page,[(max(0,min(cap.viewport['width']-1,a)),max(0,min(cap.viewport['height']-1,b))) for a,b in points],selecting=opts.get('dragging',False))
         page._tour_xy=[x,y]
         return len(points)
-    for px, py in points:
-        px = max(0, min(cap.viewport['width']-1,px))
-        py = max(0, min(cap.viewport['height']-1,py))
-        page.mouse.move(px, py)
-        frame = page.screenshot(type='jpeg', quality=94, caret='initial',timeout=10000)
-        i=cap.add(frame)
-        if hasattr(cap,'cursor_samples'):
-            cap.cursor_samples[i]=(round(px),round(py),page.evaluate('window.__tourCursor.kind'))
-        cap.hold(i, 1 / cap.fps)
-        samples += 1
-    page._tour_xy = [x,y]
+    # The cursor is a separate output layer. Reuse an unchanged backdrop
+    # only for short runs over the same element, never for a drag or live page.
+    fast=(opts.get('fast') and not opts.get('dragging') and hasattr(cap,'cursor_overrides')
+          and pacing.pause_kind(page,'auto')=='static')
+    probe=None
+    if fast:
+        probe=page.evaluate_handle("""()=>{
+            const s={node:null};
+            s.observer=new MutationObserver(records=>{
+                if(records.some(r=>r.target!==window.__tourCursor.host)) s.dirty=true;
+            });
+            s.observer.observe(document.documentElement,{attributes:true,childList:true,
+                characterData:true,subtree:true});
+            return s;
+        }""")
+    try:
+        for px,py in points:
+            px=max(0,min(cap.viewport['width']-1,px))
+            py=max(0,min(cap.viewport['height']-1,py))
+            page.mouse.move(px,py)
+            if fast:
+                kind,changed=probe.evaluate("""s=>{
+                    const c=window.__tourCursor, node=document.elementFromPoint(c.x,c.y);
+                    const changed=s.dirty || node!==s.node || document.getAnimations().some(a=>a.playState==="running");
+                    s.node=node; s.dirty=false;
+                    return [c.kind,changed];
+                }""")
+                cap.cursor_overrides[len(cap.timeline)]=(round(px),round(py),kind)
+            if not fast or changed or samples%8==0 or samples==len(points)-1:
+                frame=page.screenshot(type='jpeg',quality=94,caret='initial',timeout=10000)
+                i=cap.add(frame)
+                if hasattr(cap,'cursor_samples'):
+                    cap.cursor_samples[i]=(round(px),round(py),kind if fast else page.evaluate('window.__tourCursor.kind'))
+            cap.hold(i,1/cap.fps)
+            samples+=1
+    finally:
+        if probe:
+            probe.evaluate('s=>s.observer.disconnect()')
+            probe.dispose()
+    page._tour_xy=[x,y]
     return samples
 
 
@@ -202,12 +231,18 @@ def run_step(page, plan, step, cap, workspace=None, *, guard=None):
     chapter = cap.key_start = cap.elapsed
     cap.keystrokes = []
     samples = 0
+    if step.get('hold')=='auto':
+        step={k:v for k,v in step.items() if k!='hold'}
     action = step['action']
     verify_click = action == 'click' and guard is not None and guard.enabled
     geometry={'action':action}
+    if 'capture_speed' in plan:
+        step=dict(step,capture_speed=step.get('capture_speed',plan['capture_speed']))
     opts = settings(plan,step,len(cap.chapters))
+    opts['fast']=step.get('capture_speed')=='fast'
     scroll_frames = 0
     speed = cursor_speed(step.get('cursor_speed',plan.get('cursor_speed',DEFAULT_CURSOR_SPEED)))
+    speed*=dict(instructor=.88,energetic=1.25).get(opts['profile'],1)
     if 'from_path' in step and urlsplit(page.url).path != step['from_path']:
         raise StaleTarget("Unexpected source page")
     if cap.captions and not plan.get('optional_captions') and not plain(step.get('caption','')).strip():
@@ -243,7 +278,7 @@ def run_step(page, plan, step, cap, workspace=None, *, guard=None):
     if action in ("type", "fill") and (scrub(step["value"]) != step["value"] or
             target.evaluate("el=>el.type==='password' || !!el.closest('[data-showflow-private]')")):
         raise ValueError("Do not enter credentials or type in protected fields while recording")
-    pace=plan.get('pace','fixed')
+    pace='adaptive' if step.get('auto_timing') else plan.get('pace','fixed')
     if action=='show' and not step.get('overview') and not target.evaluate('''el=>{
         const r=el.getBoundingClientRect();
         return r.top>=0 && r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth;
@@ -267,6 +302,17 @@ def run_step(page, plan, step, cap, workspace=None, *, guard=None):
         samples+=frames
         geometry.update(action='terminal_click',click_time=clicked-chapter,typing_start=cap.elapsed-chapter)
         workspace.launch(page,cap,opts['hide'])
+    # Chromium auto-scrolls when a drag starts close to the viewport edge.
+    if action=='select' and target.evaluate("""el=>{
+        const r=el.getBoundingClientRect();
+        return r.top<innerHeight*.09 || r.bottom>innerHeight*.91
+    }"""):
+        entry=scroll_entry(target)
+        if entry:
+            samples+=glide(page,*entry,speed,cap,opts)
+        if scroll_entry(target):
+            raise StaleTarget("Cannot scroll the selection panel")
+        scroll_frames=scroll(page,target,cap,opts['scroll_speed'],anchor,plan.get('scroll_style','trackpad'))
     region=None
     if workspace and step.get('surface')=='editor' and action=='hover':
         if __package__:
@@ -390,17 +436,25 @@ def run_step(page, plan, step, cap, workspace=None, *, guard=None):
                 target.fill(step['value'])
                 expect(target).to_have_value(step['value'])
             else:
+                if step['key']=='Enter' and opts['profile']=='instructor':
+                    cap.hold(anchor(),.4)
+                    geometry['event']=cap.elapsed-chapter
                 keysound.mark(cap,step['key'])
                 target.press(step['key'])
         elif action in ('drag','select'):
             dest = locate(page,step.get('to',step['target']))
             expect(dest).to_be_in_viewport()
             dx,dy,_ = aim(dest,position=step.get('end_position'))
+            if step.get('cue_s') is not None:
+                extra=step['cue_s']+.2-(cap.elapsed-chapter)
+                if extra>0:
+                    pacing.reading_pause(page,cap,anchor(),extra,anchor,geometry,
+                                         step.get('pause_mode',plan.get('pause_mode','auto')))
             page.mouse.down()
             try:
                 if action=='drag':
                     target.evaluate("el=>window.__tourCursor.drag(el)")
-                samples += glide(page,dx,dy,speed,cap,dict(opts,curve=0,overshoot=0))
+                samples += glide(page,dx,dy,speed,cap,dict(opts,curve=0,overshoot=0,dragging=True))
                 page.mouse.move(dx,dy)
             finally:
                 page.mouse.up()
@@ -416,6 +470,7 @@ def run_step(page, plan, step, cap, workspace=None, *, guard=None):
         raise ValueError(action)
     dispatched = monotonic()
     if 'selected_text' in step:
+        geometry['selection_at']=cap.elapsed-chapter
         selection = page.evaluate('getSelection().toString()')
         if selection.strip() != step['selected_text']:
             raise ValueError('Text selection differed from the expected text')
@@ -444,7 +499,7 @@ def run_step(page, plan, step, cap, workspace=None, *, guard=None):
             geometry.update(measure(target))
             if pace != 'adaptive' or workspace:
                 geometry.update(target.evaluate(r'''el=>{
-                    const s=(el.closest('pre')||el).innerText.trim();
+                    const node=el.closest('pre')||el; const s=(node.innerText ?? node.textContent ?? '').trim();
                     return {lines:s.split(/\n/).length,words:s.split(/\s+/).filter(Boolean).length};
                 }'''))
 
@@ -476,8 +531,31 @@ def run_step(page, plan, step, cap, workspace=None, *, guard=None):
     last = anchor()
     settled=cap.elapsed-chapter
     timing=pacing.timing(step,geometry,settled,pace)
+    if 'teaching_budget' in step:
+        read,result=step['teaching_budget']
+        minimum=max(result,read-settled)
+        if minimum>timing['hold']:
+            timing.update(hold=minimum,reason='teaching')
     geometry['auto_hold'] = 0 if 'hold' in step else timing['hold']
-    pause(page,cap,last,timing['hold'])
+    geometry['settled_at']=settled
+    mode=step.get('pause_mode',plan.get('pause_mode','auto'))
+    kind=geometry['pause_mode']=pacing.pause_kind(page,mode)
+    if step.get('audio_s'):
+        start={'scene':0,'settled':settled,'action':geometry.get('event',0)}[step['sync']]
+        if step.get('cue_s') is not None:
+            start=geometry['selection_at']-step['cue_s']
+        need=max(.18,start)+step['audio_s']+step['tail_s']-settled
+        if need>timing['hold']:
+            timing.update(hold=need,reason='measured narration')
+            if 'hold' not in step:
+                geometry['auto_hold']=need
+    elif kind=='live' and step.get('speech_budget',0)>timing['hold']:
+        geometry['auto_hold']=timing['hold']=step['speech_budget']
+        timing['reason']='live narration'
+    if mode=='auto' and kind=='static' and page.evaluate(EDITING) and not geometry.get('busy'):
+        pause(page,cap,last,timing['hold'])
+    else:
+        pacing.reading_pause(page,cap,last,timing['hold'],anchor,geometry,kind)
     cap.chapters.append((chapter,cap.elapsed,step.get('caption','') if cap.captions else ''))
     return dict(timing=dict(lead=initial,**timing),geometry=geometry,action=action, zoom_frames=zoom_frames, settled=settled, zoom=page._zoom, **(dict(entry=entry,scroll_start=scroll_start) if action=="scroll" else {}), cursor_frames=samples, scroll_frames=scroll_frames, cursor_speed=speed, fallback=fallback, locate_s=found-start, action_s=dispatched-found,
                 verify_s=monotonic()-dispatched, video_start=chapter,video_end=cap.elapsed)
@@ -597,6 +675,7 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                 if not accelerated:
                     page.screencast.start(on_frame=cap.receive,size=cap.viewport,quality=93)
                 try:
+                    window_ids = {}
                     def perform(step):
                         nonlocal page
                         if workspace and report['steps']:
@@ -643,7 +722,7 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                                 stats['app_zoom']=page._app_zoom
                             stats['native']=getattr(page,'_native',False)
                         delay=stats['settled']+.15 if step['action']=='scroll' else stats['zoom_frames']/fps+.2
-                        shot=dict(explicit_hold="hold" in step,geometry=stats["geometry"],camera=step.get('camera',plan.get('camera',1) if accelerated or classic_camera else 1),camera_delay=step.get('camera_delay',round(delay,4)))
+                        shot=dict(explicit_hold=step.get("hold") not in (None,"auto"),geometry=stats["geometry"],camera=step.get('camera',plan.get('camera',1) if accelerated or classic_camera else 1),camera_delay=step.get('camera_delay',round(delay,4)))
                         if cap.keystrokes:
                             shot['keystrokes']=sorted(cap.keystrokes)
                         if workspace:
@@ -652,6 +731,8 @@ def run(plan, steps, output, insecure=False, interactive=False, review=False, wo
                                 from .mission import configure
                             else:
                                 from mission import configure
+                            # Keep separate windows distinct when scenes are reordered offline.
+                            shot['window_id']=window_ids.setdefault(workspace.window_key(step),len(window_ids))
                             shot.update(native=stats['native'],surface=step['surface'],dock_style=plan.get('dock_style','modern'))
                             if standalone:
                                 shot.update(terminal_mode='standalone',window_title='Terminal',camera=1)

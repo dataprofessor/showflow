@@ -9,8 +9,20 @@ import random
 
 def settings(plan, step, index):
     options = {**plan.get("motion", {}), **step.get("motion", {})}
+    profile=step.get('humanization',plan.get('humanization','natural'))
+    defaults={
+        'natural':{},
+        'precise':dict(curve=0,overshoot=0,vary_clicks=False,approach=0,hesitation=.12),
+        'instructor':dict(approach=.28,overshoot=0,scroll_speed=.85),
+        'energetic':dict(approach=.32,hesitation=.11,scroll_speed=1.2),
+    }
+    if profile not in defaults:
+        raise ValueError('Unknown humanization profile')
     rng = random.Random(f"{options.get('seed', 17)}:{index}")
-    return dict(curve=rng.choice([-1,1])*options.get("curve", rng.uniform(.028,.061)),
+    if profile=='instructor':
+        defaults[profile]['hesitation']=rng.uniform(.28,.43)
+    options={**defaults[profile],**options}
+    return dict(profile=profile,curve=rng.choice([-1,1])*options.get("curve", rng.uniform(.028,.061)),
                 overshoot=options.get("overshoot", rng.uniform(1,4) if index%3==2 else 0),
                 offset=(rng.uniform(-.12,.12),rng.uniform(-.1,.1))
                 if options.get("vary_clicks", True) else (0,0),
@@ -67,6 +79,10 @@ def cadence(text,speed,seed):
             delay*=rng.uniform(1.55,2.05)
         elif ch in ',.;:!?':
             delay*=1.38
+        elif ch in '/\\' and i and i+1<len(text):
+            delay*=1.22
+        elif ch in '=([{' and i:
+            delay*=1.32
         elif i and text[i-1]==ch:
             delay*=.78
         yield delay
@@ -84,7 +100,7 @@ def type_text(target, step, speed, index, on_key=None):
         if on_key:
             on_key(keysound.family(ch), delay / 1000)
         remaining = delay - 1000 * (monotonic() - start)
-        if remaining > 0:
+        if remaining > 0 and not (step.get('capture_speed')=='fast' and on_key):
             target.page.wait_for_timeout(remaining)
 
 

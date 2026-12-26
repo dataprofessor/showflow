@@ -95,6 +95,10 @@ def outcomes(evidence):
             "text in viewport",
             "value",
             "health check",
+            "server URL and listener verified",
+            "saved source verified",
+            "verified editor selection",
+            "shell completion verified",
             "panel moved",
         ):
             state = "verified"

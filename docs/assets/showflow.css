@@ -13,7 +13,7 @@
 .sf-copy .sf-link:first-child{margin-right:.8rem}
 .sf-choices,.sf-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem}
 .sf-gallery{grid-template-columns:repeat(2,1fr)}
-.sf-choices>div,.sf-gallery>div{padding:1rem 1.15rem;border-radius:.65rem;border:1px solid var(--sf-line)}
+.sf-choices>div,.sf-gallery>div{min-width:0;padding:1rem 1.15rem;border-radius:.65rem;border:1px solid var(--sf-line)}
 .sf-choices p:last-child,.sf-gallery p:last-child{margin-bottom:0;font-weight:600}
 @media(max-width:850px){.md-typeset .sf-intro,.sf-choices,.sf-gallery{grid-template-columns:1fr;gap:.6rem}.md-typeset .sf-intro{padding:1rem;margin:.5rem 0 1rem}.sf-copy p{margin:.6rem 0}}
 .sf-choices>div{display:flex;flex-direction:column}
@@ -78,3 +78,5 @@
 .sf-compare button:first-child { background: #165ac2; color: white; }
 .sf-compare button:hover { border-color: var(--md-accent-fg-color); }
 .sf-compare output { display: block; font-size: .7rem; }
+
+.sf-doc-links {font-size:.72rem; margin-block: .5rem 1rem;}

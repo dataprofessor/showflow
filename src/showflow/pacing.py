@@ -8,6 +8,58 @@ import re
 PACES={'adaptive':1.,'brisk':.78,'natural':1.,'guided':1.32}
 
 
+def duration(value):
+    if isinstance(value,bool) or not isinstance(value,(int,float)) or not .05 <= value <= 60:
+        raise ValueError("Use hold='auto' or 0.05–60 seconds")
+    return value
+
+
+def pause_kind(page, mode):
+    if mode not in ('auto','static','live'):
+        raise ValueError('Choose auto, static or live pause_mode')
+    if mode != 'auto':
+        return mode
+    dynamic = page.evaluate("""() => {
+        const visible = el => {
+            if (!el || !el.getBoundingClientRect) return false;
+            const r = el.getBoundingClientRect();
+            return r.width && r.height && r.top<innerHeight && r.bottom>0 &&
+                   r.left<innerWidth && r.right>0 && getComputedStyle(el).visibility==='visible';
+        };
+        return document.getAnimations().some(a => a.playState==='running' && visible(a.effect?.target))
+            || [...document.querySelectorAll('canvas,video,[aria-busy=true],[role=progressbar],img[src*=".gif"]')]
+               .some(el=>visible(el) && (el.tagName!=='VIDEO' || !el.paused));
+    }""")
+    return 'live' if dynamic else 'static'
+
+
+def reading_pause(page, cap, image, duration, snapshot, geometry, mode):
+    """Use elapsed time between real samples. Never repeat or invent an animation."""
+    from time import monotonic
+    kind = geometry['pause_mode'] = pause_kind(page,mode)
+    if kind == 'static':
+        cap.hold(image,duration)
+        return
+    start = monotonic()
+    elapsed = 0.
+    samples = 1
+    while elapsed < duration:
+        # Bound capture rate by both the presentation clock and screenshot cost.
+        due = min(duration, elapsed + 1/cap.fps)
+        delay = due - (monotonic()-start)
+        if delay>0:
+            page.wait_for_timeout(delay*1000)
+        if monotonic()-start >= duration:
+            cap.hold(image,duration-elapsed)
+            break
+        next_image = snapshot()
+        now = min(duration,monotonic()-start)
+        cap.hold(image,now-elapsed)
+        elapsed,image = now,next_image
+        samples += 1
+    geometry['live_samples'] = samples
+
+
 def timing(step,geometry,elapsed,pace):
     if pace=='fixed':
         return dict(hold=step.get('hold',1.65),reason='explicit' if 'hold' in step else 'fixed')
@@ -18,7 +70,13 @@ def timing(step,geometry,elapsed,pace):
     # The caption is visible during the approach. New page content is not.
     remaining=(.6+words/3.1+code*.24)*rate-elapsed
     action=step['action']
-    if pace=='adaptive' and geometry.get('chart_marks') and action in ('scroll','show'):
+    if pace=='adaptive' and geometry.get('role')=='terminal':
+        reason,seconds='terminal output',min(5,2+.28*geometry.get('lines',1))
+    elif pace=='adaptive' and (geometry.get('role')=='alert' or step.get('content')=='error'):
+        reason,seconds='error',min(6,3+geometry.get('words',0)/8)
+    elif pace=='adaptive' and action=='select':
+        reason,seconds='selection',min(6,1.5+len(step.get('selected_text','').split())/3)
+    elif pace=='adaptive' and geometry.get('chart_marks') and action in ('scroll','show'):
         reason='chart'
         seconds=min(7,2.1+geometry['chart_marks']**.5*.19+min(1.5,geometry.get('words',0)/45))
     elif geometry.get('role')=='code' and action in ('scroll','show'):

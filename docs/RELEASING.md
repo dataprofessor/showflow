@@ -2,6 +2,10 @@
 
 Keep releases on 0.1.x until the owner changes the version policy. Increment the patch in `pyproject.toml` for each published release. Never reuse a version already on PyPI.
 
+## 0.1.16 release checks
+
+Verify narration start and end against the selected text. Check live pauses, cold and cached exports, a complete terminal launch and the Mission Control transition between real windows. Confirm the terminal frame reader ships in both archives.
+
 ## 0.1.15 release checks
 
 Verify all 35 keyboard samples, eight generic Dock icons and the Tabler MIT notice in both distributions. Test modern and minimal exports without local assets. Confirm the custom sheet stays outside the package. Review standalone and integrated terminal launches.

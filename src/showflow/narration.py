@@ -1,5 +1,6 @@
 """Prepare voice clips before rendering, then place them on the final clock."""
 import json
+from concurrent.futures import ThreadPoolExecutor
 import math
 from pathlib import Path
 import subprocess
@@ -32,6 +33,8 @@ def prepare(manifest, edits, count, tmp, model=None, rate=1, *, kokoro_voice=Non
     clips = {}
     pending = []
     for index,edit in enumerate(edits,1):
+        if edit.get("reuse"):
+            continue
         key = str(edit['scene'])
         if key not in script:
             continue
@@ -90,35 +93,47 @@ def prepare(manifest, edits, count, tmp, model=None, rate=1, *, kokoro_voice=Non
             from . import stock_voice
         else:
             import stock_voice
-        generated=stock_voice.render(unique,rate,tmp,voice or kokoro_voice or stock_voice.DEFAULT)
-    saved={}
-    for index,delay,source,text in pending:
-        if cache and text in saved:
-            clips[index]=(delay,saved[text])
-            continue
-        audio=None
-        filters='loudnorm=I=-18:TP=-3:LRA=9'
-        if source is None and hosted:
-            audio=hosted_voice.synthesize(text,tts,voice,tts_model,token,persistent and cache,stats)
-            source='pipe:0'
-            if rate!=1:
-                filters=f'atempo={rate},'+filters
-        elif source is None and not model:
-            source=next(generated)
-        elif source is None:
-            source=Path(tmp)/f'speech-{index}.wav'
-            subprocess.run([sys.executable,'-m','piper','-m',str(Path(model).resolve()),
-                            '--length-scale',str(1/rate),'-f',str(source)],
-                           input=text,text=True,check=True,env=child_env())
-        pcm=Path(tmp)/f'narration-{index}.pcm'
+        generated=stock_voice.render(unique,rate,tmp,voice or kokoro_voice or stock_voice.DEFAULT,
+                                     persistent=persistent and cache,stats=stats)
+    def normalize(source,audio,filters,pcm,index):
         result=subprocess.run(['ffmpeg','-nostdin','-v','error','-f','wav','-i',str(source),
                         '-af',filters,'-ac','1','-ar',str(RATE),'-f','s16le',str(pcm)],
                         input=audio,env=child_env(),stderr=subprocess.PIPE)
         if result.returncode or not pcm.stat().st_size:
             raise ValueError(f'Invalid or empty narration audio at edit {index}')
-        if text and cache:
-            saved[text]=pcm
-        clips[index]=(delay,pcm)
+
+    # Keep model use and hosted requests serial. Overlap local normalization
+    # with synthesis, bounding queued audio and surfacing errors promptly.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs=[]
+        saved={}
+        for index,delay,source,text in pending:
+            if cache and text in saved:
+                clips[index]=(delay,saved[text])
+                continue
+            audio=None
+            filters='loudnorm=I=-18:TP=-3:LRA=9'
+            if source is None and hosted:
+                audio=hosted_voice.synthesize(text,tts,voice,tts_model,token,persistent and cache,stats)
+                source='pipe:0'
+                if rate!=1:
+                    filters=f'atempo={rate},'+filters
+            elif source is None and not model:
+                source=next(generated)
+            elif source is None:
+                source=Path(tmp)/f'speech-{index}.wav'
+                subprocess.run([sys.executable,'-m','piper','-m',str(Path(model).resolve()),
+                                '--length-scale',str(1/rate),'-f',str(source)],
+                               input=text,text=True,check=True,env=child_env())
+            pcm=Path(tmp)/f'narration-{index}.pcm'
+            jobs.append(pool.submit(normalize,source,audio,filters,pcm,index))
+            if len(jobs)>=2 or hosted:
+                jobs.pop(0).result()
+            if text and cache:
+                saved[text]=pcm
+            clips[index]=(delay,pcm)
+        for job in jobs:
+            job.result()
     return clips
 
 
@@ -127,7 +142,10 @@ PACING = ("original", "adaptive", "compact", "reading")
 
 def trim_pause(frames, bars, edit, fps, mode, voiced):
     """Remove only static tail frames, preserving explicit edits and events."""
-    if mode in ("original", "reading") or (mode == "adaptive" and not voiced):
+    silent=mode=="adaptive" and not voiced
+    if mode in ("original", "reading") or (silent and edit.get('geometry',{}).get('auto_hold',0)<=6):
+        return 0
+    if edit.get('geometry',{}).get('pause_mode')=='live' or edit.get('explicit_hold'):
         return 0
     if edit.get("hold") or edit.get("keystrokes") or edit.get("click_sound") is not None:
         return 0
@@ -137,8 +155,8 @@ def trim_pause(frames, bars, edit, fps, mode, voiced):
     # Older projects have no hold metadata. Only consider their final static run.
     speed = float(edit.get("speed", 1))
     limit = round(geometry.get("auto_hold", len(frames) / fps * speed) * fps / speed)
-    keep = round((.35 if mode == "compact" else .85) * fps)
-    floor = max(1, len(frames) - limit, max((at for at, _ in bars), default=0),
+    keep = round((6 if silent else .35 if mode == "compact" else .85) * fps)
+    floor = max(0, len(frames) - limit, max((at for at, _ in bars), default=0),
                 round(geometry.get("event", 0) * fps / speed))
     start = len(frames) - 1
     while start > floor and frames[start - 1] == frames[-1]:

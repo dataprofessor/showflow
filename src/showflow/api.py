@@ -141,8 +141,8 @@ class Narration:
             object.__setattr__(self,'voice',stock_voice.DEFAULT)
         if self.provider=='kokoro' and self.model:
             raise ValueError('Kokoro uses its stock model')
-        if self.persistent and (not self.cache or self.provider not in secrets.KEYS):
-            raise ValueError('Persistent caching requires a hosted provider and cache=True')
+        if self.persistent and (not self.cache or self.provider not in (*secrets.KEYS,"kokoro")):
+            raise ValueError('Persistent caching requires Kokoro or a hosted provider and cache=True')
         if any(not isinstance(k,str) or not k or not isinstance(v,str) or not v.strip() for k,v in self.pronunciation.items()):
             raise ValueError('Provide nonempty pronunciation pairs')
 

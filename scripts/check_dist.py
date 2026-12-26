@@ -18,7 +18,7 @@ if set(Path("dist").iterdir()) != {wheel, source}:
 
 with zipfile.ZipFile(wheel) as whl, tarfile.open(source) as sdist:
     expected_files = {"showflow/" + name for name in (
-        "lesson.py", "timed_captions.py", "lower_third.py", "themes.py", "caption_preview.py", "series.py", "caption_content.py", "page_fit.py", "quick.py", "planning.py", "observation.py", "local_mcp.py", "evidence.py", "privacy.py", "splice.py", "studio.py", "_apple_terminal.py", "terminal.swift", "_stage.py", "_terminal_window.py", "cli.py", "cursor.js", "editor.html",
+        "lesson.py", "timed_captions.py", "lower_third.py", "themes.py", "caption_preview.py", "series.py", "caption_content.py", "page_fit.py", "quick.py", "planning.py", "observation.py", "local_mcp.py", "evidence.py", "privacy.py", "splice.py", "studio.py", "_apple_terminal.py", "terminal.swift", "_stage.py", "_terminal_window.py", "teaching.py", "word_timing.py", "voice_plan.py", "_terminal_frames.py", "terminal_lesson.py", "cli.py", "cursor.js", "editor.html",
         "toolbar.html", "recorder-profile.json", "examples/csv/scenes.json",
     )}
     for path in Path("src/showflow/skills").rglob("*.md"):

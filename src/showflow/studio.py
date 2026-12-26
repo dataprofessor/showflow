@@ -23,7 +23,7 @@ from .credentials import child_env
 from .desktop import executable, record_desktop
 
 
-def pointer(display, auth, stack):
+def pointer(display, auth, stack, *, density=2):
     x = c.CDLL("libX11.so.6")
     xt = c.CDLL("libXtst.so.6")
     x.XOpenDisplay.restype = c.c_void_p
@@ -39,7 +39,7 @@ def pointer(display, auth, stack):
         raise RuntimeError("Cannot open the demo display")
 
     def pos(a, b):
-        xt.XTestFakeMotionEvent(d, 0, round(a * 2), round(b * 2), 0)
+        xt.XTestFakeMotionEvent(d, 0, round(a * density), round(b * density), 0)
         x.XFlush(d)
 
     def button(state):
@@ -80,7 +80,36 @@ def pointer(display, auth, stack):
     def focus(editor):
         x.XSetInputFocus(d, editor, 2, 0)
         pos(px, py)
-    return SimpleNamespace(move=move, button=button, press=press, focus=focus)
+    # The layout manager, not the underlying editor, owns border drags.
+    # Query the private display so only observed button-down motion resizes it.
+    from contextlib import contextmanager
+    x.XDefaultRootWindow.restype = c.c_ulong
+    root = c.c_ulong(x.XDefaultRootWindow(d))
+
+    @contextmanager
+    def capture():
+        if x.XGrabPointer(d,root,0,0,1,1,0,0,0):
+            raise RuntimeError("Cannot grab the layout pointer")
+        try:
+            yield
+        finally:
+            button(0)
+            x.XUngrabPointer(d,0)
+            x.XSync(d,0)
+
+    def sample(a,b,held):
+        pos(a,b)
+        windows = [c.c_ulong(), c.c_ulong()]
+        coords = [c.c_int() for _ in range(4)]
+        mask = c.c_uint()
+        if not x.XQueryPointer(d,root,*(c.byref(v) for v in [*windows,*coords,mask])):
+            raise RuntimeError("Layout pointer left the private display")
+        if bool(mask.value & 0x100) != held:
+            raise RuntimeError("Unexpected mouse button state during layout")
+        return tuple(round(v.value/density) for v in coords[:2])
+
+    return SimpleNamespace(move=move, button=button, press=press, focus=focus,
+                           capture=capture, sample=sample)
 
 def wait_for(test, label, timeout=25):
     end = time.monotonic() + timeout
@@ -510,7 +539,7 @@ class Studio:
         self.window.stdin.write(data)
         self.window.stdin.flush()
 
-    def standalone(self, shell, *, lesson_folder=None):
+    def standalone(self, shell, *, lesson_folder=None, crop=None):
         if shell not in ("zsh", "bash"):
             raise ValueError("Choose zsh or bash")
         if sys.platform == "darwin":
@@ -554,7 +583,7 @@ precmd() { printf '\033]133;D;%s\007' "$?" }
         self.env['SHOWFLOW_TERMINAL_COLOR'] = self.terminal_background or ''
         self.window = subprocess.Popen([
             '/usr/bin/python3',Path(__file__).with_name('_terminal_window.py'),
-            shell,str(self.transcript),self.environment],cwd=self.work,env=self.env,stdin=subprocess.PIPE,bufsize=0,
+            shell,str(self.transcript),self.environment,*map(str, crop or ())],cwd=self.work,env=self.env,stdin=subprocess.PIPE,bufsize=0,
             start_new_session=True)
         self.stack.callback(self.window.stdin.close)
         self.stack.callback(stop, self.window)

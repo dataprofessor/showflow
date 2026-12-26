@@ -2,7 +2,24 @@
 
 Codex or Claude Code can plan and run a Python script on the computer where it has access. Showflow handles capture and export. For a manual workflow, use the [Python Quickstart](../GETTING_STARTED.md#quickstart).
 
-[Check a recording plan and connect a local MCP client →](local.md) (development version)
+## Read these docs as Markdown
+
+Start with [llms.txt](https://dataprofessor.github.io/showflow/llms.txt) for an index of every page grouped by task. Every page also has a **Markdown** link. Read the [installation guide](../GETTING_STARTED.md), then choose the [Recorder API](../api/recorder.md), [desktop workflow](../features/desktop.md) or [verification checks](../features/verification.md) for your task.
+
+Copy this prompt and replace the bracketed goal.
+
+```text
+Use https://dataprofessor.github.io/showflow/llms.txt to find the relevant
+Showflow Markdown guides for [my recording goal]. Check showflow --version,
+the host OS and showflow doctor before choosing a capture method. Tell me
+if a documented feature needs a different version or a Linux desktop.
+Record the real workflow, verify the visible outcome and inspect the export
+for exposed secrets. Return the video, the script and any checks you skipped.
+```
+
+## Choose an integration
+
+[Check a recording plan and connect a local MCP client →](local.md)
 
 [Install the bundled skill and check for skipped steps →](skills.md)
 

@@ -2,6 +2,81 @@
 
 Start with [local narration](../GETTING_STARTED.md#add-local-narration). Run `showflow download` before previewing Kokoro voices. Examples below assume you supply the named projects and JSON scripts. Hosted providers receive your text and may bill you.
 
+## Give viewers time to follow along
+
+Pick a visible result and write one short explanation for it. In instructor mode, Showflow gives the pointer time to settle and starts speaking after the action. Export measures the actual voice clip and extends the scene when needed. You can change the voice or script without repeating the interaction.
+
+```python
+from showflow import Browser, Narration, Recorder
+
+with Recorder("functions", resolution="1080p", fps=60,
+              browser=Browser(theme="dark"), captions=True,
+              humanization="instructor", camera="instructor",
+              pacing="adaptive", pause_mode="auto", workers="auto",
+              narration=Narration(voice="af_heart"),
+              breathing_room=0.55, quality_check=True) as rec:
+    rec.open("https://docs.python.org/3/library/functions.html#enumerate",
+             ready_selector="#enumerate", caption="Python's built-in functions")
+    rec.explain([
+        ("enumerate", "Use enumerate to get a counter and a value together as you loop."),
+        ("start=0", "Counting begins at zero by default.", "zero"),
+    ], target="#enumerate")
+
+stats = rec.export("functions.mp4")
+print(stats["scene_timing"])
+```
+
+- `rec.explain` drags across each phrase and verifies the browser selection. Use selectable, visible text with a stable parent. A failed selection stops the recording. Use `rec.highlight` for custom captions.
+- `hold="auto"` estimates reading time. Set `hold=4` for a four-second minimum after an action. Add `rec.pause(1.5)` to extend the current browser scene without a new chapter. Voice timing can extend a short hold.
+- Choose `sync="scene"` for an introduction, `"action"` to speak during an interaction or `"settled"` to explain its result. Per-action settings override export defaults. Set `breathing_room` in seconds after speech. Caption fades can require more time.
+- `pause_mode="auto"` checks for visible animations, video, canvas and loading indicators. Choose `"live"` for a changing feed or timer and `"static"` to hold a captured frame. Motion detection can miss JavaScript updates. Live pauses take real time. If speech outlasts the capture, Showflow holds the final frame and flags significant extensions in QA. Re-record with a longer live hold for continuous motion.
+- Choose `humanization="natural"` (Recorder default), `"precise"`, `"instructor"` or `"energetic"`. Agent lessons default to instructor pacing. Narration remains opt-in.
+
+### Match a highlight to a spoken term
+
+Pass `narration=True` or a `Narration` instance to the browser `Recorder` to prepare inline speech before each action. With `record` or a browser `Agent`, set both `narration=True` and `narration_first=True`. This is optional. For an external script or to choose the voice after recording, pass narration only at export.
+
+The two-item form of `explain` finds the first literal mention of the selected text. The three-item form above selects `start=0` as the narrator says “zero”. For a single selection use `rec.highlight("start=0", target="#enumerate", narration="Counting begins at zero.", cue="zero")`. Unmatched automatic cues fall back to settled speech. An explicit cue must occur in the script.
+
+Showflow synthesizes the lead-in and the phrase starting at the cue separately. It measures the lead-in audio and aligns the start of the second clip to the end of the drag. A short audible break is possible. This aligns one cue per selection. It does not transcribe every word. Hosted synthesis may send two billable requests per line during capture, even if you cancel before export.
+
+Export from the same recorder to reuse prepared audio in memory. The saved project retains the text. Opening it in a new process, editing the script or changing voices requires synthesis again and may change timing. Inspect `voice_start_s + cue_s` against `selection_s` for each cued scene at normal speed. Use `pause_mode="live"` for changing results. Showflow measures the audio to budget capture time, but the application continues running during processing.
+
+### Follow each spoken word
+
+For local English Kokoro narration, install the optional timing tools and the standard voice model.
+
+```sh
+python -m pip install "showflow[words]"
+showflow download
+```
+
+Introduce the task before naming the function. In this example the viewer wants a numbered list, but a plain loop only supplies the names.
+
+```python
+from showflow import Recorder
+
+with Recorder("numbered-list", narration=True, word_timing=True,
+              humanization="instructor", captions=False) as rec:
+    rec.open("https://docs.python.org/3/library/functions.html#enumerate",
+             narration="Imagine numbering the seasons. A loop gives you each name. Where do the numbers come from?")
+    rec.highlight("enumerate", target="#enumerate",
+                  narration="Python provides enumerate to pair each name with a counter.")
+
+result = rec.export("numbered-list.mp4", word_captions=True)
+print(result["words"])  # text, scene, start and end in seconds on the exported timeline
+```
+
+`word_timing=True` reads the model's phoneme durations from a temporary copy of the verified graph. It generates a single utterance for each line, so a named cue can occur within a sentence without a splice. A scene can still select one phrase. Use a separate highlight for each additional selection. Timings come from synthesis and may differ slightly from perceived speech boundaries.
+
+Use short lines (up to 500 phoneme symbols), spell out numbers and attach punctuation to words. An explicit cue should match a spoken word. The original model files remain unchanged. This mode keeps audio in memory, bypasses the persistent WAV cache and needs the same recorder for export. It supports inline Kokoro speech only. Export with `word_captions=True` to burn in the active word using FFmpeg with libass. Turn regular captions off to prevent overlap. Omit `word_captions` for timing data alone. Treat the returned word list as a transcript when sharing results.
+
+### Faster revisions
+
+Use `workers="auto"` for one or two render workers or `encoder="benchmark"` to time working H.264 encoders on this machine. `capture_speed="fast"` skips spare typing delays when each keystroke is captured individually. Fast mode also reuses recent screenshots during movement over unchanged elements. Drags, changing hover targets and detected animations get fresh screenshots. Keep natural speed for pages that respond to typing delays or paint outside the DOM. Adaptive exports report corrections in each scene, including shorter static tails, longer result holds and suppressed short zooms.
+
+`Narration(persistent=True)` lets Kokoro reuse audio across exports. This saves private speech files on disk until you run `Narration.clear_cache()`. Review `cache_hits`, `transition_cache_hits`, `narration` and `scene_timing` in the export result. When calling standalone `export` on a saved project, pass your preferred export settings again.
+
 ## Narration and credentials
 
 ```python

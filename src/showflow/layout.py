@@ -76,11 +76,11 @@ class Layout:
         x=round(y*16/9/2)*2
         return x,y,1920*scale-2*x,1080*scale-2*y
 
-    def place(self,cmd,filters,work,scale,scaled=False,desktop=None):
+    def place(self,cmd,filters,work,scale,scaled=False,desktop=None,paired=False):
         if not self.browser_padding:
             return filters
         x,y,w,h=self.geometry(scale)
-        data,_=matte(self.background,self.browser_padding,scale,desktop)
+        data,_=matte(self.background,self.browser_padding,scale,desktop,paired)
         (work/'window.png').write_bytes(data)
         stream=cmd.count('-i')
         cmd.extend(['-i','window.png'])
@@ -103,7 +103,7 @@ def encode_png(image):
 
 
 @lru_cache(maxsize=2)
-def matte(color,pad,k,desktop=None):
+def matte(color,pad,k,desktop=None,paired=False):
     """Render the static background once, with a transparent window cutout."""
     x,y,w,h=Layout(pad,color,'overlay').geometry(k)
     size=(1920*k,1080*k)
@@ -115,6 +115,12 @@ def matte(color,pad,k,desktop=None):
             from macdesk import menu
         bar=menu(desktop[0],k,desktop[1])
         canvas.paste(bar,(0,0),bar)
+    if paired:
+        # The individual windows own their contours. A shadow around the
+        # whole capture area would reveal an empty frame during a drag.
+        canvas.putalpha(255)
+        ImageDraw.Draw(canvas).rounded_rectangle((x,y,x+w-1,y+h-1),16*k,fill=(0,0,0,0))
+        return encode_png(canvas), {}
     return frame_matte(canvas,size,x,y,w,h,k)
 
 

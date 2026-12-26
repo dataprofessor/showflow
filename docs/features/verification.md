@@ -6,7 +6,7 @@
 
 This recording opens the Python documentation, clicks **Tutorial**, checks the destination path and looks for the tutorial title in the viewport. The preview is a compressed copy of the 1080p recording.
 
-<video controls playsinline preload="metadata" width="100%" src="../media/verified.mp4"><a href="../media/verified.mp4">Watch the recording</a></video>
+<video controls playsinline preload="metadata" width="100%" aria-label="Watch the verified Python tutorial" src="../media/verified.mp4"><a href="../media/verified.mp4">Watch the recording</a></video>
 
 Run this in an empty folder. You need internet access to the live site.
 

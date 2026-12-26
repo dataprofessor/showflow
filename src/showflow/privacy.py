@@ -246,3 +246,16 @@ def main(argv=None):
     parser.add_argument("--no-auto", dest="auto", action="store_false")
     parser.add_argument("--keep-audio", action="store_true")
     print(json.dumps(redact_video(**vars(parser.parse_args(argv)))))
+
+
+def suspected(image):
+    """OCR a sampled frame locally. Return a flag without retaining recognized text."""
+    from io import BytesIO
+    engine=shutil.which("tesseract")
+    if not engine:
+        raise RuntimeError("Install Tesseract for qa='privacy'")
+    buf=BytesIO()
+    sample=image.resize((2*image.width,2*image.height))
+    sample.save(buf,"PNG")
+    tsv=_run(engine,"stdin","stdout","--psm","11","tsv",data=buf.getvalue())
+    return any(_boxes(tsv.decode(errors="replace"),*sample.size))

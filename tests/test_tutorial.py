@@ -41,6 +41,20 @@ class TutorialTests(unittest.TestCase):
         self.assertEqual(code['app_transition'],'mission-control')
         self.assertEqual(plan_goal('Show CLI commands',profile)['outline'][-1]['tool'],'Terminal')
 
+    def test_plan_every_window_change(self):
+        profile=load_profile()
+        for goal, expected in [
+            ('Run a Streamlit app from GitHub locally', ['clone','localhost']),
+            ('Show analysis.ipynb then build a Streamlit chart', ['editor','app']),
+            ('Run FastAPI locally', ['localhost']),
+            ('Tour Python docs', []),
+        ]:
+            plan=plan_goal(goal,profile)
+            self.assertEqual([s.get('stage',s['surface']) for s in plan['outline']
+                              if s.get('transition')=='mission-control'],expected)
+        recipe=plan_goal('Plot CSV data in a Streamlit bar chart',profile)
+        self.assertEqual([s['surface'] for s in recipe['scenes'] if 'transition' in s],['app'])
+
     def test_routes(self):
         profile=load_profile()
         plan=plan_goal("Plot CSV data in a Streamlit bar chart",profile)
