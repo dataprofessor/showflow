@@ -119,10 +119,14 @@ def _workbench_process(code, folder, data, child, scale, *, source=None):
 
 def workbench_frame(page, quality):
     if sys.platform == "darwin" and getattr(page, "_native", False):
-        import base64
-        result = page._metrics.send("Page.captureScreenshot", dict(
-            format="jpeg", quality=quality, fromSurface=True, captureBeyondViewport=True))
-        return base64.b64decode(result["data"], validate=True)
+        from playwright.sync_api import TimeoutError as PlaywrightTimeout
+        try:
+            return page.screenshot(type="jpeg", quality=quality, caret="initial", timeout=15000)
+        except PlaywrightTimeout as exc:
+            raise RuntimeError(
+                "VS Code did not produce a frame. Check for macOS dialogs and an active display. "
+                "Use a Linux X11 host if the editor remains unavailable."
+            ) from exc
     return page.screenshot(type="jpeg", quality=quality)
 
 
