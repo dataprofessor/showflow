@@ -71,8 +71,10 @@ def _workbench_process(code, folder, data, child, scale, *, source=None, on_proc
             # Keep the host compositor at native density. CDP applies the
             # target scale to the workbench alone.
             child = dict(child, VSCODE_CLI="1")
-            args.extend(["--disable-features=MacWebContentsOcclusion,MediaRouter", "--disable-updates",
-                         "--disable-telemetry", "--disable-background-networking"])
+            # This isolated, unsigned-in workbench must not open a login
+            # keychain prompt. Scope both flags to this disposable process.
+            args.extend(["--use-inmemory-secretstorage", "--use-mock-keychain",
+                         "--disable-features=MacWebContentsOcclusion", "--disable-updates"])
         else:
             args.extend(["--disable-gpu", "--force-device-scale-factor="+str(scale*UI_SCALE)])
         args.append(str(folder))
