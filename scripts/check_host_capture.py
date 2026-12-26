@@ -37,6 +37,11 @@ def main():
             with Recorder(root / "check", resolution="1080p", fps=30, backend="auto") as rec:
                 print("Starting open_editor", flush=True)
                 rec.open_editor(source, window="code")
+                if args.watchdog and info["platform"] == "macos":
+                    editor = rec._native().page
+                    print("Editor viewport", editor.evaluate("[innerWidth, innerHeight, devicePixelRatio]"),
+                          editor._host_scale)
+                    Path("editor.jpg").write_bytes(editor._mac_frame(1920, 94))
                 print("Starting open", flush=True)
                 rec.open(server.url + "builtins.html", window="docs", ready_selector="body")
                 print("Starting expect_text", flush=True)

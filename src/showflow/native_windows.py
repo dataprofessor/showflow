@@ -95,17 +95,22 @@ class Workspace:
                                                  source=folder/source.name, on_process=processes.append))
         page=workbench(self.rec._pw.chromium,url,self.rec.scale)
         item=page.locator('.explorer-viewlet').get_by_text(source.name,exact=True).first
-        item.wait_for(timeout=20000)
-        page.wait_for_timeout(1500)
-        dialog=page.locator(".monaco-dialog-box")
-        if dialog.is_visible() and "streamlit-demo" in dialog.inner_text():
-            dialog.get_by_text("Yes, I trust the authors",exact=False).first.click()
         if host() == "macos":
+            from .desktop import editor_metrics
             tab = page.locator(".part.editor .tab.active").filter(has_text=source.name).first
-            if not tab.is_visible():
-                item.dblclick(timeout=15000)
-            tab.wait_for(timeout=15000)
+            tab.wait_for(timeout=55000)
+            w, h, ratio = page.evaluate("[innerWidth,innerHeight,devicePixelRatio]")
+            if w <= 0 or h <= 0:
+                raise RuntimeError("VS Code needs a visible window")
+            page._host_scale = min(w/1280, h/720)
+            page._host_density = ratio
+            editor_metrics(page, 1920, self.rec.scale)
         else:
+            item.wait_for(timeout=20000)
+            page.wait_for_timeout(1500)
+            dialog=page.locator(".monaco-dialog-box")
+            if dialog.is_visible() and "streamlit-demo" in dialog.inner_text():
+                dialog.get_by_text("Yes, I trust the authors",exact=False).first.click()
             item.dblclick(timeout=6000)
         page.locator(".monaco-editor .view-line").first.wait_for()
         page.wait_for_timeout(800)

@@ -126,6 +126,7 @@ jobs:
           name: recording-${{ matrix.os }}
           retention-days: 5
           path: |
+            editor.jpg
             host-check.mp4
             terminal.mp4
             shell.mp4
