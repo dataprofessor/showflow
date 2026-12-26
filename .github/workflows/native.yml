@@ -65,13 +65,30 @@ jobs:
               assert result.stdout.strip() == "42"
           rec.export("shell.mp4")
           PYTHON
+      - name: Inspect the isolated editor on Mac
+        if: runner.os == 'macOS'
+        run: |
+          cat > "$RUNNER_TEMP/inspect.swift" <<'SWIFT'
+          import AppKit
+          import CoreGraphics
+          let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]]
+          for w in info {
+              let app = w["kCGWindowOwnerName"] as? String ?? "?"
+              guard ["Code","Visual Studio Code","Electron","SecurityAgent","CoreServicesUIAgent","UserNotificationCenter","System Events"].contains(app) else { continue }
+              print(app,w["kCGWindowNumber"]!,w["kCGWindowBounds"]!,w["kCGWindowName"] ?? "")
+          }
+          SWIFT
       - name: Record desktop VS Code and Chromium
         id: editor
         if: always() && steps.install.outcome == 'success'
         env:
           DEBUG: pw:api
         timeout-minutes: 5
-        run: python -u scripts/check_host_capture.py --watchdog 125
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            ( sleep 14; swift "$RUNNER_TEMP/inspect.swift"; sleep 10; swift "$RUNNER_TEMP/inspect.swift" ) &
+          fi
+          python -u scripts/check_host_capture.py --watchdog 145
       - name: Record Apple Terminal and verify output
         if: always() && runner.os == 'macOS' && steps.editor.outcome == 'success'
         timeout-minutes: 5

@@ -5,7 +5,7 @@ from time import monotonic
 
 from PIL import Image, ImageDraw
 
-from .desktop import UI_SCALE
+from .desktop import UI_SCALE, workbench_frame
 from .layout import wallpaper
 from .record import trajectory
 
@@ -18,7 +18,7 @@ def widths(ratio):
 
 
 def screenshot(page):
-    return Image.open(BytesIO(page.screenshot(type="jpeg", quality=95))).convert("RGB")
+    return Image.open(BytesIO(workbench_frame(page, 95))).convert("RGB")
 
 
 class LayoutPointer:

@@ -79,6 +79,9 @@ class Workspace:
                   "editor.autoClosingQuotes":"never","editor.formatOnType":False,
                   "editor.wordBasedSuggestions":"off","editor.dragAndDrop":False,
                   "extensions.ignoreRecommendations":True,"security.workspace.trust.banner":"never"}
+        if host() == "macos":
+            settings.update({"window.dialogStyle": "custom", "update.mode": "none",
+                             "telemetry.telemetryLevel": "off"})
         if self.rec.cap.toolbar.theme=="light":
             settings["workbench.colorTheme"]="Default Light Modern"
         (data/"User/settings.json").write_text(json.dumps(settings))
@@ -210,7 +213,8 @@ class Editor(Native):
         if self.rec._pair:
             pair=self.rec._pair
             return pair.store(pair.final or pair.compose())
-        i=self.cap.add(self.page.screenshot(type="jpeg",quality=94))
+        from .desktop import workbench_frame
+        i=self.cap.add(workbench_frame(self.page, 94))
         self.cap.cursor_samples[i]=None
         return i
 
