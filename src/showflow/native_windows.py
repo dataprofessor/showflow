@@ -86,7 +86,7 @@ class Workspace:
             nonlocal mouse
             mouse = lambda: pointer(display, cookie, self.rec.stack, density=self.rec.scale)
         mouse = None
-        url=self.rec.stack.enter_context(desktop(folder,data,self.env,self.rec.scale,on_display=bind))
+        url=self.rec.stack.enter_context(desktop(folder,data,self.env,self.rec.scale,on_display=bind,source=folder/source.name))
         page=workbench(self.rec._pw.chromium,url,self.rec.scale)
         item=page.locator('.explorer-viewlet').get_by_text(source.name,exact=True).first
         item.wait_for(timeout=20000)
@@ -94,7 +94,10 @@ class Workspace:
         dialog=page.locator(".monaco-dialog-box")
         if dialog.is_visible() and "streamlit-demo" in dialog.inner_text():
             dialog.get_by_text("Yes, I trust the authors",exact=False).first.click()
-        item.dblclick(timeout=6000)
+        if host() == "macos":
+            page.locator(".part.editor .tab.active").filter(has_text=source.name).first.wait_for(timeout=20000)
+        else:
+            item.dblclick(timeout=6000)
         page.locator(".monaco-editor .view-line").first.wait_for()
         page.wait_for_timeout(800)
         page.keyboard.press("Escape")

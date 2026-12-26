@@ -24,13 +24,13 @@ def executable(setting,local,name):
 
 
 @contextmanager
-def desktop(folder,data,child,scale,*,on_display=None):
+def desktop(folder,data,child,scale,*,on_display=None,source=None):
     from .backends import editor_path, host
     code = editor_path()
     if not code:
         raise RuntimeError("Install VS Code or set VSCODE_DESKTOP to the desktop executable")
     if host() in ("macos", "windows"):
-        with _workbench_process(code, folder, data, child, scale) as url:
+        with _workbench_process(code, folder, data, child, scale, source=source) as url:
             yield url
         return
     screen=executable('XVFB','screen/usr/bin/Xvfb','Xvfb')
@@ -59,18 +59,23 @@ def desktop(folder,data,child,scale,*,on_display=None):
 
 
 @contextmanager
-def _workbench_process(code, folder, data, child, scale):
+def _workbench_process(code, folder, data, child, scale, *, source=None):
     """A new Electron instance with a private profile on the host display."""
     proc = None
     try:
         args=[code,'--user-data-dir='+str(data),'--extensions-dir='+str(folder.parent/'extensions'),
               '--new-window','--disable-extensions','--disable-background-timer-throttling',
               '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--locale=en','--skip-welcome','--skip-release-notes',
-              '--remote-debugging-port=0','--force-device-scale-factor='+str(scale*UI_SCALE),str(folder)]
-        # Chromium's software compositor can stall on macOS when capturing
-        # an Electron window larger than the hosted display.
-        if sys.platform != "darwin":
-            args.insert(1, "--disable-gpu")
+              '--remote-debugging-port=0']
+        if sys.platform == "darwin":
+            # Keep the host compositor at native density. CDP applies the
+            # target scale to the workbench alone.
+            args.append("--disable-features=MacWebContentsOcclusion")
+        else:
+            args.extend(["--disable-gpu", "--force-device-scale-factor="+str(scale*UI_SCALE)])
+        args.append(str(folder))
+        if sys.platform == "darwin" and source:
+            args.append(str(source))
         proc=subprocess.Popen(args,env=child,cwd=folder,start_new_session=os.name=="posix",
                               stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         port=data/'DevToolsActivePort'
@@ -117,6 +122,8 @@ def workbench(engine,endpoint,scale):
     while time.monotonic()<deadline:
         for page in context.pages:
             if page.url.startswith('vscode-file://vscode-app/') and 'workbench' in page.url:
+                if sys.platform == "darwin":
+                    page.bring_to_front()
                 page._native=True
                 page._metrics=context.new_cdp_session(page)
                 page._metrics.send('Emulation.setDeviceMetricsOverride',dict(
