@@ -53,6 +53,24 @@ jobs:
       - name: Record Apple Terminal and verify output
         if: always() && runner.os == 'macOS' && steps.install.outcome == 'success'
         run: python -u scripts/check_host_capture.py --terminal --output terminal.mp4
+      - name: Verify ScreenCaptureKit on the disposable Mac display
+        if: always() && runner.os == 'macOS' && steps.install.outcome == 'success'
+        run: |
+          python - <<'PYTHON'
+          from showflow import record_desktop
+          import os, time, tempfile, subprocess, json
+          from pathlib import Path
+          with tempfile.TemporaryDirectory() as tmp:
+              path = Path(tmp) / 'display.mp4'
+              with record_desktop(path, display="main", fps=30, scale=.5):
+                  time.sleep(2)
+              info = json.loads(subprocess.check_output([
+                  'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_frames',
+                  '-show_entries', 'stream=width,height,nb_read_frames,duration', '-of', 'json', path
+              ]))['streams'][0]
+              print(info)
+              assert int(info['nb_read_frames']) > 0 and float(info['duration']) >= 1
+          PYTHON
       - name: Decode and check frames
         if: always() && steps.install.outcome == 'success'
         run: |

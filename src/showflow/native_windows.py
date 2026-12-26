@@ -22,10 +22,28 @@ from .teaching import labels
 from .terminal_lesson import TerminalLesson
 
 
+@contextmanager
+def _workspace_directory():
+    directory = tempfile.TemporaryDirectory()
+    try:
+        yield directory.name
+    finally:
+        # Windows can release child process file handles asynchronously.
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                directory.cleanup()
+                break
+            except PermissionError as exc:
+                if getattr(exc, "winerror", None) not in (5, 32) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(.1)
+
+
 class Workspace:
     def __init__(self,rec):
         self.rec=rec
-        self.root=Path(rec.stack.enter_context(tempfile.TemporaryDirectory()))
+        self.root=Path(rec.stack.enter_context(_workspace_directory()))
         self.folder=self.root/'streamlit-demo'
         self.folder.mkdir()
         self.windows={}

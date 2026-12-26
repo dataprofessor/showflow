@@ -103,3 +103,17 @@ class BackendTests(unittest.TestCase):
                 self.assertTrue(pointer.page.is_closed())
             finally:
                 browser.close()
+
+    def test_profile_lock_retry(self):
+        from showflow.native_windows import _workspace_directory
+        locked = PermissionError("agenthost.log")
+        locked.winerror = 32
+        with patch("showflow.native_windows.tempfile.TemporaryDirectory") as tmp:
+            cleanup = tmp.return_value.cleanup
+            cleanup.side_effect = [locked, None]
+            with _workspace_directory():
+                pass
+            self.assertEqual(cleanup.call_count, 2)
+            cleanup.side_effect = PermissionError("other error")
+            with self.assertRaises(PermissionError), _workspace_directory():
+                pass

@@ -80,7 +80,18 @@ def _workbench_process(code, folder, data, child, scale):
         yield 'http://127.0.0.1:'+str(int(port.read_text().splitlines()[0]))
     finally:
         if proc is not None and proc.poll() is None:
-            proc.terminate()
+            if os.name == "nt":
+                # Terminating only Code.exe orphans its agent and leaves the
+                # disposable profile locked. Limit cleanup to our own tree.
+                taskkill = Path(os.environ["SystemRoot"]) / "System32" / "taskkill.exe"
+                try:
+                    subprocess.run([str(taskkill), "/PID", str(proc.pid), "/T", "/F"],
+                                   capture_output=True, timeout=10, check=True)
+                except (OSError, subprocess.SubprocessError):
+                    if proc.poll() is None:
+                        proc.kill()
+            else:
+                proc.terminate()
             try:
                 proc.wait(6)
             except subprocess.TimeoutExpired:
