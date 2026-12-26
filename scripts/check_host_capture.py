@@ -25,10 +25,26 @@ def main():
         raise FileExistsError(args.output)
 
     import pydoc
-    server = pydoc._start_server(pydoc._url_handler, "127.0.0.1", 0)
+    import http.server
+    import socketserver
+    import threading
+
+    class Docs(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path != "/builtins.html":
+                self.send_error(404)
+                return
+            data = pydoc._url_handler(self.path, "text/html").encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+    # A loopback-only socket avoids HTTPServer's reverse host lookup.
+    server = socketserver.TCPServer(("127.0.0.1", 0), Docs)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        if not server.serving:
-            raise RuntimeError(server.error)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             source = root / "demo.py"
@@ -42,7 +58,7 @@ def main():
                     print("Host scale", editor._host_scale)
                     Path("editor.jpg").write_bytes(editor._mac_frame(1920, 94))
                 print("Starting open", flush=True)
-                rec.open(server.url + "builtins.html", window="docs", ready_selector="body")
+                rec.open(f"http://127.0.0.1:{server.server_address[1]}/builtins.html", window="docs", ready_selector="body")
                 print("Starting expect_text", flush=True)
                 rec.expect_text("builtins")
                 print("Starting switch_window", flush=True)
@@ -67,7 +83,8 @@ def main():
             print("Starting export", flush=True)
             rec.export(str(args.output))
     finally:
-        server.stop()
+        server.shutdown()
+        server.server_close()
     subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height,duration",
                     str(args.output)], check=True)
 
