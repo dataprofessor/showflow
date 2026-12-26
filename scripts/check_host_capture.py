@@ -56,6 +56,10 @@ def main():
                 if args.watchdog and info["platform"] == "macos":
                     editor = rec._native().page
                     print("Host scale", editor._host_scale)
+                    import os
+                    if os.getenv("SHOWFLOW_PROBE_PORT_FILE"):
+                        port = rec._desk.root / "code/profile/DevToolsActivePort"
+                        Path(os.environ["SHOWFLOW_PROBE_PORT_FILE"]).write_text(port.read_text().splitlines()[0])
                     Path("editor.jpg").write_bytes(editor._mac_frame(1920, 94))
                 print("Starting open", flush=True)
                 rec.open(f"http://127.0.0.1:{server.server_address[1]}/builtins.html", window="docs", ready_selector="body")
