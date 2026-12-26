@@ -51,11 +51,29 @@ jobs:
           showflow --version
           showflow capabilities
           showflow doctor
+      - name: Verify Apple Terminal independently
+        if: runner.os == 'macOS'
+        timeout-minutes: 3
+        run: |
+          python -u - <<'PYTHON'
+          import faulthandler
+          from showflow import Recorder
+          faulthandler.dump_traceback_later(150, exit=True)
+          with Recorder(resolution="1080p", fps=30) as rec:
+              rec.open_terminal(window="terminal")
+              result = rec.run("python -c 'print(6 * 7)'", expect_output="42")
+              assert result.stdout.strip() == "42"
+          rec.export("shell.mp4")
+          PYTHON
       - name: Record desktop VS Code and Chromium
+        id: editor
+        if: always() && steps.install.outcome == 'success'
+        env:
+          DEBUG: pw:api
         timeout-minutes: 5
-        run: python -u scripts/check_host_capture.py --watchdog 225
+        run: python -u scripts/check_host_capture.py --watchdog 125
       - name: Record Apple Terminal and verify output
-        if: always() && runner.os == 'macOS' && steps.install.outcome == 'success'
+        if: always() && runner.os == 'macOS' && steps.editor.outcome == 'success'
         timeout-minutes: 5
         run: python -u scripts/check_host_capture.py --watchdog 225 --terminal --output terminal.mp4
       - name: Verify ScreenCaptureKit on the disposable Mac display
@@ -79,7 +97,7 @@ jobs:
       - name: Decode and check frames
         if: always() && steps.install.outcome == 'success'
         run: |
-          for video in host-check.mp4 terminal.mp4; do
+          for video in host-check.mp4 terminal.mp4 shell.mp4; do
             if [[ -f "$video" ]]; then
               ffmpeg -v error -xerror -i "$video" -vf "fps=1/4,scale=480:-1,tile=2x5" -frames:v 1 "$video.jpg"
               ffmpeg -v error -xerror -i "$video" -f null -
@@ -93,4 +111,5 @@ jobs:
           path: |
             host-check.mp4
             terminal.mp4
+            shell.mp4
             *.mp4.jpg

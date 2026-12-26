@@ -5,6 +5,7 @@ import os
 import secrets
 import shutil
 import signal
+import sys
 import subprocess
 import time
 
@@ -64,8 +65,12 @@ def _workbench_process(code, folder, data, child, scale):
     try:
         args=[code,'--user-data-dir='+str(data),'--extensions-dir='+str(folder.parent/'extensions'),
               '--new-window','--disable-extensions','--disable-background-timer-throttling',
-              '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--locale=en','--disable-gpu','--skip-welcome','--skip-release-notes',
+              '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--locale=en','--skip-welcome','--skip-release-notes',
               '--remote-debugging-port=0','--force-device-scale-factor='+str(scale*UI_SCALE),str(folder)]
+        # Chromium's software compositor can stall on macOS when capturing
+        # an Electron window larger than the hosted display.
+        if sys.platform != "darwin":
+            args.insert(1, "--disable-gpu")
         proc=subprocess.Popen(args,env=child,cwd=folder,start_new_session=os.name=="posix",
                               stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         port=data/'DevToolsActivePort'
