@@ -45,7 +45,7 @@ python -m playwright install chromium
 showflow doctor
 ```
 
-Once `showflow doctor` passes, [record a browser demo](GETTING_STARTED.md#quickstart) on macOS, Windows or Linux. For VS Code beside a browser, [prepare a Linux X11 desktop](desktop-setup.md#managed-windows) locally or in the cloud. [Compare window layouts](visual/layouts.md).
+Once `showflow doctor` passes, [record a browser demo](GETTING_STARTED.md#quickstart) on macOS, Windows or Linux. For VS Code beside a browser, [check your computer](desktop-setup.md#managed-windows) for Linux X11 or the 0.1.17 Mac and Windows preview. [Compare window layouts](visual/layouts.md).
 
 ??? info "Install with a coding agent"
 

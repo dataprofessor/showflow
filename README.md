@@ -67,7 +67,9 @@ With Showflow 0.1.16, run `showflow skills` from the project root. The links fol
 | Standalone terminal | [Apple Terminal](docs/GETTING_STARTED.md#macos) | — | [X11](docs/GETTING_STARTED.md#linux) |
 | Multiple desktop windows together | — | — | [X11](docs/GETTING_STARTED.md#desktop-capture) |
 
-A dash means native capture is unavailable. Apple Terminal requires macOS 15 or later and Showflow 0.1.10 or later. To reproduce the desktop demo from a Mac or Windows PC, you can use a [Linux cloud computer](#use-with-ai-coding-agents).
+The table covers 0.1.16. The [0.1.17 development preview](docs/desktop-setup.md#managed-windows) adds local VS Code and browser layouts on macOS and Windows. Run `showflow capabilities` in the preview to check prerequisites.
+
+A dash means native capture is unavailable in 0.1.16. Apple Terminal requires macOS 15 or later and Showflow 0.1.10 or later. To reproduce the desktop demo from a Mac or Windows PC, you can use a [Linux cloud computer](#use-with-ai-coding-agents).
 
 ## Why Showflow?
 

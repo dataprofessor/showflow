@@ -12,6 +12,13 @@ COMMANDS = ("skills", "skill", "agent", "preflight", "benchmark", "mcp", "demo",
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "capabilities":
+        import json
+        from .backends import capabilities
+        argparse.ArgumentParser(prog="showflow capabilities",
+                                description="Print host recording capabilities as JSON.").parse_args(argv[1:])
+        print(json.dumps(capabilities(), indent=2))
+        return 0
     if argv and argv[0] in COMMANDS:
         if argv[0] in ("skill", "skills"):
             from . import skill
@@ -33,7 +40,7 @@ def main(argv=None):
         prog="showflow", description="Record, export and narrate walkthroughs. Use showflow COMMAND --help for details."
     )
     parser.add_argument("--version", action="version", version="Showflow " + version("showflow"))
-    parser.add_argument("action", choices=[*COMMANDS, "doctor", "configure", "download", "voices", "clear-cache"])
+    parser.add_argument("action", choices=[*COMMANDS, "capabilities", "doctor", "configure", "download", "voices", "clear-cache"])
     action = parser.parse_args(argv).action
     if action == "doctor":
         from .skill import suggest

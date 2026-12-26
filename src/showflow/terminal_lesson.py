@@ -69,13 +69,16 @@ class TerminalLesson:
                 data.extend(chunk)
             return bytes(data)
         while True:
-            self.frames.stdin.write(b"F")
+            self.frames.stdin.write(b"F\n" if hasattr(self.shell, "mac_input") else b"F")
             size = int.from_bytes(read(4), "big")
             if not 0 < size <= 32*1024*1024:
                 raise RuntimeError("Invalid terminal frame")
             data = read(size)
             if not changed or data != self.previous:
                 self.previous = data
+                if hasattr(self.shell, "mac_input"):
+                    from ._apple_terminal import fit_frame
+                    data = fit_frame(data, self._density)
                 return cap.add(data)
             if time.monotonic() >= deadline:
                 raise TimeoutError("Terminal echoed input without a visible update")

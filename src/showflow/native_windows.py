@@ -1,4 +1,4 @@
-"""Named Linux desktop windows sharing a disposable working directory."""
+"""Named desktop windows sharing a disposable working directory."""
 from contextlib import contextmanager
 from pathlib import Path
 import json
@@ -12,6 +12,7 @@ import time
 from urllib.parse import urlsplit
 
 from . import gestures, keysound
+from .backends import host
 from .desktop import desktop, workbench, UI_SCALE
 from .editor_selection import bounds
 from .privacy import scrub
@@ -30,9 +31,16 @@ class Workspace:
         self.windows={}
         self.env=dict(HOME=str(self.root),LANG="C.UTF-8",PATH=os.environ["PATH"],
                       HISTFILE="/dev/null",SHELL="/bin/bash",USER="lesson")
-        for key in ("XVFB","GI_TYPELIB_PATH","XDG_DATA_DIRS"):
+        for key in ("XVFB", "GI_TYPELIB_PATH", "XDG_DATA_DIRS", "TMPDIR", "LANG",
+                    "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "PATHEXT"):
             if key in os.environ:
                 self.env[key]=os.environ[key]
+
+        if host() == "windows":
+            for key in ("USERPROFILE", "APPDATA", "LOCALAPPDATA"):
+                self.env[key] = str(self.root)
+        if host() in ("windows", "macos"):
+            self.env["LANG"] = "en_US.UTF-8"
 
     def editor(self,name,path):
         source=Path(path).resolve(strict=True)
@@ -73,6 +81,11 @@ class Workspace:
         page.wait_for_timeout(800)
         page.keyboard.press("Escape")
         self.windows[name]=Editor(self.rec,page,folder/source.name,text)
+        if mouse is None:
+            # Read pointer events in a separate, private browser input context.
+            # No global mouse hooks or keystrokes sent to the foreground app.
+            from .paired import LayoutPointer
+            mouse = lambda: LayoutPointer(self.rec._windows["main"][0].context.browser)
         self.windows[name].layout_pointer = mouse
 
     def terminal(self,name,env,shell):
@@ -84,8 +97,12 @@ class Workspace:
             if not (bindir/"python").exists():
                 raise ValueError("Choose a prepared Python environment")
             child["PATH"]=str(bindir)+os.pathsep+child["PATH"]
-        lesson=self.rec.stack.enter_context(TerminalLesson(self.folder,child,self.rec.scale,
-                                                           self.rec.environment,shell=shell))
+        if self.rec.backend == "screencapturekit":
+            from ._apple_terminal import named_terminal
+            lesson = self.rec.stack.enter_context(named_terminal(self.folder, child, self.rec.scale))
+        else:
+            lesson=self.rec.stack.enter_context(TerminalLesson(self.folder,child,self.rec.scale,
+                                                               self.rec.environment,shell=shell))
         self.windows[name]=Terminal(self.rec,lesson)
 
 
@@ -208,7 +225,7 @@ class Editor(Native):
                 self.select(old,g)
             elif append and self.text:
                 # Collapse any prior selection without retyping the previous step.
-                self.page.keyboard.press("Control+End")
+                self.page.keyboard.press("Meta+ArrowDown" if host() == "macos" else "Control+End")
             elif self.text or not new:
                 raise ValueError("An empty selection requires a blank starter file")
             else:
@@ -244,8 +261,9 @@ class Editor(Native):
         if result is not None and result.is_visible():
             raise ValueError("Choose a result that is not already visible before saving")
         with self.scene("save",**options) as g:
-            keysound.mark(self.cap,"Control+s")
-            self.page.keyboard.press("Control+s")
+            shortcut = "Meta+s" if host() == "macos" else "Control+s"
+            keysound.mark(self.cap,shortcut)
+            self.page.keyboard.press(shortcut)
             wait_for(lambda:self.path.read_text()==self.text,"Saved file differed from typed code",5)
             if pair:
                 pair.observe_save(result,timeout if result is not None else 1000)
@@ -263,7 +281,8 @@ class Terminal(Native):
         super().__init__(rec)
         self.lesson=lesson
         self.shell=lesson.shell
-        self.mouse=pointer(self.shell.display,self.shell.cookie,self.shell.stack)
+        self.mouse = (None if hasattr(self.shell, "mac_input") else
+                      pointer(self.shell.display,self.shell.cookie,self.shell.stack))
         self.running=False
 
     def snap(self):
@@ -283,11 +302,12 @@ class Terminal(Native):
             if url.scheme!="http" or url.hostname not in ("127.0.0.1","localhost") or not url.port:
                 raise ValueError("Expect a local HTTP server with a port")
         with self.scene("command",**options) as g:
-            self.move((390,105))
-            self.mouse.move(*self.lesson.pointer_position(390,105),.08)
-            self.mouse.button(1)
-            self.cap.hold(self.snap(),.09)
-            self.mouse.button(0)
+            if self.mouse:
+                self.move((390,105))
+                self.mouse.move(*self.lesson.pointer_position(390,105),.08)
+                self.mouse.button(1)
+                self.cap.hold(self.snap(),.09)
+                self.mouse.button(0)
             self.cap.hold(self.snap(),.25)
             # Keep the prompt readable. Only capture the fresh transcript segment.
             log=self.shell.transcript

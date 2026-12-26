@@ -29,7 +29,9 @@ class Recorder:
     def __init__(self, project=None, *, page=None, resolution='4k', fps=60, browser=Browser(), environment=None, terminal_transparency=0.0,
                  camera=Camera(), cursor=Cursor(), captions=Caption(), audio=Audio(), authenticity="strict",
                  narration=False, word_timing=False, teaching=None, humanization=None, pacing=None, pause_mode='auto', capture_speed='natural',
-                 provenance=False, pace="natural", privacy=Privacy(), diagnostics=False, isolated=False, quality_check=None, layout="single", **options):
+                 provenance=False, pace="natural", privacy=Privacy(), diagnostics=False, isolated=False, quality_check=None, layout="single", backend="auto", **options):
+        from .backends import resolve_backend
+        self.backend = resolve_backend(backend)
         if not isinstance(privacy, Privacy):
             raise TypeError("Use Privacy(mode='mask' or 'blur', selectors=(... ,))")
         if teaching is not None and not isinstance(teaching,Teaching):
@@ -459,6 +461,10 @@ class Recorder:
         return self.switch_window(name,**scene)
 
     def open_editor(self, path, *, window=None, **scene):
+        if self.backend == "browser":
+            raise ValueError("Browser-only backend cannot open an editor")
+        if window is None and self.backend in ("screencapturekit", "windows"):
+            window = "code"
         if window is not None:
             return self._open_native(window,"editor",(path,),scene)
         if scene:
@@ -481,6 +487,14 @@ class Recorder:
         return self.desktop
 
     def open_terminal(self, *, shell=None, window=None, env=None, **scene):
+        if self.backend in ("browser", "windows"):
+            raise ValueError("Standalone terminal capture requires macOS or Linux. Run showflow capabilities.")
+        if self.backend == "screencapturekit":
+            if shell not in (None, "zsh") or self.environment != "macos":
+                raise ValueError("Apple Terminal requires zsh and environment='macos'")
+            shell = "zsh"
+            if window is None and self._desk:
+                window = "terminal"
         if window is not None:
             return self._open_native(window,"terminal",(env,shell or "bash"),scene)
         if env or scene:
@@ -512,6 +526,9 @@ class Recorder:
         if self._native():
             if self._native().surface!="terminal":
                 raise ValueError("Switch to the terminal first")
+            if wait_for_url is None and re.fullmatch(
+                    r"(?:python3? -m )?streamlit run [\w./-]+\.py", command.strip()):
+                wait_for_url = "http://127.0.0.1:8501"
             return self._native().command(command,check,timeout,expect_output,wait_for_url,**scene)
         if wait_for_url or scene:
             raise ValueError("Use a named terminal")
@@ -644,6 +661,8 @@ class Recorder:
         return self._overview(scene)
 
     def open(self,url,*,window=None,**scene):
+        if window is None and self.backend in ("screencapturekit", "windows") and self._native():
+            window = "app"
         if self.desktop:
             if window is not None:
                 raise ValueError("Named windows require a Recorder-managed browser")

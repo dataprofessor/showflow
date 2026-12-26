@@ -1,4 +1,5 @@
 """Capture a live VS Code edit and its result in an existing browser."""
+from contextlib import contextmanager
 from io import BytesIO
 from time import monotonic
 
@@ -18,6 +19,41 @@ def widths(ratio):
 
 def screenshot(page):
     return Image.open(BytesIO(page.screenshot(type="jpeg", quality=95))).convert("RGB")
+
+
+class LayoutPointer:
+    """Measure drag input in Chromium without ever recording the input surface."""
+
+    def __init__(self, browser):
+        self.browser = browser
+
+    @contextmanager
+    def capture(self):
+        page = self.page = self.browser.new_page(viewport={"width": 1920, "height": 1080})
+        try:
+            page.evaluate("""() => {
+                for (const type of ['mousemove','mousedown','mouseup']) {
+                    addEventListener(type, e => {
+                        if (e.isTrusted) window.lastInput = [e.clientX, e.clientY, e.buttons]
+                    })
+                }
+            }""")
+            yield
+        finally:
+            page.close()
+
+    def button(self, down):
+        if down:
+            self.page.mouse.down()
+        else:
+            self.page.mouse.up()
+
+    def sample(self, x, y, held):
+        self.page.mouse.move(round(x), round(y))
+        event = self.page.evaluate("window.lastInput")
+        if not event or event[2] != int(held):
+            raise RuntimeError("Layout drag lost pointer input")
+        return tuple(event[:2])
 
 
 class Pair:
@@ -162,7 +198,7 @@ class Pair:
         self.editor.xy = xy
 
     def drag(self, index, start, end, draw, *, move=False):
-        """Approach, engage the border/title, follow the X pointer and release."""
+        """Approach, engage the border/title, follow the measured pointer and release."""
         fps = self.cap.fps
         speed = self.rec.plan["cursor_speed"]
         mouse = self.mouse

@@ -1,0 +1,73 @@
+name: Native recording preview
+on:
+  push:
+    branches: [test/native-0.1.17]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare Mac desktop
+        if: runner.os == 'macOS'
+        run: |
+          xcrun swiftc -typecheck src/showflow/terminal.swift
+          curl -fsSL --retry 3 https://update.code.visualstudio.com/latest/darwin-arm64/stable -o "$RUNNER_TEMP/code.zip"
+          ditto -x -k "$RUNNER_TEMP/code.zip" "$RUNNER_TEMP/editor"
+          echo "VSCODE_DESKTOP=$RUNNER_TEMP/editor/Visual Studio Code.app/Contents/MacOS/Electron" >> "$GITHUB_ENV"
+          brew install ffmpeg-full
+          echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
+      - name: Prepare Windows desktop
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://update.code.visualstudio.com/latest/win32-x64-archive/stable -OutFile "$env:RUNNER_TEMP\code.zip"
+          Expand-Archive "$env:RUNNER_TEMP\code.zip" "$env:RUNNER_TEMP\editor"
+          "VSCODE_DESKTOP=$env:RUNNER_TEMP\editor\Code.exe" >> $env:GITHUB_ENV
+          choco install ffmpeg -y --no-progress
+      - name: Install preview
+        id: install
+        run: |
+          python -m pip install --quiet .
+          python -m playwright install chromium --only-shell
+          showflow --version
+          showflow capabilities
+          showflow doctor
+      - name: Record desktop VS Code and Chromium
+        run: python -u scripts/check_host_capture.py
+      - name: Record Apple Terminal and verify output
+        if: always() && runner.os == 'macOS' && steps.install.outcome == 'success'
+        run: python -u scripts/check_host_capture.py --terminal --output terminal.mp4
+      - name: Decode and check frames
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          for video in host-check.mp4 terminal.mp4; do
+            if [[ -f "$video" ]]; then
+              ffmpeg -v error -xerror -i "$video" -vf "fps=1/4,scale=480:-1,tile=2x5" -frames:v 1 "$video.jpg"
+              ffmpeg -v error -xerror -i "$video" -f null -
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recording-${{ matrix.os }}
+          retention-days: 5
+          path: |
+            host-check.mp4
+            terminal.mp4
+            *.mp4.jpg

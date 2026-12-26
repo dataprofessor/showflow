@@ -73,7 +73,7 @@ For a different demo, specify the real URL or application, the result viewers sh
 ## Choose the computer
 
 - **Browser** — Use macOS, Windows or Linux with Chromium.
-- **Editor and browser together** — Use a private Linux X11 display. From a Mac or Windows PC you can ask an agent to run the [VS Code tutorial](../tutorials/streamlit.md) on a Linux cloud machine. A job can continue with your laptop off if that machine and job remain active.
+- **Editor and browser together** — In 0.1.17, check `showflow capabilities` for `side_by_side` and follow [managed windows setup](../desktop-setup.md#managed-windows). In 0.1.16 use a private Linux X11 display. From a Mac or Windows PC you can ask an agent to run the [VS Code tutorial](../tutorials/streamlit.md) on a Linux cloud machine. A job can continue with your laptop off if that machine and job remain active.
 - **Apple Terminal** — Use a compatible Mac and [Showflow 0.1.10 or later](../GETTING_STARTED.md#install-showflow).
 
 [More prompts](../tutorials/index.md) · [Python Agent tools](tools.md)

@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 pages = {
+    'backends': {'capabilities': 'Inspect capture prerequisites on this computer without requesting screen access.'},
     "teaching": {"Teaching": "Plan and review browser lessons and a verified Streamlit build."},
     'planning': {'preflight': '**Since 0.1.12.** Check a read-only browser plan and local dependencies.'},
     'privacy': {'Privacy': '**Since 0.1.11.** Mask sensitive browser elements by default.', 'redact_video': '**Since 0.1.11.** Write a separate MP4 with selected regions hidden.'},
@@ -11,13 +12,13 @@ pages = {
     'session': {'Recorder':'Capture a browser project or drive a supported native session. Use a context manager, then export the finished recording.'},
     'api': {'Project':'Load an existing project directory and export without repeating actions.', 'export':'Render a saved project as an MP4. Narration is off by default.', 'Browser':'Choose the browser frame, platform appearance, theme and page zoom.', 'Camera':'Control framing and maximum zoom.', 'Cursor':'Choose cursor style, movement and speed.', 'Caption':'Configure caption placement and styling.', 'Audio':'Configure keyboard and click sounds.', 'Narration':'Select a local voice or hosted speech provider.'},
     'playwright_record':{'record_page':'Capture an existing synchronous Playwright page as MP4.', 'async_record_page':'Capture an existing asynchronous Playwright page as MP4.'},
-    'desktop':{'record_desktop':'Capture a private X11 display to a silent MP4.'},
+    'desktop':{'record_desktop':'Capture an X11 or main Mac display to a silent MP4.'},
     'workflow':{'Agent':'Plan and record a walkthrough from an intent and trusted sources.'}
 }
 out = [
     '# Python API reference',
     'Use Python 3.11–3.13 on macOS, Windows or Linux. These signatures follow the repository. '
-    'These examples cover Showflow 0.1.16. '
+    'These examples include the 0.1.17 development preview. '
     'Check your version with `showflow --version`. '
     '[Install or upgrade Showflow](GETTING_STARTED.md#install-showflow).',
 
@@ -26,6 +27,7 @@ out = [
 # The examples use the public package namespace. Signatures come from the source
 # so documenting a new argument never requires importing browser dependencies.
 guides = {
+    'capabilities': 'Returns a dictionary with platform, backend, browser, editor, terminal, full_display, multi_window, side_by_side, screen_recording_permission and reasons. See [managed windows](desktop-setup.md#managed-windows). Run showflow doctor for a live browser check.',
     "Teaching": "Pass `teaching=Teaching()` to Recorder and use `stage=` on actions. See [lesson approaches](features/teaching.md).",
     'preflight': 'Tutorial outlines receive a structural continuity check only. For browser plans use `inspect=True` to visit the starting URL or `follow=True` to check approved destinations without clicking. See [recording plans](agents/local.md).',
     'Privacy': 'Use CSS selectors to cover additional fields. See [privacy and redaction](features/privacy.md).',
@@ -33,7 +35,7 @@ guides = {
     'record': 'Use `rehearsal=True` for read-only browser plans and `quality_check=True` for export checks. Call `rec.report()` after the recording block. See [plans and checks](agents/local.md). Use `with showflow.record("demo.mp4") as rec:` with a fresh output path. See [presets and verification](features/verification.md).',
     'Recorder': """**Returns** a context manager. Use a new project name or path (a unique name is generated if omitted). Pass a synchronous Playwright `page` to use your own browser. Capture at `1080p` or `4k`, at 30 or 60 fps. Set `browser`, `camera`, `cursor`, `captions` and `audio` with the configuration objects below. A boolean also works for captions.
 
-The argument `environment` selects `macos` or `ubuntu` styling and the default terminal shell. Linux X11 supports Bash and zsh. Apple Terminal requires macOS appearance and zsh. `terminal_transparency` is a fraction from 0 to 1. Styling cannot enable a different operating system's capture APIs.
+`backend="auto"` selects the host capture path. Use `browser` to disable desktop actions or require the native host with `x11`, `screencapturekit` or `windows`. See [setup](desktop-setup.md#managed-windows). The argument `environment` selects `macos` or `ubuntu` styling and the default terminal shell. Linux X11 supports Bash and zsh. Apple Terminal requires macOS appearance and zsh. `terminal_transparency` is a fraction from 0 to 1. Styling cannot enable a different operating system's capture APIs.
 
 ```python
 from showflow import Recorder
@@ -118,7 +120,7 @@ print(agent.plan("Tour the Python documentation"))
 ```
 
 [Planner examples](agents/tools.md) · [Coding agent prompts](agents/index.md)""",
-    'record_desktop': """**Linux X11 only.** Yields the absolute output Path. Pass a private display string and an MP4 path. Use 30 or 60 fps and a scale above 0 through 1. Every visible window is recorded.
+    'record_desktop': """**Linux X11 or macOS 15+ preview.** On a Mac, explicitly pass display="main" to capture everything on the primary display. Omit xauthority. Yields the absolute output Path. Pass a private display string and an MP4 path. Use 30 or 60 fps and a scale above 0 through 1. Every visible window is recorded.
 
 Use `xauthority` for the Xauthority file path and `draw_mouse` to include the pointer.
 
@@ -194,14 +196,14 @@ methods = {
     'Recorder.export': ('Write an MP4. Browser projects accept [export options](#export) and return statistics. Native sessions accept only a destination and return a Path.', 'rec.export("demo.mp4")'),
     "Recorder.teaching_hint": ("Suggest a next step using the recorded stages and verified outcomes.", "print(rec.teaching_hint())"),
     "Teaching.next_step": ("Recommend the next teaching move based on completed stages and actual evidence.", 'lesson.next_step(["context", "prerequisites"], verified=False)'),
-    'Recorder.open_editor': ('**Linux** — Open a disposable copy of a file and adjacent CSVs in VS Code. Pass window to share it with a named terminal.', 'rec.open_editor("app.py")'),
-    'Recorder.open_terminal': ('Use window for standalone Bash alongside a named editor. With no name open a terminal first or use integrated Bash after open_editor. Use zsh on macOS 15+ or Bash or zsh on Linux. Returns None.', 'rec.open_terminal(shell="zsh")'),
-    'Recorder.run': ('Run a trusted shell command. In a named terminal wait_for_url verifies the printed local URL and listener. Returns CompletedProcess. Set check=False for an expected failure. Timeout is in seconds. In editor mode without a terminal, only launching Streamlit on the open file is supported and returns None.', 'result = rec.run("pwd")'),
+    'Recorder.open_editor': ('Open a disposable copy of a file and adjacent CSVs in VS Code. Pass window to share it with a named terminal.', 'rec.open_editor("app.py")'),
+    'Recorder.open_terminal': ('Use window for a separate shell alongside a named editor. Integrated Bash requires an unnamed Linux editor. Use zsh on macOS 15+ or Bash or zsh on Linux. Returns None.', 'rec.open_terminal(shell="zsh")'),
+    'Recorder.run': ('Run a trusted shell command. In a named terminal a plain streamlit run app.py waits for http://127.0.0.1:8501. For a custom port, wait_for_url verifies the printed local URL and listener. Returns CompletedProcess. Set check=False for an expected failure. Timeout is in seconds. In editor mode without a terminal, only launching Streamlit on the open file is supported and returns None.', 'result = rec.run("pwd")'),
     'Recorder.is_paired': ('True while a named editor and browser share the frame.', 'print(rec.is_paired)'),
-    'Recorder.layout': ('**Linux X11** — Pair an active named VS Code editor with an open browser page. The editor takes 40–60% of the width. A successful pair returns `True`. If the views do not fit, `auto` returns `False` and `side-by-side` raises `ValueError`. Use `single` to expand either window. [Compare window layouts](visual/layouts.md).', 'rec.layout("side-by-side", windows=["code", "app"], ratio=0.5)'),
+    'Recorder.layout': ('Pair an active named VS Code editor with an open browser page. The editor takes 40–60% of the width. A successful pair returns `True`. If the views do not fit, `auto` returns `False` and `side-by-side` raises `ValueError`. Use `single` to expand either window. [Compare window layouts](visual/layouts.md).', 'rec.layout("side-by-side", windows=["code", "app"], ratio=0.5)'),
     'Recorder.append_code': ('Type one step at the end of a named VS Code file. Speech starts with the typing by default. Use a separate call per explanation and save after the final step.', 'rec.append_code("import pandas as pd\\n", narration="Import pandas.")'),
-    'Recorder.replace': ('**Linux** — Replace a unique string during editor capture. Use a distinct alphanumeric ASCII replacement. Returns None.', 'rec.replace("22C55E", "3A8EEE")'),
-    'Recorder.save': ('**Linux** — Save and verify the file. In split view supply ready_selector to wait for a new browser result. Returns None.', 'rec.save()'),
+    'Recorder.replace': ('Replace a unique string during editor capture. Use a distinct alphanumeric ASCII replacement. Returns None.', 'rec.replace("22C55E", "3A8EEE")'),
+    'Recorder.save': ('Save and verify the file. In split view supply ready_selector to wait for a new browser result. Returns None.', 'rec.save()'),
     'Recorder.switch_window': ('Focus an existing named browser, editor or terminal window without reloading and record its overview. Use ready_selector to wait for a visible target.', 'rec.switch_window("app")'),
     'Recorder.open': ('Use window to open a separate, named browser context. Omitting it navigates the current window. Navigate to a URL and capture the overview. In editor mode, open the local Streamlit server on port 8501 and return None.', 'rec.open("https://docs.python.org/3/")'),
     'Recorder.click': ('Click the matching target.', 'rec.click("Tutorial")'),
@@ -242,7 +244,7 @@ def signature(fn):
 
 
 sections = {
-    'recorder': ('Recorder sessions', ['record', 'Recorder', 'Teaching']),
+    'recorder': ('Recorder sessions', ['record', 'Recorder', 'capabilities', 'Teaching']),
     'project': ('Projects and export', ['Project', 'export']),
     'settings': ('Appearance and sound', ['Browser', 'Camera', 'Cursor', 'Caption', 'Audio', 'Privacy']),
     'narration': ('Speech synthesis', ['Narration']),
@@ -302,7 +304,7 @@ for slug, (title, names) in sections.items():
         index.append(' · '.join(links))
     page = '\n\n'.join(blocks) + '\n'
     page = re.sub(r'\]\(#(\w+)\)', api_link, page)
-    page = re.sub(r'\]\((features/|tutorials/|visual/|agents/|projects.md|GETTING_STARTED.md)', r'](../\1', page)
+    page = re.sub(r'\]\((features/|tutorials/|visual/|agents/|projects.md|desktop-setup.md|GETTING_STARTED.md)', r'](../\1', page)
     (directory / f'{slug}.md').write_text(page, encoding='utf-8')
 
 (root / 'docs/reference.md').write_text('\n\n'.join(index) + '\n', encoding='utf-8')

@@ -15,7 +15,45 @@ cd showflow
 
 ## Managed windows
 
-For `rec.layout()` use Showflow 0.1.16 or later on Linux x86-64. On Debian or Ubuntu, run these commands from the checkout.
+Showflow 0.1.17 adds a **development preview** for macOS and Windows. With the preview installed, run `showflow capabilities` and `showflow doctor`. The first checks prerequisites without opening a window or requesting permission. The second launches Chromium to check that it works. On 0.1.16, use Linux X11 for split views.
+
+```python
+from showflow import capabilities
+
+info = capabilities()
+print(info["platform"], info["backend"], info["side_by_side"])
+print(info["reasons"])
+```
+
+`Recorder(backend="auto")` chooses the host. `environment` controls styling. Choose `backend="browser"` to block native windows.
+
+| Host | Backend | Managed capture |
+| --- | --- | --- |
+| macOS | `screencapturekit` | VS Code and Chromium. Apple Terminal with zsh requires macOS 15+, Xcode Command Line Tools and Screen Recording permission. |
+| Windows | `windows` | VS Code and Chromium. Start the app separately before capture. Standalone shell and full desktop capture are unavailable. |
+| Linux | `x11` | VS Code, Chromium and a separate GTK/VTE terminal with Bash or zsh. |
+
+On macOS and Windows, install desktop Visual Studio Code and sign into a graphical session. Set `VSCODE_DESKTOP` to the actual executable if detection fails. Showflow launches an isolated VS Code profile, captures the workbench through Electron and arranges it with the Playwright page in the recording. It leaves your personal windows in place. This path needs neither Xvfb nor access to the whole screen. Run `python scripts/check_host_capture.py` from the checkout to test a split view using Python’s local documentation. Add `--terminal` on Mac or Linux to execute the edited script and verify its output.
+
+For an editable Streamlit lesson on a Mac, follow [Apple Terminal setup](#macos), install Streamlit in the active environment and use an existing trusted `app.py` with a visible title. Leave port 8501 free.
+
+```python
+from showflow import Recorder
+
+with Recorder(backend="auto", resolution="1080p") as rec:
+    rec.open_editor("app.py", window="code")
+    rec.open_terminal(window="terminal")
+    rec.run("streamlit run app.py", wait_for_url="http://127.0.0.1:8501")
+    rec.open("http://127.0.0.1:8501", window="app", ready_selector="h1")
+    rec.switch_window("code")
+    rec.layout("auto", windows=["code", "app"])
+
+rec.export("lesson.mp4")
+```
+
+### Linux display setup
+
+Use Linux x86-64 for the original X11 workflow. On Debian or Ubuntu, run these commands from the checkout.
 
 ```sh
 sudo apt update
@@ -87,6 +125,10 @@ Run only trusted, single-line commands. The working directory is temporary, but 
 For the [integrated terminal example](https://github.com/dataprofessor/showflow/blob/master/examples/terminal/demo.py), install VS Code and the desktop dependencies below. Calling `open_editor()` before `open_terminal()` selects VS Code’s Bash terminal.
 
 ## Desktop capture
+
+**macOS 15+ preview** — With Screen Recording enabled, `with record_desktop("screen.mp4", display="main"):` records the entire primary display. Close private windows and turn off notifications first. For a shell alone, choose [Apple Terminal](#macos) to limit capture to the dedicated window.
+
+### Linux X11 capture
 
 [The desktop demo script](https://github.com/dataprofessor/showflow/blob/master/examples/live/capture_desktop.py) calls Showflow’s `record_desktop` to capture a local X11 display and its pointer. [chart_demo.py](https://github.com/dataprofessor/showflow/blob/master/examples/live/chart_demo.py) drives the mouse and keyboard. The helper uses fixed coordinates and assumes both apps are already open. Install NumPy with `python -m pip install numpy` for the `background="blue-green"` option. This example sets the gradient, rounded corners and shadows on the disposable display before capture. Omit the option to keep the display unchanged.
 

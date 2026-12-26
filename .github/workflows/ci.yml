@@ -92,7 +92,11 @@ jobs:
           python -m pip check
           python -m playwright install --with-deps chromium
           showflow --version
+          showflow capabilities
           showflow doctor
           showflow download
           showflow doctor
           python smoke.py
+      - name: Type-check the ScreenCaptureKit helper
+        if: runner.os == 'macOS'
+        run: xcrun swiftc -typecheck src/showflow/terminal.swift

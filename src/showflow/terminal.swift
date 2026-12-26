@@ -32,21 +32,45 @@ func capture() async throws {
         fail("Allow Screen Recording for the launching app in System Settings, then retry.")
     }
     let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
-    let matches = content.windows.filter {
-        $0.owningApplication?.bundleIdentifier == "com.apple.Terminal" &&
-        $0.title?.contains(args[1]) == true && $0.windowLayer == 0
+    let filter: SCContentFilter
+    let fullDisplay = args[1] == "--main-display"
+    if fullDisplay {
+        guard let screen = content.displays.first(where: { $0.displayID == CGMainDisplayID() })
+        else { fail("Main display unavailable") }
+        filter = SCContentFilter(display: screen, excludingWindows: [])
+    } else {
+        let matches = content.windows.filter {
+            $0.owningApplication?.bundleIdentifier == "com.apple.Terminal" &&
+            $0.title?.contains(args[1]) == true && $0.windowLayer == 0
+        }
+        guard matches.count == 1 else { fail("Expected one dedicated Terminal window, found \(matches.count)") }
+        let window = matches[0]
+        filter = SCContentFilter(desktopIndependentWindow: window)
     }
-    guard matches.count == 1 else { fail("Expected one dedicated Terminal window, found \(matches.count)") }
-    let window = matches[0]
-    let filter = SCContentFilter(desktopIndependentWindow: window)
     let config = SCStreamConfiguration()
     // Hosted Macs can have a 1x display. Match the source and round up for H.264.
-    let scale = CGFloat(filter.pointPixelScale)
-    config.width = Int(ceil(window.frame.width * scale / 2)) * 2
-    config.height = Int(ceil(window.frame.height * scale / 2)) * 2
-    config.ignoreShadowsSingleWindow = true
-    config.showsCursor = false
+    let scale = CGFloat(filter.pointPixelScale) * (fullDisplay ? CGFloat(Double(args[4])!) : 1)
+    config.width = Int(ceil(filter.contentRect.width * scale / 2)) * 2
+    config.height = Int(ceil(filter.contentRect.height * scale / 2)) * 2
+    config.ignoreShadowsSingleWindow = !fullDisplay
+    config.showsCursor = fullDisplay && args[5] == "1"
     config.minimumFrameInterval = CMTime(value: 1, timescale: Int32(args[3])!)
+    if args[2] == "--frames" {
+        let output = FileHandle.standardOutput
+        output.write(Data("ready\n".utf8))
+        while let request = await Task.detached(operation: { readLine() }).value {
+            guard request == "F" else { fail("Invalid frame request") }
+            let image = try await SCScreenshotManager.captureImage(
+                contentFilter: filter, configuration: config)
+            guard let frame = NSBitmapImageRep(cgImage: image).representation(
+                using: .jpeg, properties: [.compressionFactor: 0.97])
+            else { fail("Could not encode Terminal frame") }
+            var length = UInt32(frame.count).bigEndian
+            output.write(withUnsafeBytes(of: &length) { Data($0) })
+            output.write(frame)
+        }
+        return
+    }
     let stream = SCStream(filter: filter, configuration: config, delegate: nil)
     let options = SCRecordingOutputConfiguration()
     options.outputURL = URL(fileURLWithPath: args[2])

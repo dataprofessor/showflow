@@ -1,6 +1,6 @@
 # Window layouts
 
-**Requires Showflow 0.1.16 or later and Linux X11.** [Run the complete example](#record-a-complete-example) or [use a coding agent](#agent-prompt).
+**Linux X11 since 0.1.16. Mac and Windows preview in 0.1.17.** [Run the complete example](#record-a-complete-example) or [use a coding agent](#agent-prompt).
 
 Compare the same Streamlit chart at three widths, then choose what to show beside VS Code. Select a screenshot to inspect it at full size.
 
@@ -46,7 +46,7 @@ Try `0.4` for wide charts, `0.5` for equal space or `0.6` for longer lines. A re
 
 ## Record a complete example
 
-1. Follow the [managed windows setup](../desktop-setup.md#managed-windows). Run `showflow --version` and `showflow doctor`. If you are on macOS or Windows, use a Linux cloud computer for this example.
+1. Follow the [managed windows setup](../desktop-setup.md#managed-windows). Run `showflow --version` and `showflow doctor`. On macOS and Windows with 0.1.17, check that `showflow capabilities` reports `side_by_side` as true.
 2. In a new folder, save the short `app.py` above and [download visits.csv](https://raw.githubusercontent.com/dataprofessor/showflow/master/src/showflow/examples/csv/visits.csv) beside it. In the active environment, run the following commands. Keep the server running.
 
 ```sh

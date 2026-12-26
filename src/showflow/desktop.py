@@ -1,4 +1,4 @@
-"""Capture the official Visual Studio Code Electron workbench on a private X display."""
+"""Capture the official Visual Studio Code Electron workbench in an isolated profile."""
 from contextlib import contextmanager
 from pathlib import Path
 import os
@@ -24,9 +24,14 @@ def executable(setting,local,name):
 
 @contextmanager
 def desktop(folder,data,child,scale,*,on_display=None):
-    code=executable('VSCODE_DESKTOP','vscode-desktop/code','code')
-    if Path(code).parent.name=='bin' and (Path(code).parents[1]/'code').is_file():
-        code=str(Path(code).parents[1]/'code')
+    from .backends import editor_path, host
+    code = editor_path()
+    if not code:
+        raise RuntimeError("Install VS Code or set VSCODE_DESKTOP to the desktop executable")
+    if host() in ("macos", "windows"):
+        with _workbench_process(code, folder, data, child, scale) as url:
+            yield url
+        return
     screen=executable('XVFB','screen/usr/bin/Xvfb','Xvfb')
     display=':'+str(100+secrets.randbelow(30000))
     auth=folder.parent/'Xauthority'
@@ -36,7 +41,6 @@ def desktop(folder,data,child,scale,*,on_display=None):
     subprocess.run(['xauth','-f',str(auth),'add',display,'.',cookie.hex()],check=True,env=child)
     x=subprocess.Popen([screen,display,'-screen','0',f'{1920*scale}x{1080*scale}x24','-auth',str(auth),
                         '-nolisten','tcp','-noreset'],env=child,stderr=subprocess.DEVNULL)
-    proc=None
     try:
         for _ in range(100):
             if x.poll() is not None:
@@ -44,10 +48,25 @@ def desktop(folder,data,child,scale,*,on_display=None):
             if Path('/tmp/.X11-unix/X'+display[1:]).exists():
                 break
             time.sleep(.05)
+        with _workbench_process(code, folder, data, child, scale) as url:
+            if on_display:
+                on_display(display, cookie)
+            yield url
+    finally:
+        x.terminate()
+        x.wait()
+
+
+@contextmanager
+def _workbench_process(code, folder, data, child, scale):
+    """A new Electron instance with a private profile on the host display."""
+    proc = None
+    try:
         args=[code,'--user-data-dir='+str(data),'--extensions-dir='+str(folder.parent/'extensions'),
-              '--disable-extensions','--disable-gpu','--skip-welcome','--skip-release-notes',
+              '--new-window','--disable-extensions','--disable-background-timer-throttling',
+              '--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--locale=en','--disable-gpu','--skip-welcome','--skip-release-notes',
               '--remote-debugging-port=0','--force-device-scale-factor='+str(scale*UI_SCALE),str(folder)]
-        proc=subprocess.Popen(args,env=child,cwd=folder,start_new_session=True,
+        proc=subprocess.Popen(args,env=child,cwd=folder,start_new_session=os.name=="posix",
                               stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         port=data/'DevToolsActivePort'
         for _ in range(300):
@@ -58,8 +77,6 @@ def desktop(folder,data,child,scale,*,on_display=None):
             time.sleep(.1)
         else:
             raise TimeoutError('VS Code did not expose a local workbench')
-        if on_display:
-            on_display(display, cookie)
         yield 'http://127.0.0.1:'+str(int(port.read_text().splitlines()[0]))
     finally:
         if proc is not None and proc.poll() is None:
@@ -67,10 +84,11 @@ def desktop(folder,data,child,scale,*,on_display=None):
             try:
                 proc.wait(6)
             except subprocess.TimeoutExpired:
-                os.killpg(proc.pid,signal.SIGKILL)
+                if os.name == "posix":
+                    os.killpg(proc.pid,signal.SIGKILL)
+                else:
+                    proc.kill()
                 proc.wait()
-        x.terminate()
-        x.wait()
 
 
 def workbench(engine,endpoint,scale):
@@ -98,7 +116,7 @@ def workbench(engine,endpoint,scale):
 
 @contextmanager
 def record_desktop(output, *, display, fps=60, scale=1.0, xauthority=None, draw_mouse=True, provenance=False):
-    """Record a whole local X11 display, including its pointer, to a silent MP4."""
+    """Record a local X11 display or the explicitly requested main Mac display, including its pointer, to a silent MP4."""
     import re
     import select
     import threading
@@ -106,13 +124,28 @@ def record_desktop(output, *, display, fps=60, scale=1.0, xauthority=None, draw_
     from .credentials import child_env
 
     path = Path(output).absolute()
-    if not re.fullmatch(r":[0-9]+(?:\.[0-9]+)?", display):
+    from .backends import host
+    mac = host() == "macos"
+    if mac and (display != "main" or xauthority is not None):
+        raise ValueError("Only display='main' is supported on macOS. It records the entire main display.")
+    if not mac and not re.fullmatch(r":[0-9]+(?:\.[0-9]+)?", display):
         raise ValueError("Specify a local X11 display such as :99")
     if fps not in (30, 60) or not 0 < scale <= 1 or path.suffix.lower() != ".mp4":
         raise ValueError("Choose MP4, 30 or 60 fps and a scale in (0, 1]")
     if path.exists():
         raise FileExistsError(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    if mac:
+        from ._apple_terminal import _swift
+        with _swift("--main-display", path, fps, child_env(), str(float(scale)), str(int(bool(draw_mouse)))):
+            yield path
+        if not path.is_file() or not path.stat().st_size:
+            raise RuntimeError("ScreenCaptureKit could not finalize the movie")
+        if provenance:
+            from .evidence import sidecar
+            sidecar(path, dict(version=1, capture_method="screencapturekit", fps=fps,
+                               draw_mouse=draw_mouse, scale=scale))
+        return
     size = f"scale=trunc(iw*{float(scale)}/2)*2:trunc(ih*{float(scale)}/2)*2:flags=bilinear"
     cmd = [
         "ffmpeg", "-n", "-loglevel", "error", "-progress", "pipe:1",

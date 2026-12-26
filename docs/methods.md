@@ -9,8 +9,8 @@
 | Your existing synchronous Playwright page with editable scenes | [`Recorder(page=page)`](features/browser.md#bring-a-playwright-page) | macOS, Windows, Linux |
 | One real-time, silent MP4 from an existing page | [`record_page()` or `async_record_page()`](features/browser.md#record-an-existing-playwright-page) | macOS, Windows, Linux |
 | A public Colab notebook | [`Recorder.open()`](tutorials/notebook.md) | macOS, Windows, Linux |
-| VS Code and a live app with a movable divider | [`Recorder.layout()`](visual/layouts.md#record-a-complete-example) | Linux X11 |
-| An entire display, including real window controls | [`record_desktop()`](tutorials/streamlit.md) | Linux X11 |
+| VS Code and a live app with a movable divider | [`Recorder.layout()`](visual/layouts.md#record-a-complete-example) | Linux X11, macOS and Windows (0.1.17 preview) |
+| An entire display, including real window controls | [`record_desktop()`](desktop-setup.md#desktop-capture) | Linux X11, macOS 15+ (0.1.17 preview) |
 | A standalone shell | [`Recorder.open_terminal()`](desktop-setup.md#terminal-recording) | macOS 15+ or Linux X11 |
 
 ## Local or cloud?

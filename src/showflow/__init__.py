@@ -1,4 +1,5 @@
 """Record once, narrate and export many times."""
+from .backends import capabilities
 from .desktop import record_desktop
 from .privacy import Privacy, redact_video
 try:

@@ -2,7 +2,7 @@
 
 **First desktop recording?** Choose the workflow that matches your goal.
 
-- [Show VS Code beside a live app](../visual/layouts.md#record-a-complete-example) with Showflow 0.1.16 or later on Linux X11. The recorder arranges the windows.
+- [Show VS Code beside a live app](../visual/layouts.md#record-a-complete-example) on Linux X11 or with the 0.1.17 Mac and Windows preview. The recorder arranges the windows.
 - [Capture an entire display](../tutorials/streamlit.md) to reproduce the homepage GIF with manually positioned windows.
 - [Record a terminal](../desktop-setup.md#terminal-recording) on macOS 15+ or Linux.
 - [Switch between browser pages](#switch-between-a-web-app-and-a-notebook) on Windows, macOS or Linux with Showflow 0.1.16 or later.
@@ -195,4 +195,4 @@ Use this layout when an edit changes a live browser view. Open the page first an
 - While paired, `rec.save(ready_selector=..., timeout=10000)` checks that the target starts hidden or absent, verifies the saved source, captures the live page while it updates and waits for the new target. Use a selector unique to the changed state. The timeout is in milliseconds. A save without a selector samples the browser for one second and only verifies the file.
 - Use `rec.expect_text("920")` to check a value that should stay unchanged. Call `rec.layout("single", window="app")` to expand the visible page before interacting with it. Choose `window="code"` to expand the editor instead.
 
-This feature pairs one named desktop VS Code window with one managed browser page on Linux X11. Both views are sampled during editing. A fast rerun may complete between samples. The layout uses mouse gestures by default. The pointer resizes VS Code by its right edge, grabs the exposed browser title bar and positions the browser alongside the code. To expand a view, the pointer drags the shared edge back across the desktop. Showflow drives an X11 pointer on a private display and uses the measured drag to resize the live views and position their captured frames. Window decorations and stacking are composed by Showflow. This works without touching the user's own desktop.
+This feature pairs one named desktop VS Code window with one managed browser page on [supported computers](../desktop-setup.md#managed-windows). Both views are sampled during editing. A fast rerun may complete between samples. The layout uses mouse gestures by default. The pointer resizes VS Code by its right edge, grabs the exposed browser title bar and positions the browser alongside the code. To expand a view, the pointer drags the shared edge back across the desktop. Showflow drives an X11 pointer on a private display and uses the measured drag to resize the live views and position their captured frames. Window decorations and stacking are composed by Showflow. This works without touching the user's own desktop.

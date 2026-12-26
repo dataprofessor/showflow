@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.17 (unreleased)
+
+- Inspect host requirements with `showflow capabilities` or Python's `capabilities()`. Select a host automatically with `Recorder(backend="auto")`.
+- Preview [managed VS Code and browser layouts](desktop-setup.md#managed-windows) on macOS and Windows. On macOS 15+, capture a named Apple Terminal alongside the editor or explicitly record the main display.
+
 ## 0.1.16
 
 - Record a [five-window dashboard lesson](features/desktop.md#record-a-five-window-dashboard-tutorial) using native VS Code, standalone Bash and managed browser windows on Linux. Reuse prior previews, encode switches in parallel and optionally check sampled frames for credentials.
