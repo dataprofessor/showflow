@@ -41,7 +41,9 @@ class BackendTests(unittest.TestCase):
             with patch("showflow.backends._screen_permission", return_value=allowed):
                 result = capabilities()
                 json.dumps(result)
-                self.assertTrue(result["side_by_side"])
+                self.assertEqual(result["side_by_side"], bool(allowed))
+                self.assertEqual(result["editor"], bool(allowed))
+                self.assertTrue(result["browser"])
                 self.assertEqual(result["terminal"], bool(allowed))
                 self.assertEqual(result["full_display"], bool(allowed))
                 self.assertNotIn("Xvfb", str(result))

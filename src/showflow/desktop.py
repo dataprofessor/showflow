@@ -129,7 +129,7 @@ def editor_metrics(page, width, density):
     page._capture_width = width
     options = dict(width=round(width/UI_SCALE), height=round(1080/UI_SCALE),
                    deviceScaleFactor=density*UI_SCALE, mobile=False)
-    if hasattr(page, "_host_scale"):
+    if isinstance(getattr(page, "_host_scale", None), (int, float)):
         options.update(scale=page._host_scale, deviceScaleFactor=page._host_density,
                        dontSetVisibleSize=True)
     page._metrics.send("Emulation.setDeviceMetricsOverride", options)

@@ -89,15 +89,27 @@ jobs:
           import os, time, tempfile, subprocess, json
           from pathlib import Path
           with tempfile.TemporaryDirectory() as tmp:
-              path = Path(tmp) / 'display.mp4'
-              with record_desktop(path, display="main", fps=30, scale=.5):
-                  time.sleep(2)
-              info = json.loads(subprocess.check_output([
-                  'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_frames',
-                  '-show_entries', 'stream=width,height,nb_read_frames,duration', '-of', 'json', path
-              ]))['streams'][0]
-              print(info)
-              assert int(info['nb_read_frames']) > 0 and abs(float(info['duration']) - 2) < .20
+              for fps in (30, 60):
+                  path = Path(tmp) / f'display-{fps}.mp4'
+                  with record_desktop(path, display="main", fps=fps, scale=.5):
+                      start = time.monotonic()
+                      if fps == 60:
+                          time.sleep(.4)
+                          subprocess.run(["open", "-a", "Calculator"], check=True)
+                      time.sleep(max(0, start + 2 - time.monotonic()))
+                      elapsed = time.monotonic() - start
+                  info = json.loads(subprocess.check_output([
+                      'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-count_frames',
+                      '-show_entries', 'stream=width,height,nb_read_frames,duration', '-of', 'json', path
+                  ]))['streams'][0]
+                  print(fps, elapsed, info)
+                  assert int(info['nb_read_frames']) >= 2
+                  assert abs(float(info['duration']) - elapsed) < .15
+                  if fps == 60:
+                      frames = subprocess.check_output([
+                          'ffmpeg', '-v', 'error', '-i', path, '-vf', 'scale=64:48,format=gray',
+                          '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'])
+                      assert any(frames[i:i+3072] != frames[:3072] for i in range(3072, len(frames), 3072))
           PYTHON
       - name: Decode and check frames
         if: always() && steps.install.outcome == 'success'
