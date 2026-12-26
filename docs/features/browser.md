@@ -23,7 +23,7 @@ For a live site, use `rec.open("https://docs.streamlit.io", caption="Streamlit d
 
 The public API defaults to 4K, 60 fps, a light Chrome frame, macOS appearance, natural pointer speed 0.5, smart camera, keyboard sounds and hidden captions. Chrome and Safari are visual frames over Chromium. An attached page retains its existing color scheme. Choose 1080p and 30 fps for faster capture. Export supports source, 1080p, 720p and vertical. A 4K export requires a 4K source. Draft renders at 720p30. Setting an output fps changes presentation cadence, it cannot restore motion absent from the source. Use quality="fast", "balanced" or "quality" for regular exports.
 
-Use rec.export("out.mp4") as the last call inside the context, or export from rec.project afterward. Edit `python-tour.project/narration.json` before the next narrated export. Timeline, audio and styling edits apply on the next export. Capture assets and scripts can contain private material. Keep the project directory private.
+Call `rec.export("out.mp4")` after leaving the `with` block, as shown above. Edit `python-tour.project/narration.json` before the next narrated export. Timeline, audio and styling edits apply on the next export. Capture assets and scripts can contain private material. Keep the project directory private.
 
 ## Bring a Playwright page
 

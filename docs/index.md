@@ -40,30 +40,97 @@ Record a browser walkthrough once. Export a silent demo, add a voiceover or shar
 Use [Python 3.11–3.13 and FFmpeg with FFprobe](GETTING_STARTED.md#installation) in a virtual environment. Local recording needs no API key.
 
 ```sh
-pip install showflow
-python -m playwright install chromium
-showflow doctor
-```
-
-Once `showflow doctor` passes, [record a browser demo](GETTING_STARTED.md#quickstart) on macOS, Windows or Linux. For VS Code beside a browser, [prepare a Linux X11 desktop](GETTING_STARTED.md#desktop-capture) locally or in the cloud. [Compare window layouts](visual/layouts.md).
-
-**Install with an AI agent** — Copy this prompt into Codex, Claude Code or another coding agent on the computer where you’ll record.
-
-```text
-Set up Showflow for browser recording on this computer. Detect my OS
-and use Python 3.11–3.13 in a project virtual environment. Create one
-if needed. Install any missing prerequisites, including FFprobe and
-FFmpeg with libx264 and drawtext. On Linux, check Chromium dependencies.
-
-In the activated environment, run:
 python -m pip install showflow
 python -m playwright install chromium
-python -m pip check
 showflow doctor
-
-Fix any failures and rerun the checks. Skip optional voice downloads.
-Tell me what passed, what’s still blocked and how to reactivate the environment.
 ```
+
+Once `showflow doctor` passes, [record a browser demo](GETTING_STARTED.md#quickstart) on macOS, Windows or Linux. For VS Code beside a browser, [prepare a Linux X11 desktop](desktop-setup.md#managed-windows) locally or in the cloud. [Compare window layouts](visual/layouts.md).
+
+??? info "Install with a coding agent"
+
+    **Install with an AI agent** — Copy this prompt into Codex, Claude Code or another coding agent on the computer where you’ll record.
+
+    ```text
+    Set up Showflow for browser recording on this computer. Detect my OS
+    and use Python 3.11–3.13 in a project virtual environment. Create one
+    if needed. Install any missing prerequisites, including FFprobe and
+    FFmpeg with libx264 and drawtext. On Linux, check Chromium dependencies.
+
+    In the activated environment, run:
+    python -m pip install showflow
+    python -m playwright install chromium
+    python -m pip check
+    showflow doctor
+
+    Fix any failures and rerun the checks. Skip optional voice downloads.
+    Tell me what passed, what’s still blocked and how to reactivate the environment.
+    ```
+
+## Record your first video
+
+**Your first video will be silent.** The `narration=` lines save a script for an optional voiceover. No voice download or API key is needed.
+
+Save the following as `first_demo.py` and run `python first_demo.py` in a writable directory with internet access. It opens the Python documentation and clicks the Tutorial link.
+
+<div class="sf-first" markdown>
+
+<div markdown>
+
+```python
+from showflow import Browser, Recorder
+
+with Recorder(
+    "tutorial",
+    browser=Browser(name="none"),
+    resolution="1080p",
+    fps=30,
+) as rec:
+    rec.open("https://docs.python.org/3/")
+    rec.click(
+        "Tutorial",
+        narration="Open the tutorial in "
+                  "the Python documentation.",
+    )
+    rec.page.wait_for_url(
+        "**/tutorial/index.html"
+    )
+    rec.show(
+        "css=h1",
+        narration="Choose a chapter to "
+                  "start learning Python.",
+    )
+
+rec.export("tutorial.mp4")
+```
+
+</div>
+
+<div markdown>
+
+<video controls muted playsinline preload="none" aria-label="Quickstart recording of the Python tutorial" poster="media/quickstart.webp" src="media/quickstart.mp4"></video>
+
+**Expected result** · 1080p at 30 fps. Watch the pointer select **Tutorial** and the chapter list appear.
+
+</div>
+
+</div>
+
+Open **tutorial.mp4** in the folder where you ran the command. Showflow also saves the editable project in `tutorial.project`. [Keep this folder](projects.md) if you want to change the timing, captions or speech later.
+
+**Try another take** with a new project name and output filename. To change only the voice or captions, reuse the existing project.
+
+[Add a voiceover](tutorials/voiceover.md) · [Record your own site](features/browser.md) · [Compare recording methods](methods.md)
+
+## Use a coding agent
+
+```text
+Use Showflow to record https://docs.python.org/3/. Click Tutorial,
+show the chapter list and export a silent 1080p MP4. Verify the final
+frame and return the video and the editable project folder.
+```
+
+[Set up a coding agent →](agents/index.md)
 
 ## How Showflow works
 
@@ -162,35 +229,6 @@ Move captions around the screen and adjust opacity to keep the page readable.
 </div>
 
 [Explore all visual examples →](visual/index.md){ .md-button }
-
-## Record your first video
-
-Save this as `first_demo.py` in an empty folder and run `python first_demo.py`. The script opens the Python docs and clicks **Tutorial**.
-
-```python
-from showflow import Browser, Recorder
-
-# Capture the live page without adding a decorative browser frame.
-with Recorder("tutorial", browser=Browser(name="none"), resolution="1080p", fps=30) as rec:
-    rec.open("https://docs.python.org/3/")
-    rec.click("Tutorial", narration="Open the tutorial in the Python documentation.")
-    rec.page.wait_for_url("**/tutorial/index.html")
-    rec.show("css=h1", narration="Choose a chapter to start learning Python.")
-
-rec.export("tutorial.mp4")
-```
-
-Watch `tutorial.mp4` and keep [the editable project](projects.md) to add narration later. [Troubleshoot setup](GETTING_STARTED.md#troubleshooting).
-
-## Use a coding agent
-
-```text
-Use Showflow to record https://docs.python.org/3/. Click Tutorial,
-show the chapter list and export a silent 1080p MP4. Verify the final
-frame and return the video and the editable project folder.
-```
-
-[Set up a coding agent →](agents/index.md)
 
 ## Explore further
 

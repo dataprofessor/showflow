@@ -2,9 +2,11 @@
 
 Run the same lookup in Bash on Ubuntu 24.04 with the Noble Numbat wallpaper.
 
+**Requirements** · Ubuntu 24.04 LTS with GNOME Terminal and X11. [Install Showflow](../GETTING_STARTED.md#installation) first.
+
 ![Run the same lookup in Bash on Ubuntu 24.04 with the Noble Numbat wallpaper.](../media/ubuntu-terminal.gif)
 
-[Python instructions](#python-instructions) · [Agent prompt](#agent-prompt) · [Recording notes](#recording-notes)
+[Agent prompt](#agent-prompt) · [Setup](#setup) · [Python instructions](#python-instructions) · [Check the result](#check-the-result)
 
 ## Agent prompt
 
@@ -19,7 +21,7 @@ examples/to_gif.py and check that the toolbar icons render and Friday shows
 
 ## Setup
 
-Follow [Installation](../GETTING_STARTED.md#installation). Clone the example scripts if you don't have a checkout yet.
+Use an existing Showflow checkout or clone the example scripts once.
 
 ```sh
 git clone https://github.com/dataprofessor/showflow.git
@@ -28,7 +30,7 @@ cd showflow
 
 ## Python instructions
 
-**1. Prepare Ubuntu 24.04 LTS.** Follow [Installation](../GETTING_STARTED.md#installation) and run these commands from the repository root. The [session helper](https://github.com/dataprofessor/showflow/blob/master/examples/terminal/gnome_session.py) starts a separate 1280 × 720 display with its own settings.
+**1. Prepare Ubuntu 24.04 LTS.** Run these commands from the repository root. The [session helper](https://github.com/dataprofessor/showflow/blob/master/examples/terminal/gnome_session.py) starts a separate 1280 × 720 display with its own settings.
 
 ```sh
 sudo apt update
@@ -62,6 +64,12 @@ python examples/terminal/ubuntu.py
 python examples/to_gif.py ubuntu-terminal.mp4
 ```
 
+## Check the result
+
+Open `ubuntu-terminal.mp4` and `ubuntu-terminal.gif`. Check that the failed Sunday query leads to 210 visits on Friday.
+
 ## Recording notes
 
 Showflow recorded GNOME Terminal and Ubuntu’s default Noble Numbat wallpaper together on a private X11 display. Mutter manages the window and Yaru styles the controls. The demo uses a short Bash prompt and 19 pt Ubuntu Mono for readability.
+
+**Next** · [Compare the Debian workflow](terminal.md) · [All tutorials](index.md)

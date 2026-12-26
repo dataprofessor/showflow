@@ -20,6 +20,8 @@ The README test compares code snippets with the example files. Run the relevant 
 4. Follow the [Quickstart](../GETTING_STARTED.md#quickstart) from the matching release. Check that the silent video reaches the tutorial chapter list. Measure time to first playable MP4 separately from narration. For the current checkout, keep `tutorial.project` and follow [Add local narration](../GETTING_STARTED.md#add-local-narration) to export `spoken.mp4` without replay.
 5. Run `python /path/to/showflow/examples/to_gif.py tutorial.mp4` with your checkout path. Check the loop and compare the final frame with the MP4. Use a fresh folder for another run.
 
+For an automated check of the published version, use a clean virtual environment with the version from `pyproject.toml` installed from PyPI. Install Chromium, run `showflow download`, then run `python scripts/check_quickstart.py` from the checkout. The script uses an isolated Python interpreter and a temporary output folder. It checks for the project manifest, decodes both videos and verifies that only the second has audio. Inspect frames separately for content and timing.
+
 Inspect streams and decode each output. Repeat with the silent file and GIF. Listen for missing lines and timing drift in the narrated file.
 
 ```sh
@@ -30,8 +32,8 @@ ffmpeg -v error -xerror -i spoken.mp4 -f null -
 ## Platform checks
 
 - Run the [live browser and terminal examples](https://github.com/dataprofessor/showflow/blob/master/README.md#use-cases) using the documented dependencies. For the terminal example, verify the expected Sunday failure, CSV inspection and Friday result of 210 visits.
-- Use [a private X11 display](../GETTING_STARTED.md#desktop-capture) for desktop tests. Some tests require `SHOWFLOW_TERMINAL_TEST=1`, GTK/VTE, Xvfb or desktop VS Code. Enable them only on a prepared machine. Check the [visual review steps](recording.md#visual-review).
-- Test [Apple Terminal](../GETTING_STARTED.md#macos) on a Mac with permission to record. A macOS-style browser frame on Linux cannot verify this path.
+- Use [a private X11 display](../desktop-setup.md#desktop-capture) for desktop tests. Some tests require `SHOWFLOW_TERMINAL_TEST=1`, GTK/VTE, Xvfb or desktop VS Code. Enable them only on a prepared machine. Check the [visual review steps](recording.md#visual-review).
+- Test [Apple Terminal](../desktop-setup.md#macos) on a Mac with permission to record. A macOS-style browser frame on Linux cannot verify this path.
 
 ## Check a release candidate
 

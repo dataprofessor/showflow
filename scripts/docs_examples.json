@@ -1,0 +1,174 @@
+[
+  {
+    "guide": "GETTING_STARTED.md",
+    "script": "quickstart.py",
+    "platforms": [
+      "macOS",
+      "Windows",
+      "Linux"
+    ],
+    "requires": [
+      "Chromium",
+      "Internet"
+    ],
+    "outputs": [
+      "tutorial.mp4",
+      "tutorial.project"
+    ],
+    "verify": "Silent 1080p30 MP4 ends on The Python Tutorial."
+  },
+  {
+    "guide": "tutorials/voiceover.md",
+    "script": null,
+    "platforms": [
+      "macOS",
+      "Windows",
+      "Linux"
+    ],
+    "requires": [
+      "tutorial.project",
+      "Kokoro voice data"
+    ],
+    "outputs": [
+      "spoken.mp4"
+    ],
+    "verify": "Both audio and video streams are present."
+  },
+  {
+    "guide": "tutorials/notebook.md",
+    "script": "notebook.py",
+    "platforms": [
+      "macOS",
+      "Windows",
+      "Linux"
+    ],
+    "requires": [
+      "Chromium",
+      "Public Colab notebook"
+    ],
+    "outputs": [
+      "notebook.mp4",
+      "notebook.project"
+    ],
+    "verify": "Welcome to Colab! and the caption are visible."
+  },
+  {
+    "guide": "visual/layouts.md",
+    "script": "compare_windows.py",
+    "platforms": [
+      "Linux X11"
+    ],
+    "requires": [
+      "VS Code",
+      "Xvfb",
+      "Streamlit on port 8501",
+      "app.py",
+      "visits.csv"
+    ],
+    "outputs": [
+      "split.mp4",
+      "split.project"
+    ],
+    "verify": "Five bars beside the editor, followed by the expanded app."
+  },
+  {
+    "guide": "tutorials/streamlit.md",
+    "script": "live/capture_desktop.py",
+    "platforms": [
+      "Linux X11"
+    ],
+    "requires": [
+      "VS Code",
+      "Chrome",
+      "Streamlit",
+      "NumPy"
+    ],
+    "outputs": [
+      "take.mp4",
+      "take.gif"
+    ],
+    "verify": "The bars change from green to blue."
+  },
+  {
+    "guide": "tutorials/installation.md",
+    "script": "live/installation.py",
+    "platforms": [
+      "Linux X11"
+    ],
+    "requires": [
+      "Chromium",
+      "Xvfb"
+    ],
+    "outputs": [
+      "installation.mp4",
+      "installation.gif"
+    ],
+    "verify": "Both Streamlit install and launch commands are visible."
+  },
+  {
+    "guide": "tutorials/package.md",
+    "script": "live/package.py",
+    "platforms": [
+      "Linux X11"
+    ],
+    "requires": [
+      "Chromium",
+      "Xvfb"
+    ],
+    "outputs": [
+      "package.mp4",
+      "package.gif"
+    ],
+    "verify": "Both the wheel and source archive appear."
+  },
+  {
+    "guide": "tutorials/mac-terminal.md",
+    "script": "terminal/mac.py",
+    "platforms": [
+      "macOS 15+"
+    ],
+    "requires": [
+      "Apple Terminal",
+      "Xcode Command Line Tools",
+      "Screen Recording permission",
+      "wallpaper"
+    ],
+    "outputs": [
+      "mac-demo.mp4",
+      "mac-demo.gif"
+    ],
+    "verify": "The Friday query returns 210 visits."
+  },
+  {
+    "guide": "tutorials/terminal.md",
+    "script": "terminal/cli.py",
+    "platforms": [
+      "Debian 13 X11"
+    ],
+    "requires": [
+      "Xfce Terminal",
+      "python-xlib"
+    ],
+    "outputs": [
+      "terminal.mp4",
+      "terminal.gif"
+    ],
+    "verify": "The Friday query returns 210 visits."
+  },
+  {
+    "guide": "tutorials/ubuntu-terminal.md",
+    "script": "terminal/ubuntu.py",
+    "platforms": [
+      "Ubuntu 24.04 X11"
+    ],
+    "requires": [
+      "GNOME Terminal",
+      "python-xlib"
+    ],
+    "outputs": [
+      "ubuntu-terminal.mp4",
+      "ubuntu-terminal.gif"
+    ],
+    "verify": "The Friday query returns 210 visits."
+  }
+]

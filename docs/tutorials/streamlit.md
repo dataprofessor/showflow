@@ -2,9 +2,11 @@
 
 Capture a real edit in VS Code and watch the chart update in Chrome.
 
+**Requirements** · Linux X11 with VS Code, Chrome and Streamlit. [Install Showflow](../GETTING_STARTED.md#installation) first.
+
 ![Capture a real edit in VS Code and watch the chart update in Chrome.](../media/streamlit.gif)
 
-[Python instructions](#python-instructions) · [Agent prompt](#agent-prompt) · [Recording notes](#recording-notes)
+[Agent prompt](#agent-prompt) · [Setup](#setup) · [Python instructions](#python-instructions) · [Check the result](#check-the-result)
 
 ## Agent prompt
 
@@ -21,7 +23,7 @@ Return take.mp4 and a looping take.gif made from that recording.
 
 ## Setup
 
-Follow [Installation](../GETTING_STARTED.md#installation). Clone the example scripts if you don't have a checkout yet.
+Use an existing Showflow checkout or clone the example scripts once.
 
 ```sh
 git clone https://github.com/dataprofessor/showflow.git
@@ -30,7 +32,7 @@ cd showflow
 
 ## Python instructions
 
-**1. Prepare the desktop.** [Get the examples](#setup) and follow the [Linux X11 setup](../GETTING_STARTED.md#desktop-capture). The script sends real clicks and keystrokes. Use a private display with both windows already positioned. The [chart helper](https://github.com/dataprofessor/showflow/blob/master/examples/live/chart_demo.py) adds the blue-green background.
+**1. Prepare the desktop.** [Get the examples](#setup) and follow the [Linux X11 setup](../desktop-setup.md#desktop-capture). The script sends real clicks and keystrokes. Use a private display with both windows already positioned. The [chart helper](https://github.com/dataprofessor/showflow/blob/master/examples/live/chart_demo.py) adds the blue-green background.
 
 **2. Record the edit.** Run [this script](https://github.com/dataprofessor/showflow/blob/master/examples/live/capture_desktop.py) from the temporary folder containing `daily-visits/app.py` with the green starting color. Replace `/path/to/showflow` with your checkout path.
 
@@ -52,6 +54,12 @@ with chart_demo(background="blue-green") as demo:
 
 **3. Export your take.** Run `python /path/to/showflow/examples/to_gif.py take.mp4` to create `take.gif`. For the exact size and 20 fps settings used above, see the [README encoding script](https://github.com/dataprofessor/showflow/blob/master/examples/live/make_gif.py). It uses the bundled MP4 by default.
 
+## Check the result
+
+Open `take.mp4` and `take.gif`. Check that the bars turn blue and both weekday tooltips appear.
+
 ## Recording notes
 
 The recording uses real desktop windows with a blue-green background, rounded corners and shadows. The script expects the editor and browser to be open before capture.
+
+**Next** · [Let Showflow arrange the windows](../visual/layouts.md#record-a-complete-example) · [All tutorials](index.md)

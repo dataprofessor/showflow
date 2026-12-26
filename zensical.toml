@@ -9,9 +9,12 @@ extra_javascript = ["assets/visual.js"]
 exclude_docs = "PYPI.md"
 nav = [
   {"Home" = "index.md"},
-  {"Get started" = [{"Installation and Quickstart" = "GETTING_STARTED.md"}, {"Editable projects" = "projects.md"}]},
+  {"Get started" = [{"Installation and Quickstart" = "GETTING_STARTED.md"}, {"Choose a recording method" = "methods.md"}, {"Editable projects" = "projects.md"}, {"Troubleshooting" = "troubleshooting.md"}]},
   {"Tutorials" = [
     {"Gallery" = "tutorials/index.md"},
+    {"Narrate your first recording" = "tutorials/voiceover.md"},
+    {"Google Colab" = "tutorials/notebook.md"},
+    {"Desktop and terminal setup" = "desktop-setup.md"},
     {"VS Code and Streamlit" = "tutorials/streamlit.md"},
     {"Explore PyPI" = "tutorials/package.md"},
     {"Streamlit installation" = "tutorials/installation.md"},

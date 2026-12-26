@@ -2,9 +2,11 @@
 
 Use Bash on Debian 13 to find the available weekdays and retry the query.
 
+**Requirements** · Debian 13 with Xfce Terminal and X11. [Install Showflow](../GETTING_STARTED.md#installation) first.
+
 ![Use Bash on Debian 13 to find the available weekdays and retry the query.](../media/terminal.gif)
 
-[Python instructions](#python-instructions) · [Agent prompt](#agent-prompt) · [Recording notes](#recording-notes)
+[Agent prompt](#agent-prompt) · [Setup](#setup) · [Python instructions](#python-instructions) · [Check the result](#check-the-result)
 
 ## Agent prompt
 
@@ -19,7 +21,7 @@ examples/to_gif.py and check that the window controls and Friday result of
 
 ## Setup
 
-Follow [Installation](../GETTING_STARTED.md#installation). Clone the example scripts if you don't have a checkout yet.
+Use an existing Showflow checkout or clone the example scripts once.
 
 ```sh
 git clone https://github.com/dataprofessor/showflow.git
@@ -65,6 +67,12 @@ python examples/to_gif.py terminal.mp4
 
 Open `terminal.gif` and check that the last command prints `Friday: 210 visits`.
 
+## Check the result
+
+Open `terminal.mp4` and `terminal.gif`. Check that the failed Sunday query leads to 210 visits on Friday.
+
 ## Recording notes
 
 Showflow recorded Xfce Terminal and Xfce’s blue wallpaper together on Debian 13 (Trixie). Xfwm4 drew the title bar, window controls and shadow during capture.
+
+**Next** · [Compare the Ubuntu workflow](ubuntu-terminal.md) · [All tutorials](index.md)

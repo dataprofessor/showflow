@@ -1,10 +1,17 @@
 # Desktop capture
 
-Use [Linux X11](../GETTING_STARTED.md#desktop-capture) for multiple windows or [Apple Terminal](../tutorials/mac-terminal.md) on a Mac. Recorder editor and terminal methods require [Showflow 0.1.10 or later](../GETTING_STARTED.md#install-showflow).
+**First desktop recording?** Choose the workflow that matches your goal.
+
+- [Show VS Code beside a live app](../visual/layouts.md#record-a-complete-example) with Showflow 0.1.16 or later on Linux X11. The recorder arranges the windows.
+- [Capture an entire display](../tutorials/streamlit.md) to reproduce the homepage GIF with manually positioned windows.
+- [Record a terminal](../desktop-setup.md#terminal-recording) on macOS 15+ or Linux.
+- [Switch between browser pages](#switch-between-a-web-app-and-a-notebook) on Windows, macOS or Linux with Showflow 0.1.16 or later.
+
+For a guided explanation with narration and checks, continue to the [five-window lesson](#record-a-five-window-dashboard-tutorial).
 
 ## Streamlit app framing
 
-The Streamlit app surface in `tutorial.py record` defaults to 150% magnification. Use `--app-zoom 125%` or set `recording.app_zoom` in a preferences file. Use 100% to restore the original size. The app uses a smaller CSS viewport and higher device pixel ratio. Chrome, the editor and the terminal keep their own scale. An explicit general zoom or first app scene zoom replaces the default. If both are set explicitly, the two factors multiply. A narrower viewport can trigger responsive layouts, so review wider dashboards before publishing.
+The Streamlit app surface in `showflow tutorial record` defaults to 150% magnification. Use `--app-zoom 125%` or set `recording.app_zoom` in a preferences file. Use 100% to restore the original size. The app uses a smaller CSS viewport and higher device pixel ratio. Chrome, the editor and the terminal keep their own scale. An explicit general zoom or first app scene zoom replaces the default. If both are set explicitly, the two factors multiply. A narrower viewport can trigger responsive layouts, so review wider dashboards before publishing.
 
 ## Planning and recording a coding tutorial
 
@@ -42,7 +49,7 @@ export("Studio.project", "minimal.mp4", dock_style="minimal")
 
 The CLI accepts `--dock-style modern|minimal|custom` on `showflow tutorial record` and `showflow export`.
 
-Desktop tutorials use `--app-transition mission-control` by default. The recorder animates the two captured windows over the configured background with a simulated Spaces strip and Dock. Each switch adds 1.4 seconds. The selected window settles near the incoming pointer position, shows a blue outline and title, then expands. Set `window_title` on the incoming timeline scene to customize the hover label. Moving into the VS Code terminal stays continuous. Use `--app-transition fade` or `--app-transition cut` for a shorter switch. The same option works with `export.py` on saved desktop projects.
+Desktop tutorials use `--app-transition mission-control` by default. The recorder animates the two captured windows over the configured background with a simulated Spaces strip and Dock. Each switch adds 1.4 seconds. The selected window settles near the incoming pointer position, shows a blue outline and title, then expands. Set `window_title` on the incoming timeline scene to customize the hover label. Moving into the VS Code terminal stays continuous. Use `--app-transition fade` or `--app-transition cut` for a shorter switch. The same option works with `showflow export` on saved desktop projects.
 
 Use an installed VS Code desktop binary or set VSCODE_DESKTOP to the executable. Run bash scripts/setup-desktop.sh to install the pinned Microsoft Linux x64 build locally if missing. Install Xvfb, xauth and xkbcomp on the host. The setup scripts store tools under `$XDG_DATA_HOME/showflow/.tools` (by default `~/.local/share/showflow/.tools`). The script can download Xvfb for Debian 13 and verifies both downloads by checksum. The desktop process uses a temporary folder containing only reviewed, verified assets. The recorder grants workspace trust only to this folder to run the lesson. Use a trusted, private machine because the ephemeral local debugging port controls the editor. Never point the recorder at a personal profile. No user settings or open windows are required.
 

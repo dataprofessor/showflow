@@ -1,6 +1,7 @@
 """Publish agent-readable pages alongside a strict Zensical build (Python 3.11+)."""
 from html import escape
 from pathlib import Path
+import json
 import os
 import re
 import textwrap
@@ -83,6 +84,38 @@ def check_links(base, paths):
         raise ValueError("\n".join(sorted(errors)))
 
 
+def publish_agent_files(base, paths, version, repo):
+    examples = json.loads((ROOT / "scripts/docs_examples.json").read_text(encoding="utf-8"))
+    sections = [f"# Showflow {version} documentation"]
+    for path in paths:
+        body = (SITE / path).read_text(encoding="utf-8")
+        sections.append(f"Source: {urljoin(base, path.as_posix())}\n\n{body.strip()}")
+    (SITE / "llms-full.txt").write_text("\n\n---\n\n".join(sections) + "\n", encoding="utf-8")
+
+    guides = {row["guide"] for row in examples}
+    missing = {p.as_posix() for p in paths if p.parent.name == "tutorials" and p.stem != "index"} - guides
+    if missing or len(guides) != len(examples):
+        raise ValueError(f"Missing or duplicate tutorial metadata. Missing: {missing}")
+    for row in examples:
+        path = Path(row["guide"])
+        if path not in paths:
+            raise ValueError(f"Unknown example guide: {path}")
+        body = (SITE / path).read_text(encoding="utf-8")
+        row["guide"] = urljoin(base, path.as_posix())
+        row["title"] = body.splitlines()[0][2:]
+        if row["script"]:
+            script = ROOT / "examples" / row["script"]
+            if not script.is_file():
+                raise ValueError(f"Missing script: {script}")
+            row["script"] = f"{repo}/blob/master/examples/{row['script']}"
+        for output in row["outputs"]:
+            if output not in body:
+                raise ValueError(f"Missing expected output {output} in {path}")
+    catalog = {"showflow": version, "python": ">=3.11,<3.14",
+               "dependencies": ["FFmpeg", "FFprobe"], "examples": examples}
+    (SITE / "examples.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+
+
 def main():
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
     project = tomllib.loads((ROOT / "zensical.toml").read_text())["project"]
@@ -97,6 +130,7 @@ def main():
              f"These docs describe Showflow {version}. Check the installed version with `showflow --version` and run `showflow doctor`. "
              "Start with Installation and Quickstart. For a recording task, read Setup and prompts "
              "and Verified recordings. Use live applications and verify the exported result."]
+    index.extend(["", f"[All guides in one file]({base}llms-full.txt) · [Example metadata]({base}examples.json)"])
     previous = None
     for group, label, path in entries:
         if group != previous:
@@ -117,6 +151,7 @@ def main():
         detail = f" — {title}" if title.casefold() != label.casefold() else ""
         index.append(f"- [{label}]({url}){detail}")
     (SITE / "llms.txt").write_text("\n".join(index) + "\n", encoding="utf-8")
+    publish_agent_files(base, paths, version, project["repo_url"])
     check_links(base, paths)
     print(f"Verified {len(paths)} Markdown pages and llms.txt")
 

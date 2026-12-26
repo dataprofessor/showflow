@@ -1,5 +1,7 @@
 # Window layouts
 
+**Requires Showflow 0.1.16 or later and Linux X11.** [Run the complete example](#record-a-complete-example) or [use a coding agent](#agent-prompt).
+
 Compare the same Streamlit chart at three widths, then choose what to show beside VS Code. Select a screenshot to inspect it at full size.
 
 ## Split ratios
@@ -42,9 +44,51 @@ Try `0.4` for wide charts, `0.5` for equal space or `0.6` for longer lines. A re
     )
     ```
 
+## Record a complete example
+
+1. Follow the [managed windows setup](../desktop-setup.md#managed-windows). Run `showflow --version` and `showflow doctor`. If you are on macOS or Windows, use a Linux cloud computer for this example.
+2. In a new folder, save the short `app.py` above and [download visits.csv](https://raw.githubusercontent.com/dataprofessor/showflow/master/src/showflow/examples/csv/visits.csv) beside it. In the active environment, run the following commands. Keep the server running.
+
+```sh
+python -m pip install streamlit==1.51.0 pandas==2.3.3 altair==5.5.0
+python -m streamlit run app.py --server.port 8501
+```
+
+3. In a second terminal, activate the same environment and open the folder containing `app.py`. Save the [recording script](https://github.com/dataprofessor/showflow/blob/master/examples/compare_windows.py) below as `compare_windows.py`. Run `python compare_windows.py`.
+
+```python
+from showflow import Browser, Recorder
+
+with Recorder("split", resolution="1080p", fps=30,
+              browser=Browser(theme="dark"), browser_padding="5%",
+              background="tide") as rec:
+    rec.open_editor("app.py", window="code")
+    rec.open("http://127.0.0.1:8501", window="app",
+             ready_selector=".mark-rect.role-mark path >> nth=4")
+    rec.switch_window("code")
+    rec.layout("side-by-side", windows=["code", "app"], ratio=0.5)
+    rec.layout("single", window="app")
+    rec.expect_text("Daily visits")
+
+rec.export("split.mp4")
+```
+
+Open `split.mp4`. Look for five green bars, the editor and chart side by side, and the full-width app at the end. Keep `split.project` for later exports. Stop the server with Ctrl+C when finished. To compare widths, change `ratio` and use fresh project and video names.
+
+## Agent prompt
+
+```text
+Use Showflow 0.1.16 or later on Linux X11. Follow the Window layouts guide
+at https://dataprofessor.github.io/showflow/visual/layouts.md. Run its short
+Streamlit app with visits.csv. Verify the live URL and five chart bars.
+Show the code and app together at 50/50, then expand the app. Preserve
+the code font size. Verify the Daily visits heading and inspect split.mp4.
+Return the recording and its script. Report missing prerequisites.
+```
+
 ## Window combinations
 
-[Prepare a Linux X11 desktop](../GETTING_STARTED.md#desktop-capture) and open the editor with `rec.open_editor("app.py", window="code")`. Try one example per run. The first name identifies the active VS Code window and the second identifies a live browser page. Reuse the same lowercase names throughout your script.
+These are variations on the script above. Keep `rec.open_editor` and replace the subsequent calls inside the block with one snippet below. Keep `rec.export` outside the block. The first name identifies the active VS Code window and the second identifies a live browser page. Reuse the same lowercase names throughout your script.
 
 <div class="sf-gallery" markdown>
 

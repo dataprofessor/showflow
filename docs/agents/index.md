@@ -6,6 +6,8 @@ Codex or Claude Code can plan and run a Python script on the computer where it h
 
 Start with [llms.txt](https://dataprofessor.github.io/showflow/llms.txt) for an index of every page grouped by task. Every page also has a **Markdown** link. Read the [installation guide](../GETTING_STARTED.md), then choose the [Recorder API](../api/recorder.md), [desktop workflow](../features/desktop.md) or [verification checks](../features/verification.md) for your task.
 
+For tools with a larger context window, [llms-full.txt](https://dataprofessor.github.io/showflow/llms-full.txt) contains every guide in one file. [examples.json](https://dataprofessor.github.io/showflow/examples.json) lists platforms, prerequisites, expected outputs and the Showflow version targeted by each walkthrough. Check the installed version before copying a newer API. Use the targeted page from the index when you only need one task. For named windows, check for Showflow 0.1.16 or later before you begin.
+
 Copy this prompt and replace the bracketed goal.
 
 ```text

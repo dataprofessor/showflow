@@ -1,6 +1,6 @@
 # Visual Examples
 
-Compare real desktop and browser recordings. Choose a setting, play the clips together, then copy the Python script or coding agent prompt.
+Compare real desktop and browser recordings. Open a panel for the Python script and agent prompt. In Window layouts, select a screenshot to enlarge it. In video comparisons, play the clips together.
 
 **Default** marks the library setting for the option being compared. Use the player controls for individual playback or full screen. Videos load on demand.
 

@@ -37,6 +37,12 @@ class ReadmeDemos(unittest.TestCase):
                 text = (ROOT / "docs" / guide).read_text(encoding="utf-8")
                 self.assertIn(f"```python\n{source.rstrip()}\n```", text)
 
+    def test_complete_examples_match_their_guides(self):
+        for name, guide in [("notebook", "tutorials/notebook"), ("compare_windows", "visual/layouts")]:
+            script = (ROOT / f"examples/{name}.py").read_text(encoding="utf-8")
+            text = (ROOT / f"docs/{guide}.md").read_text(encoding="utf-8")
+            self.assertIn(f"```python\n{script.rstrip()}\n```", text)
+
     def test_feature_examples_use_packaged_imports(self):
         for page in (ROOT / "docs/features").glob("*.md"):
             blocks = re.findall(r"```python\n(.*?)```", page.read_text(encoding="utf-8"), re.S)

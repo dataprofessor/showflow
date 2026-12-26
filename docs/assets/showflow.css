@@ -41,6 +41,15 @@
 .md-typeset span[id] {scroll-margin-top:7rem}
 .md-typeset .sf-intro:first-child {margin-top:0}
 
+/* Keep long code lines inside the example on narrow screens. */
+.sf-first {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:1rem}
+.sf-first>div {min-width:0}
+.md-typeset .sf-first pre code {font-size:.62rem;line-height:1.5}
+.md-typeset video {max-width:100%;height:auto;border-radius:.45rem}
+.sf-first video {width:100%;display:block}
+.sf-first p {font-size:.76rem}
+@media(max-width:1050px){.sf-first{grid-template-columns:1fr;gap:.4rem}}
+
 /* Visual examples */
 .sf-compare { margin: 1rem 0 1.6rem; }
 .sf-clips {

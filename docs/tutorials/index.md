@@ -4,9 +4,17 @@ Each tutorial includes the actual recording, a copyable prompt and the Python sc
 
 For a first recording on any supported OS, try the [browser Quickstart](../GETTING_STARTED.md#quickstart). These demos include the actual application controls.
 
+## Start on any platform
+
+| Goal | What you need | Result |
+| --- | --- | --- |
+| [Record a browser page](../GETTING_STARTED.md#quickstart) | Python, Chromium and FFmpeg | `tutorial.mp4` |
+| [Add a voiceover](voiceover.md) | Your saved project and the local voice model | `spoken.mp4` |
+| [Show Google Colab](notebook.md) | Access to the public notebook | `notebook.mp4` |
+
 ## Browser and editor
 
-All three use Linux X11. The VS Code example needs a private display with both windows positioned before capture.
+For an automatically arranged split, [record named VS Code and browser windows](../visual/layouts.md#record-a-complete-example). The three examples below capture whole displays on Linux X11. The VS Code example needs a private display with both windows positioned before capture.
 
 <div class="sf-gallery" markdown>
 

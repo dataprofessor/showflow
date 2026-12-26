@@ -2,9 +2,11 @@
 
 Diagnose a missing day with zsh on macOS 15 or later. Use Showflow 0.1.10 or later. See [setup](#setup) below.
 
+**Requirements** · macOS 15+, Xcode Command Line Tools and Screen Recording permission. [Install Showflow](../GETTING_STARTED.md#installation) first.
+
 ![Apple Terminal runs a weekday lookup on macOS.](../media/mac-terminal.gif)
 
-[Python instructions](#python-instructions) · [Agent prompt](#agent-prompt) · [Recording notes](#recording-notes)
+[Agent prompt](#agent-prompt) · [Setup](#setup) · [Python instructions](#python-instructions) · [Check the result](#check-the-result)
 
 ## Agent prompt
 
@@ -20,7 +22,7 @@ return mac-demo.mp4 and mac-demo.gif.
 
 ## Setup
 
-Follow [Installation](../GETTING_STARTED.md#installation). Clone the example scripts if you don't have a checkout yet.
+Use an existing Showflow checkout or clone the example scripts once.
 
 ```sh
 git clone https://github.com/dataprofessor/showflow.git
@@ -37,7 +39,7 @@ python -m playwright install chromium
 cd examples/terminal
 ```
 
-The GIF uses macOS 26. For a similar look, choose Dark appearance and set the default Terminal profile to 15 pt Menlo, white text on charcoal, and 104 columns by 24 rows. The [demo recording setup](../GETTING_STARTED.md#macos) uses a Python virtual environment and a short zsh prompt.
+The GIF uses macOS 26. For a similar look, choose Dark appearance and set the default Terminal profile to 15 pt Menlo, white text on charcoal, and 104 columns by 24 rows. The [demo recording setup](../desktop-setup.md#macos) uses a Python virtual environment and a short zsh prompt.
 
 **2. Run the [example](https://github.com/dataprofessor/showflow/blob/master/examples/terminal/mac.py).** Showflow opens a dedicated Apple Terminal window. ScreenCaptureKit records that window while zsh runs the queries in the current directory. Leave the window open until export finishes.
 
@@ -72,6 +74,12 @@ python ../to_gif.py mac-demo.mp4
 
 To keep the window alone, run `python ../to_gif.py mac-terminal.mp4 --hold 2` instead. Adjust the startup trim to suit your recording.
 
+## Check the result
+
+Open `mac-demo.mp4` and `mac-demo.gif`. Check that the Friday query returns 210 visits.
+
 ## Recording notes
 
 ScreenCaptureKit recorded the Apple Terminal window on macOS 26. We tinted the title bar slightly and made the close button solid red before adding the Sequoia wallpaper and shadow. You can use your own wallpaper or export the window alone.
+
+**Next** · [Compare keyboard sounds](../visual/audio.md) · [All tutorials](index.md)

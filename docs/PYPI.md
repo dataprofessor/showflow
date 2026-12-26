@@ -78,12 +78,26 @@ Save the following as `first_demo.py` and run `python first_demo.py` in a writab
 ```python
 from showflow import Browser, Recorder
 
-# Capture the live page without adding a decorative browser frame.
-with Recorder("tutorial", browser=Browser(name="none"), resolution="1080p", fps=30) as rec:
+with Recorder(
+    "tutorial",
+    browser=Browser(name="none"),
+    resolution="1080p",
+    fps=30,
+) as rec:
     rec.open("https://docs.python.org/3/")
-    rec.click("Tutorial", narration="Open the tutorial in the Python documentation.")
-    rec.page.wait_for_url("**/tutorial/index.html")
-    rec.show("css=h1", narration="Choose a chapter to start learning Python.")
+    rec.click(
+        "Tutorial",
+        narration="Open the tutorial in "
+                  "the Python documentation.",
+    )
+    rec.page.wait_for_url(
+        "**/tutorial/index.html"
+    )
+    rec.show(
+        "css=h1",
+        narration="Choose a chapter to "
+                  "start learning Python.",
+    )
 
 rec.export("tutorial.mp4")
 ```

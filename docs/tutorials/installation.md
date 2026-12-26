@@ -2,9 +2,11 @@
 
 Walk through the Streamlit documentation in a real Chromium window.
 
+**Requirements** · Linux X11 and Chromium. [Install Showflow](../GETTING_STARTED.md#installation) first.
+
 ![Walk through the Streamlit documentation in a real Chromium window.](../media/installation.gif)
 
-[Python instructions](#python-instructions) · [Agent prompt](#agent-prompt) · [Recording notes](#recording-notes)
+[Agent prompt](#agent-prompt) · [Setup](#setup) · [Python instructions](#python-instructions) · [Check the result](#check-the-result)
 
 ## Agent prompt
 
@@ -19,7 +21,7 @@ in the final frames. Return installation.mp4 and installation.gif.
 
 ## Setup
 
-Follow [Installation](../GETTING_STARTED.md#installation). Clone the example scripts if you don't have a checkout yet.
+Use an existing Showflow checkout or clone the example scripts once.
 
 ```sh
 git clone https://github.com/dataprofessor/showflow.git
@@ -28,7 +30,7 @@ cd showflow
 
 ## Python instructions
 
-**1. Prepare Chromium.** Follow [Installation](../GETTING_STARTED.md#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](https://github.com/dataprofessor/showflow/blob/master/examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
+**1. Prepare Chromium.** On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](https://github.com/dataprofessor/showflow/blob/master/examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
 
 **2. Record the live page.** Click **Setup and installation** and scroll to the command block. Run the [complete script](https://github.com/dataprofessor/showflow/blob/master/examples/live/installation.py) from the repository root.
 
@@ -63,6 +65,12 @@ python examples/live/installation.py
 python examples/to_gif.py installation.mp4
 ```
 
+## Check the result
+
+Open `installation.mp4` and `installation.gif`. Check that both Streamlit commands are readable.
+
 ## Recording notes
 
 Chromium fills a private 1280 × 800 display. The walkthrough shows where to find `pip install streamlit` and `streamlit hello` without running either command. The script hides the cookie banner for this session and leaves consent settings unchanged.
+
+**Next** · [Explore the PyPI page](package.md) · [All tutorials](index.md)

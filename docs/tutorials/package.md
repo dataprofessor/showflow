@@ -2,9 +2,11 @@
 
 Show how to find the latest wheel and source archive on PyPI.
 
+**Requirements** · Linux X11 and Chromium. [Install Showflow](../GETTING_STARTED.md#installation) first.
+
 ![Show how to find the latest wheel and source archive on PyPI.](../media/package.gif)
 
-[Python instructions](#python-instructions) · [Agent prompt](#agent-prompt) · [Recording notes](#recording-notes)
+[Agent prompt](#agent-prompt) · [Setup](#setup) · [Python instructions](#python-instructions) · [Check the result](#check-the-result)
 
 ## Agent prompt
 
@@ -19,7 +21,7 @@ package.mp4 and package.gif.
 
 ## Setup
 
-Follow [Installation](../GETTING_STARTED.md#installation). Clone the example scripts if you don't have a checkout yet.
+Use an existing Showflow checkout or clone the example scripts once.
 
 ```sh
 git clone https://github.com/dataprofessor/showflow.git
@@ -28,7 +30,7 @@ cd showflow
 
 ## Python instructions
 
-**1. Prepare Chromium.** Follow [Installation](../GETTING_STARTED.md#installation), including the Chromium download. On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](https://github.com/dataprofessor/showflow/blob/master/examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
+**1. Prepare Chromium.** On Debian or Ubuntu, run `sudo apt install xvfb xauth libxtst6`. The [browser helper](https://github.com/dataprofessor/showflow/blob/master/examples/live/browser_window.py) launches Chromium in a private X11 display with a fresh profile. The page needs internet access.
 
 **2. Record the live page.** Point to the pip command, check the release history, and open the files tab. The script dismisses optional PyPI notices in the temporary profile. Run the [complete script](https://github.com/dataprofessor/showflow/blob/master/examples/live/package.py) from the repository root.
 
@@ -66,6 +68,12 @@ python examples/live/package.py
 python examples/to_gif.py package.mp4
 ```
 
+## Check the result
+
+Open `package.mp4` and `package.gif`. Check that both the wheel and source archive appear.
+
 ## Recording notes
 
 Chromium fills a private 1280 × 800 display, so no desktop wallpaper appears. The script opens Showflow’s live PyPI page in a fresh profile. The version and filenames may change with each release.
+
+**Next** · [Record your own browser walkthrough](../features/browser.md) · [All tutorials](index.md)
