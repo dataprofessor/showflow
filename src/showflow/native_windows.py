@@ -90,7 +90,9 @@ class Workspace:
             nonlocal mouse
             mouse = lambda: pointer(display, cookie, self.rec.stack, density=self.rec.scale)
         mouse = None
-        url=self.rec.stack.enter_context(desktop(folder,data,self.env,self.rec.scale,on_display=bind,source=folder/source.name))
+        processes = []
+        url=self.rec.stack.enter_context(desktop(folder,data,self.env,self.rec.scale,on_display=bind,
+                                                 source=folder/source.name, on_process=processes.append))
         page=workbench(self.rec._pw.chromium,url,self.rec.scale)
         item=page.locator('.explorer-viewlet').get_by_text(source.name,exact=True).first
         item.wait_for(timeout=20000)
@@ -108,6 +110,10 @@ class Workspace:
         page.locator(".monaco-editor .view-line").first.wait_for()
         page.wait_for_timeout(800)
         page.keyboard.press("Escape")
+        if host() == "macos":
+            from ._apple_terminal import editor_frames
+            page._mac_frame = self.rec.stack.enter_context(editor_frames(
+                processes[0], source.name, page._host_scale * page._host_density, self.rec.scale))
         self.windows[name]=Editor(self.rec,page,folder/source.name,text)
         if mouse is None:
             # Read pointer events in a separate, private browser input context.

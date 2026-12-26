@@ -5,7 +5,7 @@ from time import monotonic
 
 from PIL import Image, ImageDraw
 
-from .desktop import UI_SCALE, workbench_frame
+from .desktop import UI_SCALE, workbench_frame, editor_metrics
 from .layout import wallpaper
 from .record import trajectory
 
@@ -82,9 +82,7 @@ class Pair:
 
     def metrics(self, width):
         # Window width changes, but the display density and font size do not.
-        self.editor.page._metrics.send("Emulation.setDeviceMetricsOverride", dict(
-            width=round(width/UI_SCALE), height=round(1080/UI_SCALE),
-            deviceScaleFactor=self.k*UI_SCALE, mobile=False))
+        editor_metrics(self.editor.page, width, self.k)
 
     def prepare(self):
         p = self.editor.page

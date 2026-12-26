@@ -65,35 +65,6 @@ jobs:
               assert result.stdout.strip() == "42"
           rec.export("shell.mp4")
           PYTHON
-      - name: Inspect the isolated editor on Mac
-        if: runner.os == 'macOS'
-        run: |
-          cat > "$RUNNER_TEMP/inspect.swift" <<'SWIFT'
-          import AppKit
-          import Vision
-          import CoreGraphics
-          let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]]
-          for w in info {
-              let app = w["kCGWindowOwnerName"] as? String ?? "?"
-              guard (w["kCGWindowLayer"] as? Int == 0) || app == "UserNotificationCenter" else { continue }
-              if app == "UserNotificationCenter", let id = w["kCGWindowNumber"] as? UInt32 {
-                  let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("prompt.png")
-                  let p = Process()
-                  p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-                  p.arguments = ["-x", "-l", String(id), url.path]
-                  try? p.run()
-                  p.waitUntilExit()
-                  defer { try? FileManager.default.removeItem(at: url) }
-                  let text = VNRecognizeTextRequest()
-                  try? VNImageRequestHandler(url: url).perform([text])
-                  let words = (text.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ").lowercased()
-                  for phrase in ["other apps", "unexpectedly", "local network", "screen recording", "folder", "quit", "accessibility", "microphone", "record", "allow", "keychain", "crash", "apple events", "bluetooth", "control"] where words.contains(phrase) {
-                      print("System dialog category:", phrase)
-                  }
-              }
-              print(app,w["kCGWindowNumber"]!,w["kCGWindowBounds"]!,app.contains("Code") ? (w["kCGWindowName"] ?? "") : "")
-          }
-          SWIFT
       - name: Record desktop VS Code and Chromium
         id: editor
         if: always() && steps.install.outcome == 'success'
@@ -104,9 +75,6 @@ jobs:
           if [[ "$RUNNER_OS" == macOS ]]; then
             caffeinate -diu -w $$ &
             export TMPDIR="$RUNNER_TEMP/"
-            ( for t in 12 14 17 15 15 20; do sleep "$t"; swift "$RUNNER_TEMP/inspect.swift"; done ) &
-            monitor=$!
-            trap 'kill "$monitor" 2>/dev/null || true' EXIT
           fi
           python -u scripts/check_host_capture.py --watchdog 145
       - name: Record Apple Terminal and verify output
@@ -129,7 +97,7 @@ jobs:
                   '-show_entries', 'stream=width,height,nb_read_frames,duration', '-of', 'json', path
               ]))['streams'][0]
               print(info)
-              assert int(info['nb_read_frames']) > 0 and float(info['duration']) >= 1
+              assert int(info['nb_read_frames']) > 0 and abs(float(info['duration']) - 2) < .20
           PYTHON
       - name: Decode and check frames
         if: always() && steps.install.outcome == 'success'
