@@ -107,6 +107,14 @@ class Workspace:
         page.locator(".monaco-editor .view-line").first.wait_for()
         page.wait_for_timeout(800)
         page.keyboard.press("Escape")
+        if host() == "macos":
+            notice = page.locator(".notification-toast").filter(has_text="All installed extensions are temporarily disabled")
+            if notice.count() == 1 and notice.is_visible():
+                notice.hover()
+                close = notice.locator(".codicon-notifications-clear, .codicon-close").first
+                if close.is_visible():
+                    close.click()
+                    notice.wait_for(state="hidden", timeout=3000)
         self.windows[name]=Editor(self.rec,page,folder/source.name,text)
         if mouse is None:
             # Read pointer events in a separate, private browser input context.

@@ -121,11 +121,29 @@ def _workbench_process(code, folder, data, child, scale, *, source=None):
                 proc.wait()
 
 
+def _fit_workbench(data, scale, quality):
+    """Electron can return host pixels even after a device scale override."""
+    from io import BytesIO
+    from PIL import Image
+    with Image.open(BytesIO(data)) as image:
+        height = 1080 * scale
+        if image.height == height:
+            return data
+        # Width changes during a drag. Use the fixed logical height as the
+        # sole density reference so the code never stretches horizontally.
+        width = round(image.width * height / image.height)
+        out = BytesIO()
+        image.resize((width, height), Image.Resampling.LANCZOS).save(
+            out, "JPEG", quality=quality, subsampling=0)
+        return out.getvalue()
+
+
 def workbench_frame(page, quality):
     if sys.platform == "darwin" and getattr(page, "_native", False):
         from playwright.sync_api import TimeoutError as PlaywrightTimeout
         try:
-            return page.screenshot(type="jpeg", quality=quality, caret="initial", timeout=15000)
+            data = page.screenshot(type="jpeg", quality=quality, caret="initial", timeout=15000)
+            return _fit_workbench(data, page._workbench_scale, quality)
         except PlaywrightTimeout as exc:
             raise RuntimeError(
                 "VS Code did not produce a frame. Check for macOS dialogs and an active display. "
@@ -147,6 +165,7 @@ def workbench(engine,endpoint,scale):
                 if sys.platform == "darwin":
                     page.bring_to_front()
                 page._native=True
+                page._workbench_scale=scale
                 page._metrics=context.new_cdp_session(page)
                 page._metrics.send('Emulation.setDeviceMetricsOverride',dict(
                     width=round(1920/UI_SCALE),height=round(1080/UI_SCALE),

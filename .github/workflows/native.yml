@@ -68,26 +68,8 @@ jobs:
       - name: Record desktop VS Code and Chromium
         id: editor
         if: always() && steps.install.outcome == 'success'
-        env:
-          DEBUG: pw:api
         timeout-minutes: 5
-        run: |
-          if [[ "$RUNNER_OS" == macOS ]]; then
-            export SHOWFLOW_PROBE_PORT_FILE="$RUNNER_TEMP/showflow-editor-port"
-            node scripts/check_editor_cdp.mjs "$SHOWFLOW_PROBE_PORT_FILE" &
-            probe=$!
-            trap 'kill "$probe" 2>/dev/null || true' EXIT
-            caffeinate -diu -w $$ &
-            export TMPDIR="$RUNNER_TEMP/"
-            (
-              sleep 26
-              for pid in $(pgrep -f 'Visual Studio Code.app/Contents/MacOS/Code|Code Helper .Renderer..app/Contents/MacOS/Code Helper' || true); do
-                sample "$pid" 1 -file "$RUNNER_TEMP/code-$pid.txt" || continue
-                awk '/^Call graph:/{active=1} / Thread_/ && ++n > 1 {exit} active && !/\?\?\?/ {gsub(/^[ +!:0-9]+/,""); print substr($0,1,170)}' "$RUNNER_TEMP/code-$pid.txt" | tail -28
-              done
-            ) &
-          fi
-          python -u scripts/check_host_capture.py --watchdog 145
+        run: python -u scripts/check_host_capture.py --watchdog 225
       - name: Record Apple Terminal and verify output
         if: always() && runner.os == 'macOS' && steps.editor.outcome == 'success'
         timeout-minutes: 5
@@ -137,7 +119,6 @@ jobs:
           name: recording-${{ matrix.os }}
           retention-days: 5
           path: |
-            editor.jpg
             host-check.mp4
             terminal.mp4
             shell.mp4

@@ -53,13 +53,13 @@ def main():
             with Recorder(root / "check", resolution="1080p", fps=30, backend="auto") as rec:
                 print("Starting open_editor", flush=True)
                 rec.open_editor(source, window="code")
-                if args.watchdog and info["platform"] == "macos":
-                    editor = rec._native().page
-                    import os
-                    if os.getenv("SHOWFLOW_PROBE_PORT_FILE"):
-                        port = rec._desk.root / "code/profile/DevToolsActivePort"
-                        Path(os.environ["SHOWFLOW_PROBE_PORT_FILE"]).write_text(port.read_text().splitlines()[0])
-                    editor.screenshot(path="editor.jpg", timeout=15000)
+                if args.watchdog:
+                    from io import BytesIO
+                    from PIL import Image
+                    from showflow.desktop import workbench_frame
+                    with Image.open(BytesIO(workbench_frame(rec._native().page, 94))) as frame:
+                        if frame.size != (1920, 1080):
+                            raise RuntimeError(f"Unexpected workbench size {frame.size}")
                 print("Starting open", flush=True)
                 rec.open(f"http://127.0.0.1:{server.server_address[1]}/builtins.html", window="docs", ready_selector="body")
                 print("Starting expect_text", flush=True)

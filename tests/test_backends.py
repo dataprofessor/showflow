@@ -156,3 +156,20 @@ class BackendTests(unittest.TestCase):
                         self.assertEqual(flag in args, platform == "darwin")
                     self.assertIn("--user-data-dir=data", args)
                     self.assertEqual(child, {"PATH": "/usr/bin"})
+
+    def test_mac_editor_density_is_constant_during_drag(self):
+        from showflow.desktop import _fit_workbench
+        for width, height, density, expected in (
+            (1280, 720, 1, (1920, 1080)),
+            (633, 720, 1, (950, 1080)),
+            (1266, 1440, 2, (1899, 2160)),
+            (1920, 1080, 1, (1920, 1080)),
+        ):
+            source = io.BytesIO()
+            Image.new("RGB", (width, height), "white").save(source, "JPEG")
+            data = source.getvalue()
+            result = _fit_workbench(data, density, 94)
+            with Image.open(io.BytesIO(result)) as frame:
+                self.assertEqual(frame.size, expected)
+            if height == expected[1]:
+                self.assertIs(data, result)
