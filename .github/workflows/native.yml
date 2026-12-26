@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, windows-latest]
+        os: [macos-15, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
@@ -52,10 +52,12 @@ jobs:
           showflow capabilities
           showflow doctor
       - name: Record desktop VS Code and Chromium
-        run: python -u scripts/check_host_capture.py
+        timeout-minutes: 5
+        run: python -u scripts/check_host_capture.py --watchdog 225
       - name: Record Apple Terminal and verify output
         if: always() && runner.os == 'macOS' && steps.install.outcome == 'success'
-        run: python -u scripts/check_host_capture.py --terminal --output terminal.mp4
+        timeout-minutes: 5
+        run: python -u scripts/check_host_capture.py --watchdog 225 --terminal --output terminal.mp4
       - name: Verify ScreenCaptureKit on the disposable Mac display
         if: always() && runner.os == 'macOS' && steps.install.outcome == 'success'
         run: |
