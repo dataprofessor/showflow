@@ -41,9 +41,7 @@ class BackendTests(unittest.TestCase):
             with patch("showflow.backends._screen_permission", return_value=allowed):
                 result = capabilities()
                 json.dumps(result)
-                self.assertEqual(result["side_by_side"], bool(allowed))
-                self.assertEqual(result["editor"], bool(allowed))
-                self.assertTrue(result["browser"])
+                self.assertTrue(result["side_by_side"])
                 self.assertEqual(result["terminal"], bool(allowed))
                 self.assertEqual(result["full_display"], bool(allowed))
                 self.assertNotIn("Xvfb", str(result))
@@ -143,3 +141,18 @@ class BackendTests(unittest.TestCase):
             ]):
                 with _workbench_process("code", Path("project"), Path("data"), {}, 1) as url:
                     self.assertEqual(url, "http://127.0.0.1:12345")
+
+    def test_keychain_flags_only_in_disposable_mac_profile(self):
+        from showflow.desktop import _workbench_process
+        for platform in ("darwin", "linux", "win32"):
+            with patch("showflow.desktop.sys.platform", platform), \
+                    patch("showflow.desktop.subprocess.Popen") as launch, \
+                    patch.object(Path, "read_text", return_value="12345\n/devtools/browser/test"):
+                launch.return_value.poll.side_effect = [None, 0]
+                child = {"PATH": "/usr/bin"}
+                with _workbench_process("code", Path("project"), Path("data"), child, 1):
+                    args = launch.call_args.args[0]
+                    for flag in ("--use-inmemory-secretstorage", "--use-mock-keychain"):
+                        self.assertEqual(flag in args, platform == "darwin")
+                    self.assertIn("--user-data-dir=data", args)
+                    self.assertEqual(child, {"PATH": "/usr/bin"})

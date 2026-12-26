@@ -29,11 +29,11 @@ print(info["reasons"])
 
 | Host | Backend | Managed capture |
 | --- | --- | --- |
-| macOS | `screencapturekit` | VS Code and Apple Terminal with zsh require macOS 15+, Xcode Command Line Tools and Screen Recording permission. |
+| macOS | `screencapturekit` | VS Code and Chromium. Apple Terminal with zsh requires macOS 15+, Xcode Command Line Tools and Screen Recording permission. |
 | Windows | `windows` | VS Code and Chromium. Start the app separately before capture. Standalone shell and full desktop capture are unavailable. |
 | Linux | `x11` | VS Code, Chromium and a separate GTK/VTE terminal with Bash or zsh. |
 
-On macOS and Windows, install desktop Visual Studio Code and sign into a graphical session. Set `VSCODE_DESKTOP` to the actual executable if detection fails. Showflow launches an isolated VS Code profile, controls the workbench through Electron and arranges it with the Playwright page in the recording. On macOS, allow Screen Recording for the launching app. ScreenCaptureKit captures only the selected editor window. Keep the window visible at its original size. Browser-only sessions need no screen permission. Neither platform needs Xvfb. Run `python scripts/check_host_capture.py` from the checkout to test a split view using Python’s local documentation. Add `--terminal` on Mac or Linux to execute the edited script and verify its output.
+On macOS and Windows, install desktop Visual Studio Code and sign into a graphical session. Set `VSCODE_DESKTOP` to the actual executable if detection fails. Showflow launches an isolated VS Code profile, captures the workbench through Electron and arranges it with the Playwright page in the recording. It leaves your personal windows in place. This path needs neither Xvfb nor access to the whole screen. Run `python scripts/check_host_capture.py` from the checkout to test a split view using Python’s local documentation. Add `--terminal` on Mac or Linux to execute the edited script and verify its output.
 
 For an editable Streamlit lesson on a Mac, follow [Apple Terminal setup](#macos), install Streamlit in the active environment and use an existing trusted `app.py` with a visible title. Leave port 8501 free.
 

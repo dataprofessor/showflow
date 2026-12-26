@@ -104,14 +104,6 @@ func capture() async throws {
         guard let screen = content.displays.first(where: { $0.displayID == CGMainDisplayID() })
         else { fail("Main display unavailable") }
         filter = SCContentFilter(display: screen, excludingWindows: [])
-    } else if args[1] == "--editor" {
-        guard let pid = Int32(args[4]) else { fail("Missing editor PID") }
-        let matches = content.windows.filter {
-            $0.owningApplication?.processID == pid && $0.windowLayer == 0 &&
-            $0.title?.contains(args[5]) == true
-        }
-        guard matches.count == 1 else { fail("Expected one dedicated VS Code window, found \(matches.count)") }
-        filter = SCContentFilter(desktopIndependentWindow: matches[0])
     } else {
         let matches = content.windows.filter {
             $0.owningApplication?.bundleIdentifier == "com.apple.Terminal" &&

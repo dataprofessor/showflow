@@ -88,14 +88,6 @@ jobs:
             ) &
           fi
           python -u scripts/check_host_capture.py --watchdog 145
-      - name: Compare with earlier desktop VS Code
-        if: failure() && runner.os == 'macOS' && steps.editor.outcome == 'failure'
-        timeout-minutes: 5
-        run: |
-          curl -fsSL --retry 2 https://update.code.visualstudio.com/1.100.3/darwin-arm64/stable -o "$RUNNER_TEMP/compare.zip"
-          ditto -x -k "$RUNNER_TEMP/compare.zip" "$RUNNER_TEMP/compare"
-          export VSCODE_DESKTOP="$RUNNER_TEMP/compare/Visual Studio Code.app"
-          python -u scripts/check_host_capture.py --watchdog 125 --output comparison.mp4
       - name: Record Apple Terminal and verify output
         if: always() && runner.os == 'macOS' && steps.editor.outcome == 'success'
         timeout-minutes: 5
@@ -147,7 +139,6 @@ jobs:
           path: |
             editor.jpg
             host-check.mp4
-            comparison.mp4
             terminal.mp4
             shell.mp4
             *.mp4.jpg

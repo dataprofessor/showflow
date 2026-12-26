@@ -24,13 +24,13 @@ def executable(setting,local,name):
 
 
 @contextmanager
-def desktop(folder,data,child,scale,*,on_display=None,source=None,on_process=None):
+def desktop(folder,data,child,scale,*,on_display=None,source=None):
     from .backends import editor_path, host
     code = editor_path()
     if not code:
         raise RuntimeError("Install VS Code or set VSCODE_DESKTOP to the desktop executable")
     if host() in ("macos", "windows"):
-        with _workbench_process(code, folder, data, child, scale, source=source, on_process=on_process) as url:
+        with _workbench_process(code, folder, data, child, scale, source=source) as url:
             yield url
         return
     screen=executable('XVFB','screen/usr/bin/Xvfb','Xvfb')
@@ -59,7 +59,7 @@ def desktop(folder,data,child,scale,*,on_display=None,source=None,on_process=Non
 
 
 @contextmanager
-def _workbench_process(code, folder, data, child, scale, *, source=None, on_process=None):
+def _workbench_process(code, folder, data, child, scale, *, source=None):
     """A new Electron instance with a private profile on the host display."""
     proc = None
     try:
@@ -71,7 +71,7 @@ def _workbench_process(code, folder, data, child, scale, *, source=None, on_proc
             # Keep the host compositor at native density. CDP applies the
             # target scale to the workbench alone.
             child = dict(child, VSCODE_CLI="1")
-            # This isolated, unsigned-in workbench must not open a login
+            # The temporary editor profile must not open a login
             # keychain prompt. Scope both flags to this disposable process.
             args.extend(["--use-inmemory-secretstorage", "--use-mock-keychain",
                          "--disable-features=MacWebContentsOcclusion", "--disable-updates"])
@@ -82,8 +82,6 @@ def _workbench_process(code, folder, data, child, scale, *, source=None, on_proc
             args.append(str(source))
         proc=subprocess.Popen(args,env=child,cwd=folder,start_new_session=os.name=="posix",
                               stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        if on_process:
-            on_process(proc.pid)
         port=data/'DevToolsActivePort'
         for _ in range(300):
             if proc.poll() is not None:
@@ -124,19 +122,16 @@ def _workbench_process(code, folder, data, child, scale, *, source=None, on_proc
 
 
 def workbench_frame(page, quality):
-    if getattr(page, "_mac_frame", None):
-        return page._mac_frame(page._capture_width, quality)
+    if sys.platform == "darwin" and getattr(page, "_native", False):
+        from playwright.sync_api import TimeoutError as PlaywrightTimeout
+        try:
+            return page.screenshot(type="jpeg", quality=quality, caret="initial", timeout=15000)
+        except PlaywrightTimeout as exc:
+            raise RuntimeError(
+                "VS Code did not produce a frame. Check for macOS dialogs and an active display. "
+                "Use a Linux X11 host if the editor remains unavailable."
+            ) from exc
     return page.screenshot(type="jpeg", quality=quality)
-
-
-def editor_metrics(page, width, density):
-    page._capture_width = width
-    options = dict(width=round(width/UI_SCALE), height=round(1080/UI_SCALE),
-                   deviceScaleFactor=density*UI_SCALE, mobile=False)
-    if isinstance(getattr(page, "_host_scale", None), (int, float)):
-        options.update(scale=page._host_scale, deviceScaleFactor=page._host_density,
-                       dontSetVisibleSize=True)
-    page._metrics.send("Emulation.setDeviceMetricsOverride", options)
 
 
 def workbench(engine,endpoint,scale):
@@ -153,8 +148,9 @@ def workbench(engine,endpoint,scale):
                     page.bring_to_front()
                 page._native=True
                 page._metrics=context.new_cdp_session(page)
-                if sys.platform != "darwin":
-                    editor_metrics(page, 1920, scale)
+                page._metrics.send('Emulation.setDeviceMetricsOverride',dict(
+                    width=round(1920/UI_SCALE),height=round(1080/UI_SCALE),
+                    deviceScaleFactor=scale*UI_SCALE,mobile=False))
                 return page
         try:
             context.wait_for_event("page",timeout=100)

@@ -131,45 +131,6 @@ def named_terminal(folder, child, scale):
             yield lesson
 
 
-@contextmanager
-def editor_frames(pid, filename, pixels_per_css, density):
-    """Sample only the launched Code process and its selected document."""
-    from .credentials import child_env
-    from .desktop import UI_SCALE
-    from io import BytesIO
-    from PIL import Image
-    with _swift("--editor", "--frames", 30, child_env(), str(pid), filename) as proc:
-        def sample(width, quality):
-            proc.stdin.write(b"F\n")
-            deadline = time.monotonic() + 10
-
-            def read(size):
-                data = bytearray()
-                while len(data) < size:
-                    if not select.select([proc.stdout], [], [], max(0, deadline - time.monotonic()))[0]:
-                        raise TimeoutError("No VS Code frame received")
-                    part = proc.stdout.read(size - len(data))
-                    if not part:
-                        raise RuntimeError("VS Code capture stopped")
-                    data.extend(part)
-                return bytes(data)
-
-            size = int.from_bytes(read(4), "big")
-            if not 0 < size <= 32 * 1024 * 1024:
-                raise RuntimeError("Invalid VS Code frame")
-            with Image.open(BytesIO(read(size))) as image:
-                w = round(width * pixels_per_css / UI_SCALE)
-                h = round(1080 * pixels_per_css / UI_SCALE)
-                if w > image.width + 1 or h > image.height + 1:
-                    raise RuntimeError("VS Code window changed size during recording")
-                cropped = image.crop((0, 0, min(image.width, w), min(image.height, h)))
-                out = BytesIO()
-                cropped.resize((width*density, 1080*density), Image.Resampling.LANCZOS).save(
-                    out, "JPEG", quality=quality)
-                return out.getvalue()
-        yield sample
-
-
 def fit_frame(data, scale):
     """Preserve the actual Terminal aspect ratio and letterbox unused pixels."""
     from io import BytesIO

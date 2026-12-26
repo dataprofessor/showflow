@@ -122,10 +122,6 @@ def capabilities():
         permission = _screen_permission()
         major = int(platform.mac_ver()[0].split(".")[0] or 0)
         full_display = bool(major >= 15 and permission and apple_tools())
-        editor = editor and full_display
-        if not full_display:
-            reasons["display"] = ("Desktop capture needs macOS 15+, Xcode Command Line Tools and "
-                                  "Screen Recording permission for the launching app.")
         terminal = browser and full_display
         if not terminal:
             reasons["terminal"] = ("Apple Terminal needs macOS 15+, Xcode Command Line Tools and "
