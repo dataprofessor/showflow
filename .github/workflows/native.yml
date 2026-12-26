@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, windows-latest]
+        os: [macos-15, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
@@ -83,7 +83,7 @@ jobs:
               sleep 29
               for pid in $(pgrep -f 'Visual Studio Code.app/Contents/MacOS/Code|Code Helper .Renderer..app/Contents/MacOS/Code Helper' || true); do
                 sample "$pid" 1 -file "$RUNNER_TEMP/code-$pid.txt" || continue
-                sed -n '/^Call graph:/,+48p' "$RUNNER_TEMP/code-$pid.txt"
+                awk '/^Call graph:/{log=1} / Thread_/ && ++n > 1 {exit} log && !/\?\?\?/ {print substr($0,1,350)}' "$RUNNER_TEMP/code-$pid.txt" | tail -28
               done
             ) &
           fi

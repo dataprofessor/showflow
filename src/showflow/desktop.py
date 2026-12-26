@@ -70,7 +70,9 @@ def _workbench_process(code, folder, data, child, scale, *, source=None, on_proc
         if sys.platform == "darwin":
             # Keep the host compositor at native density. CDP applies the
             # target scale to the workbench alone.
-            args.extend(["--disable-features=MacWebContentsOcclusion", "--disable-updates"])
+            child = dict(child, VSCODE_CLI="1")
+            args.extend(["--disable-features=MacWebContentsOcclusion,MediaRouter", "--disable-updates",
+                         "--disable-telemetry", "--disable-background-networking"])
         else:
             args.extend(["--disable-gpu", "--force-device-scale-factor="+str(scale*UI_SCALE)])
         args.append(str(folder))
