@@ -131,3 +131,13 @@ class BackendTests(unittest.TestCase):
                 plistlib.dump({"CFBundleExecutable": "Code"}, stream, fmt=plistlib.FMT_BINARY)
             with patch.dict(os.environ, VSCODE_DESKTOP=str(app)):
                 self.assertEqual(editor_path(), str(exe.resolve()))
+
+    def test_wait_for_unlocked_port(self):
+        from showflow.desktop import _workbench_process
+        with patch("showflow.desktop.subprocess.Popen") as launch, patch("time.sleep"):
+            launch.return_value.poll.side_effect = [None, None, None, 0]
+            with patch.object(Path, "read_text", side_effect=[
+                PermissionError("locked"), "123", "12345\n/devtools/browser/test"
+            ]):
+                with _workbench_process("code", Path("project"), Path("data"), {}, 1) as url:
+                    self.assertEqual(url, "http://127.0.0.1:12345")

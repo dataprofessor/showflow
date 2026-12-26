@@ -82,12 +82,17 @@ def _workbench_process(code, folder, data, child, scale, *, source=None):
         for _ in range(300):
             if proc.poll() is not None:
                 raise RuntimeError('VS Code exited before startup. Check VSCODE_DESKTOP.')
-            if port.is_file() and port.read_text().strip():
+            # Windows may expose the file before Electron releases its write lock.
+            try:
+                lines = port.read_text(encoding="ascii").splitlines()
+            except (FileNotFoundError, PermissionError):
+                lines = []
+            if len(lines) >= 2 and lines[0].isdigit() and 0 < int(lines[0]) <= 65535:
                 break
             time.sleep(.1)
         else:
             raise TimeoutError('VS Code did not expose a local workbench')
-        yield 'http://127.0.0.1:'+str(int(port.read_text().splitlines()[0]))
+        yield 'http://127.0.0.1:'+lines[0]
     finally:
         if proc is not None and proc.poll() is None:
             if os.name == "nt":

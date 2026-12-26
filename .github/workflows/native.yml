@@ -74,8 +74,8 @@ jobs:
           let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]]
           for w in info {
               let app = w["kCGWindowOwnerName"] as? String ?? "?"
-              guard ["Code","Visual Studio Code","Electron","SecurityAgent","CoreServicesUIAgent","UserNotificationCenter","System Events"].contains(app) else { continue }
-              print(app,w["kCGWindowNumber"]!,w["kCGWindowBounds"]!,w["kCGWindowName"] ?? "")
+              guard (w["kCGWindowLayer"] as? Int == 0) || app == "UserNotificationCenter" else { continue }
+              print(app,w["kCGWindowNumber"]!,w["kCGWindowBounds"]!,app.contains("Code") ? (w["kCGWindowName"] ?? "") : "")
           }
           SWIFT
       - name: Record desktop VS Code and Chromium
@@ -86,7 +86,9 @@ jobs:
         timeout-minutes: 5
         run: |
           if [[ "$RUNNER_OS" == macOS ]]; then
-            ( sleep 14; swift "$RUNNER_TEMP/inspect.swift"; sleep 10; swift "$RUNNER_TEMP/inspect.swift" ) &
+            ( for t in 12 14 17 15 15 20; do sleep "$t"; swift "$RUNNER_TEMP/inspect.swift"; done ) &
+            monitor=$!
+            trap 'kill "$monitor" 2>/dev/null || true' EXIT
           fi
           python -u scripts/check_host_capture.py --watchdog 145
       - name: Record Apple Terminal and verify output

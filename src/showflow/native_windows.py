@@ -80,7 +80,8 @@ class Workspace:
                   "editor.wordBasedSuggestions":"off","editor.dragAndDrop":False,
                   "extensions.ignoreRecommendations":True,"security.workspace.trust.banner":"never"}
         if host() == "macos":
-            settings.update({"window.dialogStyle": "custom", "update.mode": "none",
+            settings.update({"security.workspace.trust.startupPrompt": "never",
+                             "window.openFilesInNewWindow": "off", "update.mode": "none",
                              "telemetry.telemetryLevel": "off"})
         if self.rec.cap.toolbar.theme=="light":
             settings["workbench.colorTheme"]="Default Light Modern"
@@ -98,7 +99,10 @@ class Workspace:
         if dialog.is_visible() and "streamlit-demo" in dialog.inner_text():
             dialog.get_by_text("Yes, I trust the authors",exact=False).first.click()
         if host() == "macos":
-            page.locator(".part.editor .tab.active").filter(has_text=source.name).first.wait_for(timeout=20000)
+            tab = page.locator(".part.editor .tab.active").filter(has_text=source.name).first
+            if not tab.is_visible():
+                item.dblclick(timeout=15000)
+            tab.wait_for(timeout=15000)
         else:
             item.dblclick(timeout=6000)
         page.locator(".monaco-editor .view-line").first.wait_for()
