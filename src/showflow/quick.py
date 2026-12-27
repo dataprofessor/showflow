@@ -8,14 +8,14 @@ from .session import Recorder
 
 
 def presets():
-    auto = Caption(enabled=True, position="auto", opacity=.75)
+    caption = Caption(enabled=True)
     return {
-        "tutorial": dict(captions=auto, pace="guided"),
+        "tutorial": dict(captions=caption, pace="guided"),
         "product": dict(browser_padding="6%", background="aurora", cursor=Cursor(speed=.65)),
         "developer": dict(camera=Camera(max_zoom=1.2), pace="guided", theme="dark"),
-        "social": dict(captions=auto, pace="brisk", cursor=Cursor(speed=.85)),
+        "social": dict(captions=caption, pace="brisk", cursor=Cursor(speed=.85)),
         "minimal": dict(camera=Camera(mode="off")),
-        "dataprofessor": dict(theme="dark", captions=replace(auto, badge_color="#3A8EEE"),
+        "dataprofessor": dict(theme="dark", captions=replace(caption, badge_color="#3A8EEE"),
                               browser_padding="6%", background="aurora"),
     }
 

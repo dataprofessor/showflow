@@ -56,8 +56,8 @@ def font_name(value):
     return value
 
 
-DEFAULT_TRANSPARENCY = 0.50
-DEFAULT_ALIGN = 'center'
+DEFAULT_TRANSPARENCY = 0.42
+DEFAULT_ALIGN = 'bottom-left'
 SIDES = ('left', 'center', 'right')
 ALIGNMENTS = ("auto",) + SIDES + tuple(f'{edge}-{side}' for edge in ('top','bottom') for side in SIDES)
 
@@ -113,7 +113,7 @@ def configure(cap, plan):
     cap.badge_color=badge_color(plan.get('badge_color',DEFAULT_BADGE_COLOR))
     cap.caption_font=font_name(plan.get('caption_font','inter' if lower else DEFAULT_FONT))
     cap.caption_align=alignment(plan.get('caption_align',DEFAULT_ALIGN))
-    cap.caption_transparency=transparency(plan.get('caption_transparency',.17 if lower else DEFAULT_TRANSPARENCY))
+    cap.caption_transparency=transparency(plan.get('caption_transparency',DEFAULT_TRANSPARENCY))
     cap.caption_sequence=None
     if lower and cap.captions and isinstance(plan.get('steps'),list):
         prepare_sequence(cap,plan['steps'],plan.get('_override_font',False))
@@ -149,11 +149,11 @@ def add_caption_flags(parser):
     parser.add_argument('--caption-font', choices=tuple(FONTS),
                         help='Typeface for captions and counters (default dejavu)')
     parser.add_argument('--caption-align', '--caption-alignment', choices=ALIGNMENTS,
-                        help='Position the caption inside the page (default bottom center)')
+                        help='Position the caption inside the page (default bottom left)')
     parser.add_argument('--caption-opacity', dest='caption_transparency', type=lambda v: 1-transparency(v),
                         help='Container opacity from 0 to 1 or a percentage')
     parser.add_argument('--caption-transparency', type=transparency,
-                        help='Background transparency from 0 to 1, e.g. 0.35 or 35%% (default 50%%)')
+                        help='Background transparency from 0 to 1, e.g. 0.35 or 35%% (default 42%%)')
 
 
 def backdrop_level(samples, align=DEFAULT_ALIGN):

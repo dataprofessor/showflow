@@ -19,6 +19,8 @@ This side-by-side recording uses Linux. For a first recording on macOS, Windows 
 
 [Make this GIF →](https://dataprofessor.github.io/showflow/tutorials/streamlit/)
 
+[Watch a narrated walkthrough with captions](https://dataprofessor.github.io/showflow/media/aurora-workflow.mp4) · 67 seconds from opening the VS Code terminal to updating a live Streamlit chart.
+
 ## Installation
 
 Use [Python 3.11–3.13 in a virtual environment](docs/GETTING_STARTED.md#create-a-virtual-environment) with [FFmpeg and FFprobe](docs/GETTING_STARTED.md#install-ffmpeg).
@@ -54,7 +56,7 @@ Tell me what passed, what’s still blocked and how to reactivate the environmen
 
 ### Install the recording skill
 
-With Showflow 0.1.16, run `showflow skills` from the project root. The links follow upgrades in that Python environment. For all projects use `showflow skills --global`. Coding agents can add `--yes` after you authorize installation. [See the setup and review guide](docs/agents/skills.md).
+With Showflow 0.1.17, run `showflow skills` from the project root. The links follow upgrades in that Python environment. For all projects use `showflow skills --global`. Coding agents can add `--yes` after you authorize installation. [See the setup and review guide](docs/agents/skills.md).
 
 > Use showflow-record to teach a beginner how to run this project locally. Show acquisition, setup, launch and the actual URL. Verify the result on screen and flag anything a viewer would have to guess.
 
@@ -65,11 +67,11 @@ With Showflow 0.1.16, run `showflow skills` from the project root. The links fol
 | Browser pages and Playwright workflows | Yes | Yes | Yes |
 | Local narration, MP4 and GIF export | Yes | Yes | Yes |
 | Standalone terminal | [Apple Terminal](docs/GETTING_STARTED.md#macos) | — | [X11](docs/GETTING_STARTED.md#linux) |
-| Multiple desktop windows together | — | — | [X11](docs/GETTING_STARTED.md#desktop-capture) |
+| VS Code beside a browser | Preview | Preview | [X11](docs/GETTING_STARTED.md#desktop-capture) |
 
-The table covers 0.1.16. The [0.1.17 development preview](docs/desktop-setup.md#managed-windows) adds local VS Code and browser layouts on macOS and Windows. Run `showflow capabilities` in the preview to check prerequisites.
+Run `showflow capabilities` to check [managed window support](docs/desktop-setup.md#managed-windows) on your computer.
 
-A dash means native capture is unavailable in 0.1.16. Apple Terminal requires macOS 15 or later and Showflow 0.1.10 or later. To reproduce the desktop demo from a Mac or Windows PC, you can use a [Linux cloud computer](#use-with-ai-coding-agents).
+A dash means native capture is unavailable in 0.1.17. Apple Terminal requires macOS 15 or later and Showflow 0.1.10 or later. To reproduce the desktop demo from a Mac or Windows PC, you can use a [Linux cloud computer](#use-with-ai-coding-agents).
 
 ## Why Showflow?
 
@@ -129,6 +131,23 @@ This browser example creates two outputs in your working folder.
 - **`tutorial.project/`** is the editable project folder. It stores the captured frames, scene timing and narration text. The name comes from the first argument to `Recorder`, so `Recorder("my_demo")` creates `my_demo.project/`.
 
 Keep the entire project folder to [export another version](docs/features/export.md#reuse-an-existing-capture) with narration or a different resolution without repeating the browser actions. Use a fresh folder for another take.
+
+<details>
+<summary>Add captions without recording again</summary>
+
+Reuse the Quickstart narration as on-screen text. Captions start at the bottom left with 42% background transparency. The example below shows the default on a Streamlit documentation tour.
+
+![A caption at the bottom left follows a click on Setup and installation.](docs/media/caption-default.gif)
+
+```python
+from showflow import Project
+
+Project.load("tutorial").export("captioned.mp4", captions="narration")
+```
+
+[Recreate the tour and compare caption positions](https://dataprofessor.github.io/showflow/visual/captions/)
+
+</details>
 
 <details>
 <summary>Add narration without recording again</summary>

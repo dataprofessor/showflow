@@ -1,0 +1,51 @@
+1
+00:00:00,000 --> 00:00:04,933
+Let's change the bar color and check the result in Streamlit.
+
+2
+00:00:04,933 --> 00:00:09,733
+Drag the Explorer divider left to make room for the code.
+
+3
+00:00:09,733 --> 00:00:17,100
+Click Toggle Panel at the top right, then click the terminal prompt.
+
+4
+00:00:17,100 --> 00:00:23,833
+Type streamlit run app.py and press Enter to start the server.
+
+5
+00:00:25,233 --> 00:00:30,983
+In Mission Control, select the browser to check the blue chart.
+
+6
+00:00:32,383 --> 00:00:34,767
+Return to VS Code.
+
+7
+00:00:34,767 --> 00:00:39,850
+Hide the terminal. The server keeps running.
+
+8
+00:00:39,850 --> 00:00:45,933
+Drag the windows side by side to watch the chart update.
+
+9
+00:00:45,933 --> 00:00:50,533
+Select the blue hex code and replace it with green.
+
+10
+00:00:50,533 --> 00:00:54,600
+Save the file. Streamlit redraws the bars in green.
+
+11
+00:00:54,600 --> 00:00:58,783
+Expand the browser to inspect the result.
+
+12
+00:00:58,783 --> 00:01:02,583
+Zoom in to read the labels.
+
+13
+00:01:02,583 --> 00:01:07,217
+Hover over Thursday. The chart still shows 242 visits.

@@ -95,7 +95,7 @@ class Agent:
         with Recorder(name,resolution=self.resolution,fps=self.fps,teaching=self.teaching,
                       narration=self.narration if self.narration_first else False,
                       browser=Browser(name='chrome' if outline.get('window_tour') or outline.get('mixed_windows') else 'none', theme='dark' if style else 'light'),qa=True,
-                      captions=Caption(enabled=style,position='auto',badge_color='#3A8EEE'),
+                      captions=Caption(enabled=style,badge_color='#3A8EEE'),
                       browser_padding='6%' if style else 0,**self.performance) as rec:
             self.project=rec.project
             tools=Tools(rec.page,output)

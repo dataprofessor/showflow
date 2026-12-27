@@ -25,6 +25,10 @@ class ShellEdges(unittest.TestCase):
     def tearDownClass(cls):
         cls.doClassCleanups()
 
+    def test_00_refocus_panel(self):
+        self.rec.open_terminal()
+        self.assertTrue(self.rec.desktop.field.evaluate("el => document.activeElement === el"))
+
     def test_01_blank_and_multiline(self):
         for cmd in ["   ", "echo a\necho b", "a\tb"]:
             with self.subTest(cmd=cmd), self.assertRaises(ValueError):

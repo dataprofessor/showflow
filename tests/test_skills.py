@@ -18,8 +18,10 @@ class Skills(unittest.TestCase):
 
     def test_discovery(self):
         self.assertIn("showflow-record", skill.list_skills())
+        self.assertIn("bottom-left placement and 42% background transparency", skill.read("showflow-record"))
         self.assertEqual(self.cli(), self.cli("--list"))
         self.assertEqual(skill.read("showflow-record"), self.cli("--show", "showflow-record"))
+        self.assertIn("references/workflows.md#platform-consistency", skill.read("showflow-record"))
         with self.assertRaises(ValueError):
             skill.read("../showflow-record")
 
@@ -220,6 +222,10 @@ class Activation(unittest.TestCase):
             main(["skills", "--show", "showflow-record", "--full"])
         self.assertIn("Repository to localhost", out.getvalue())
         self.assertIn("Capture and review", out.getvalue())
+        self.assertIn("### Spectrum backgrounds", out.getvalue())
+        self.assertIn("control_samples", out.getvalue())
+        self.assertIn("### Platform consistency", out.getvalue())
+        self.assertIn("red, yellow and green controls", out.getvalue())
         loader.write_text("keep mine")
         main(["skills", "--global", "--yes"])
         self.assertEqual(loader.read_text(), "keep mine")

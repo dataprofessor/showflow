@@ -21,6 +21,21 @@ else:
 PROVIDERS = ("kokoro", "piper", *hosted_voice.KEYS)
 
 
+def caption_script(manifest, edits):
+    """Use each scene's spoken text, requiring an authored caption for silent or WAV scenes."""
+    script=json.loads(Path(manifest).read_text(encoding="utf-8")) if manifest else {}
+    if not isinstance(script,dict):
+        raise ValueError("Narration must map scene numbers to clips")
+    for edit in edits:
+        key=str(edit['scene'])
+        spec={} if edit.get('reuse') else script.get(key,{})
+        text=spec.get('text') if isinstance(spec,dict) else None
+        if isinstance(text,str) and text.strip():
+            edit['caption']=' '.join(scrub(text).split())
+        elif not edit.get('caption'):
+            raise ValueError(f"Scene {key} needs a caption or a narration line")
+
+
 def prepare(manifest, edits, count, tmp, model=None, rate=1, *, kokoro_voice=None, tts=None, voice=None, tts_model=None, credentials=None, cache=True, persistent=False, stats=None, dry_run=False, pronunciation=None):
     if not manifest:
         return {}

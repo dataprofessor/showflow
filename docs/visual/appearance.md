@@ -2,6 +2,8 @@
 
 Compare light and dark themes, pointer styles and the space around the page.
 
+[Compare Spectrum backgrounds](spectrum.md) with light or dark application windows.
+
 ## Theme
 
 The real site responds to the browser color scheme. Other sites may ignore it. Use `system` to follow the browser environment.

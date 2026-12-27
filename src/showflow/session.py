@@ -1,6 +1,7 @@
 """Synchronous scene capture on the existing layered video clock."""
 from contextlib import contextmanager, ExitStack
 from pathlib import Path
+from dataclasses import replace
 import json
 import math
 import re
@@ -26,11 +27,20 @@ from .privacy import Privacy, scrub, clean
 
 
 class Recorder:
-    def __init__(self, project=None, *, page=None, resolution='4k', fps=60, browser=Browser(), environment=None, terminal_transparency=0.0,
+    def __init__(self, project=None, *, page=None, resolution='4k', fps=60, browser=Browser(), environment=None,
+                 theme=None, background=None, background_theme=None, terminal_transparency=0.0,
                  camera=Camera(), cursor=Cursor(), captions=Caption(), audio=Audio(), authenticity="strict",
                  narration=False, word_timing=False, teaching=None, humanization=None, pacing=None, pause_mode='auto', capture_speed='natural',
                  provenance=False, pace="natural", privacy=Privacy(), diagnostics=False, isolated=False, quality_check=None, layout="single", backend="auto", **options):
         from .backends import resolve_backend
+        from .layout import resolve_background
+        if theme is not None:
+            browser = replace(browser, theme=theme)
+        if background is not None and background != "auto":
+            options["background"] = background
+        if background_theme is not None:
+            options["background_theme"] = background_theme
+        resolve_background(options.get("background", "aurora"), background_theme)
         self.backend = resolve_backend(backend)
         if not isinstance(privacy, Privacy):
             raise TypeError("Use Privacy(mode='mask' or 'blur', selectors=(... ,))")
@@ -72,7 +82,7 @@ class Recorder:
             raise ValueError('Invalid export pacing')
         if pacing=='adaptive' or (humanization=='instructor' and pacing is None and pace=='natural'):
             pace='adaptive'
-        self.export_defaults={key:options.pop(key) for key in ('workers','encoder','sync','breathing_room')
+        self.export_defaults={key:options.pop(key) for key in ('workers','encoder','sync','breathing_room','auto_correct','max_retries')
                               if key in options}
         if pacing is not None or pace=='adaptive':
             self.export_defaults['pacing']=pacing or 'adaptive'
@@ -120,8 +130,6 @@ class Recorder:
         style=os_name if cursor.style=='auto' else ('mac' if cursor.style=='macos' else cursor.style)
         if style not in ('mac','ubuntu') or browser.name not in ('chrome','safari','none'):
             raise ValueError('Unknown cursor or browser')
-        if options.get("background") == "auto":
-            options.pop("background")
         if type(terminal_transparency) not in (int, float) or not 0 <= terminal_transparency <= 1:
             raise ValueError("terminal_transparency must be a number from 0 to 1")
         self.terminal_transparency = terminal_transparency
@@ -225,9 +233,13 @@ class Recorder:
             if p.viewport_size!=viewport:
                 p.set_viewport_size(viewport)
 
-    def _ready(self):
+    def _ready(self, *, animate_fit=False):
         self.page.evaluate(self.privacy._script())
-        ready(self.page,self.plan)
+        plan=self.plan
+        if animate_fit and getattr(self.page,"_zoom",None) and self.page.evaluate("window.__sfPageFit"):
+            # Keep the current size until run_step records the eased move to the cached fit.
+            plan=dict(plan,zoom=self.page._zoom)
+        ready(self.page,plan)
 
     def _plan_line(self, text, target=None, cue=None):
         if not self.voice or not text or not self.voice.volume:
@@ -487,6 +499,11 @@ class Recorder:
         return self.desktop
 
     def open_terminal(self, *, shell=None, window=None, env=None, **scene):
+        editor = self._native()
+        if window is None and self.backend == "x11" and editor and editor.surface == "editor":
+            if shell not in (None, "bash") or env:
+                raise ValueError("Integrated Bash uses the editor environment")
+            return editor.terminal(**scene)
         if self.backend in ("browser", "windows"):
             raise ValueError("Standalone terminal capture requires macOS or Linux. Run showflow capabilities.")
         if self.backend == "screencapturekit":
@@ -524,7 +541,7 @@ class Recorder:
         if unknown:
             raise TypeError(f"Unexpected run argument {sorted(unknown)[0]!r}")
         if self._native():
-            if self._native().surface!="terminal":
+            if self._native().surface!="terminal" and getattr(self._native(),"field",None) is None:
                 raise ValueError("Switch to the terminal first")
             if wait_for_url is None and re.fullmatch(
                     r"(?:python3? -m )?streamlit run [\w./-]+\.py", command.strip()):
@@ -705,7 +722,7 @@ class Recorder:
             raise ValueError("Switch to the target window before using its locator")
         self.guard.require_result()
         self.guard.inspect(p)
-        self._ready()
+        self._ready(animate_fit=options.get('zoom')=='auto')
         if isinstance(target,str):
             target=p.locator(target) if target=='body' or target.startswith(('css=','#','[','.','xpath=')) else p.get_by_text(target,exact=True)
             if target.count() > 1:
@@ -743,7 +760,7 @@ class Recorder:
         mode=options.get('pause_mode',self.plan['pause_mode'])
         if mode not in ('auto','live','static'):
             raise ValueError('Invalid pause mode')
-        if options.get('sync') not in (None,'settled','action','scene'):
+        if options.get('sync') not in (None,'settled','action','scene','auto'):
             raise ValueError('Invalid scene sync')
         step=dict(options,action=action,target=target,caption=caption)
         if self.teaching and "hold" not in options:

@@ -54,6 +54,20 @@ class PairedTests(unittest.TestCase):
                           browser=Browser(theme="dark")) as rec:
                 rec.open_editor(app, window="Code")
                 editor = rec._native().page
+                def check_mac_controls():
+                    self.assertEqual(editor.locator(
+                        ".part.titlebar .window-appicon:visible, "
+                        ".part.titlebar .window-controls-container:visible").count(), 0)
+                    controls = editor.locator(".part.titlebar .titlebar-left").evaluate(
+                        """el => {
+                            const dot = getComputedStyle(el, '::before');
+                            return [dot.backgroundColor, dot.boxShadow];
+                        }""")
+                    self.assertEqual(controls[0], "rgb(255, 95, 87)")
+                    self.assertIn("rgb(254, 188, 46)", controls[1])
+                    self.assertIn("rgb(40, 200, 64)", controls[1])
+
+                check_mac_controls()
                 editor.evaluate("""() => {
                     window.sidebarClicks = 0;
                     document.addEventListener("click", e => {
@@ -68,6 +82,7 @@ class PairedTests(unittest.TestCase):
                 viewport = page.viewport_size
                 start = page.evaluate("performance.timeOrigin")
                 rec.switch_window("Code", stage="refinement")
+                check_mac_controls()
                 self.assertEqual(editor.evaluate("window.sidebarClicks"), 1)
                 self.assertFalse(editor.locator(".part.sidebar").first.is_visible())
                 self.assertLess(page.viewport_size["width"], viewport["width"])
@@ -119,6 +134,27 @@ class PairedTests(unittest.TestCase):
                 params = pair.editor.page._metrics.send.call_args.args[1]
                 self.assertEqual(params["deviceScaleFactor"], UI_SCALE * scale)
                 self.assertEqual(params["width"], round(width/UI_SCALE))
+
+    def test_window_edges_move_with_the_capture(self):
+        from PIL import Image
+        from showflow.layout import window_layer, rounded_mask
+        background=Image.new("RGB",(1920,1080),"white")
+        area=(96,54,1728,972)
+        pair=((0,0,949,1079),(970,0,1919,1079))
+        frame=window_layer(background,area,pair,1,1)
+        self.assertTrue(any(0<a<255 for a in frame.getchannel("A").crop((969,54,987,72)).tobytes()))
+        self.assertEqual(frame.getpixel((1100,80))[3],0)
+        self.assertLess(frame.getpixel((960,500))[0],245)
+        self.assertLess(frame.getpixel((1200,1035))[0],frame.getpixel((1200,45))[0])
+        moved=window_layer(background,area,[pair[0]],1,1)
+        self.assertEqual(moved.getpixel((1200,1035)),(255,255,255,255))
+        overlap=window_layer(background,area,[pair[0],(700,0,1919,1079)],1,1)
+        self.assertTrue(0<overlap.getpixel((721,500))[3]<255)
+        for k in (1,2):
+            mask=rounded_mask((100*k,100*k),(0,0,100*k-1,100*k-1),17*k)
+            self.assertGreater(len(mask.getcolors()),10)
+            self.assertEqual(mask.getpixel((0,0)),0)
+            self.assertEqual(mask.getpixel((45*k,0)),255)
 
     def test_paired_wallpaper_has_no_outer_shadow(self):
         from io import BytesIO

@@ -38,9 +38,25 @@ class PublicTests(unittest.TestCase):
             prepare.assert_called_once()
             self.assertEqual(prepare.call_args.args[0],self.script)
 
+    def test_caption_preset_defaults(self):
+        from showflow.quick import presets
+        for name in ('tutorial', 'social', 'dataprofessor'):
+            options = presets()[name]['captions'].options()
+            self.assertTrue(options['captions'])
+            self.assertEqual(options['caption_align'], 'bottom-left')
+            self.assertEqual(options['caption_transparency'], .42)
+
     def test_caption_opacity(self):
         from showflow import Caption
-        self.assertEqual(Caption().options()['caption_transparency'],.50)
+        self.assertFalse(Caption().enabled)
+        for style in ('compact', 'lower-third'):
+            opts = Caption(enabled=True, style=style).options()
+            self.assertEqual(opts['caption_align'], 'bottom-left')
+            self.assertEqual(opts['caption_transparency'], .42)
+        custom = Caption(position='top-right', transparency='65%').options()
+        self.assertEqual(custom['caption_align'], 'top-right')
+        from showflow.captions import transparency
+        self.assertEqual(transparency(custom['caption_transparency']), .65)
         for opacity,expected in [(0,1),(1,0),("70%",.3)]:
             self.assertAlmostEqual(Caption(opacity=opacity).options()['caption_transparency'],expected)
             with patch('showflow.api.render_project') as render:

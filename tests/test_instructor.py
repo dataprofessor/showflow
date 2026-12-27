@@ -91,7 +91,7 @@ class InstructorTests(unittest.TestCase):
                           pause_mode='live',authenticity='fixture') as rec:
                 rec.page.set_content('<h1>Live counter</h1><output>0</output>'
                                      '<script>setInterval(()=>document.querySelector("output").value++,60)</script>')
-                rec.show('Live counter',hold=.1,narration='One.')
+                rec.show('Live counter',hold=.1,narration='One.',sync='auto')
                 scene=rec.writer.shots[-1]['geometry']
                 self.assertGreater(scene['live_samples'],1)
                 self.assertGreaterEqual(rec.cap.elapsed-scene['settled_at'],1.28)

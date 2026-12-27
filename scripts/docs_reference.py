@@ -18,7 +18,7 @@ pages = {
 out = [
     '# Python API reference',
     'Use Python 3.11–3.13 on macOS, Windows or Linux. These signatures follow the repository. '
-    'These examples include the 0.1.17 development preview. '
+    'These examples use Showflow 0.1.17. '
     'Check your version with `showflow --version`. '
     '[Install or upgrade Showflow](GETTING_STARTED.md#install-showflow).',
 
@@ -34,6 +34,8 @@ guides = {
     'redact_video': 'Returns the sample count, regions, mode and audio setting. See [local OCR and manual regions](features/privacy.md).',
     'record': 'Use `rehearsal=True` for read-only browser plans and `quality_check=True` for export checks. Call `rec.report()` after the recording block. See [plans and checks](agents/local.md). Use `with showflow.record("demo.mp4") as rec:` with a fresh output path. See [presets and verification](features/verification.md).',
     'Recorder': """**Returns** a context manager. Use a new project name or path (a unique name is generated if omitted). Pass a synchronous Playwright `page` to use your own browser. Capture at `1080p` or `4k`, at 30 or 60 fps. Set `browser`, `camera`, `cursor`, `captions` and `audio` with the configuration objects below. A boolean also works for captions.
+
+Set `theme="light"` to override Browser.theme. Pair `background="sapphire"` with `background_theme="dark"` for independent [Spectrum backgrounds](visual/spectrum.md). Enable `quality_check=True` for [window consistency checks](features/review.md#window-consistency).
 
 `backend="auto"` selects the host capture path. Use `browser` to disable desktop actions or require the native host with `x11`, `screencapturekit` or `windows`. See [setup](desktop-setup.md#managed-windows). The argument `environment` selects `macos` or `ubuntu` styling and the default terminal shell. Linux X11 supports Bash and zsh. Apple Terminal requires macOS appearance and zsh. `terminal_transparency` is a fraction from 0 to 1. Styling cannot enable a different operating system's capture APIs.
 
@@ -85,7 +87,7 @@ stats = export("tutorial", "small.mp4", resolution="720p", fps=30)
     'Browser': 'Choose a Chromium frame (`chrome`, `safari` or `none`). Use `macos` or `ubuntu` for os. Safari styling needs macOS appearance. Theme accepts `light`, `dark` or `system`. Set `zoom="auto"` for automatic page fitting or choose a factor such as 1.2 for 120%. [Browser styling](features/appearance.md)',
     'Camera': 'Mode accepts `smart`, `fixed` or `off`. Limit magnification to 1–3 with max_zoom. Enable smooth to ease transitions. [Camera guide](features/camera.md)',
     'Cursor': 'Style follows the frame with `auto` or use `mac` or `ubuntu`. Speed ranges from 0.05 to 5. Choose `natural` or `direct` movement. [Pointer controls](features/cursor.md)',
-    'Caption': 'Enable captions to display scene text. Combine top or bottom with left, center or right, e.g. `top-left`. Pick a font and a hex badge color. Opacity overrides transparency. Compact captions default to 50% opacity. Use `style="lower-third"` for a heading and description at 83% opacity. Pass a string or a dictionary with `heading` and/or `text` to each action. [Caption styling](features/captions.md)',
+    'Caption': 'Enable captions to display scene text. Combine top or bottom with left, center or right, e.g. `top-left`. Pick a font and a hex badge color. Opacity overrides transparency. Both styles default to bottom-left placement and 42% background transparency (58% opacity). Use `style="lower-third"` for a heading and description. Pass a string or a dictionary with `heading` and/or `text` to each action. [Caption styling](features/captions.md)',
     'Audio': 'Enable keyboard and click sounds independently. Set keyboard_volume from 0 to 1. Voice settings belong to Narration. [Keyboard sound](features/cursor.md#keyboard-sound)',
     'Narration': """**Returns** a speech configuration. Run `showflow download` once for Kokoro. Pass the object to [export](#export). Hosted calls send text to the provider and can incur charges.
 
@@ -218,7 +220,7 @@ methods = {
     'Recorder.highlight': ('Select a literal text match. Scope the search with a CSS selector or locator.', 'rec.highlight("Python", target="h1")'),
     'Recorder.scene': ('Group native sync actions. Yields the page. Optional hold is 0.05–60 seconds.', 'with rec.scene(hold=1) as page:\n    page.goto("https://docs.python.org/3/")'),
     'Project.load': ('Return a Project from a name, directory or Project. Missing metadata raises FileNotFoundError.', 'project = Project.load("tutorial")'),
-    'Project.export': ('Write an MP4 from stored frames. Returns [export](#export) statistics.', 'project.export("small.mp4", resolution="720p")'),
+    'Project.export': ('Write an MP4 from stored frames. See [automatic correction](features/review.md#review-and-repair-a-recording). Returns [export](#export) statistics.', 'project.export("small.mp4", resolution="720p")'),
     'Caption.preview': ('Save a caption preview from a real MP4 frame at a timestamp in seconds.', 'Caption(theme="light").preview("demo.mp4", at=1, text="Review the chart", output="frame.png")'),
     'Caption.compare': ('Compare up to 12 themes on the same captured frame.', 'Caption().compare("demo.mp4", themes=["classic","light"], heading="Read the chart", output="compare.png")'),
     'Caption.apply': ('Overlay timed captions on a desktop MP4. Use manual starts in seconds or timing="auto" with an optional export report as evidence. Choose srt and/or vtt subtitles. Returns the output path.', 'Caption(enabled=True, style="lower-third").apply("desktop.mp4", "lesson.mp4", [{"start": 0, "caption": {"heading": "Explore the editor"}}])'),

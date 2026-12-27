@@ -1,7 +1,14 @@
 # Changelog
 
-## 0.1.17 (unreleased)
+## 0.1.17
 
+- Start [captions](visual/captions.md) at the bottom left with 42% background transparency. The bundled recording skill follows the same defaults.
+- Open the Linux VS Code integrated terminal through Toggle Panel, select Terminal when needed and click the prompt before typing.
+
+- [Review and repair](features/review.md#review-and-repair-a-recording) saved projects with bounded offline retries. Inspect standalone MP4s with `showflow review`.
+- Preserve text or local WAV narration on browser retakes, align narration with `sync="auto"` and report per-pass rendering and QA costs.
+- Choose from [100 Spectrum gradients](visual/spectrum.md). Window and background themes can differ.
+- Apply macOS-style controls to managed VS Code windows. [Visual QA](features/review.md#window-consistency) checks editor layout and samples title bars for missing controls.
 - Inspect host requirements with `showflow capabilities` or Python's `capabilities()`. Select a host automatically with `Recorder(backend="auto")`.
 - Preview [managed VS Code and browser layouts](desktop-setup.md#managed-windows) on macOS and Windows. On macOS 15+, capture a named Apple Terminal alongside the editor or explicitly record the main display.
 

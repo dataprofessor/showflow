@@ -17,7 +17,7 @@ from .desktop import desktop, workbench, UI_SCALE
 from .editor_selection import bounds
 from .privacy import scrub
 from .record import trajectory
-from .studio import SETTINGS, pointer, wait_for
+from .studio import SETTINGS, bash_profile, pointer, wait_for
 from .teaching import labels
 from .terminal_lesson import TerminalLesson
 
@@ -79,6 +79,14 @@ class Workspace:
                   "editor.autoClosingQuotes":"never","editor.formatOnType":False,
                   "editor.wordBasedSuggestions":"off","editor.dragAndDrop":False,
                   "extensions.ignoreRecommendations":True,"security.workspace.trust.banner":"never"}
+        transcript = data / "terminal-session"
+        if host() == "linux":
+            transcript.touch(mode=0o600)
+            settings["security.workspace.trust.startupPrompt"] = "always"
+            settings.update(bash_profile(folder, transcript, self.env["PATH"]))
+            settings["terminal.integrated.env.linux"].update(
+                STREAMLIT_SERVER_HEADLESS="true", STREAMLIT_SERVER_ADDRESS="127.0.0.1",
+                STREAMLIT_SERVER_RUN_ON_SAVE="true", STREAMLIT_BROWSER_GATHER_USAGE_STATS="false")
         if host() == "macos":
             settings.update({"security.workspace.trust.startupPrompt": "never",
                              "window.openFilesInNewWindow": "off", "update.mode": "none",
@@ -101,6 +109,12 @@ class Workspace:
             item.wait_for(timeout=20000)
             page.wait_for_timeout(1500)
             dialog=page.locator(".monaco-dialog-box")
+            if host() == "linux":
+                from playwright.sync_api import TimeoutError as PlaywrightTimeout
+                try:
+                    dialog.wait_for(state="visible", timeout=4000)
+                except PlaywrightTimeout:
+                    pass
             if dialog.is_visible() and "streamlit-demo" in dialog.inner_text():
                 dialog.get_by_text("Yes, I trust the authors",exact=False).first.click()
             item.dblclick(timeout=6000)
@@ -115,7 +129,11 @@ class Workspace:
                 if close.is_visible():
                     close.click()
                     notice.wait_for(state="hidden", timeout=3000)
+        if self.rec.environment == "macos":
+            from .macdesk import style_editor
+            style_editor(page)
         self.windows[name]=Editor(self.rec,page,folder/source.name,text)
+        self.windows[name].transcript = transcript
         if mouse is None:
             # Read pointer events in a separate, private browser input context.
             # No global mouse hooks or keystrokes sent to the foreground app.
@@ -148,14 +166,16 @@ class Native:
         self.xy=(460,320)
 
     @contextmanager
-    def scene(self,action,*,caption="",narration=None,stage=None,hold=None,sync="scene",cue=None):
+    def scene(self,action,*,caption="",narration=None,stage=None,hold=None,sync=None,cue=None):
         rec,c=self.rec,self.cap
         rec._check()
         rec.guard.require_result()
         stages=labels(rec.teaching,stage)
         if rec.teaching and rec.teaching.grounding=="strict" and not rec._reference:
             raise ValueError("Check official documentation before recording")
-        if sync not in ("scene","settled","action"):
+        if sync is None and rec.export_defaults.get("sync")=="auto":
+            sync="auto"
+        if sync not in (None,"scene","settled","action","auto"):
             raise ValueError("Invalid scene sync")
         if hold=="auto":
             hold=None
@@ -172,13 +192,21 @@ class Native:
             g["box"]=[.01,.05,.78,.32]
         try:
             yield g
+            if self.surface == "editor":
+                from .consistency import editor_metrics
+                metrics = g["window_metrics"] = editor_metrics(self.page)
+                if rec._pair and action != "layout":
+                    g["browser_left"] = rec._pair.left + 20
+                    metrics["overflow"] = rec._pair.page.evaluate(
+                        "document.documentElement.scrollWidth > innerWidth + 2")
             g["settled_at"]=c.elapsed-start
             c.hold(self.snap(),1.25 if hold is None else hold)
             c.chapters.append((start,c.elapsed,caption if c.captions else ""))
             rec.guard.events.append(dict(action=action,outcome=g.get("proof","captured window")))
             rec._save(action,caption,narration,g,stages)
             shot=rec.writer.shots[-1]
-            shot.update(sync=sync)
+            if sync is not None:
+                shot.update(sync=sync)
             shot.update(native=True,surface=self.surface,window_title=self.title,explicit_hold=hold is not None)
             if rec._pair:
                 shot.update(camera=1, paired_window=list(rec._windows).index(rec._pair.browser_name))
@@ -194,7 +222,7 @@ class Native:
         with self.scene("show",**options):
             self.cap.hold(self.snap(),.28)
 
-    def move(self,end,drag=False):
+    def move(self,end,drag=False, *, cursor=None):
         rec,c=self.rec,self.cap
         opts=gestures.settings(rec.plan,{},len(rec.writer.shots))
         path=list(trajectory(*self.xy,*end,1,rec.plan["cursor_speed"],c.fps,
@@ -206,12 +234,67 @@ class Native:
             if drag and (i%3==0 or i==len(path)-1):
                 image=self.snap()
             shape = "arrow" if self.rec._pair and not drag and i < len(path)-3 else "text"
+            if cursor:
+                shape = cursor if i >= len(path)-3 else "arrow"
             c.cursor_overrides[len(c.timeline)]=(round(x*c.scale),round(y*c.scale),shape)
             c.hold(image,1/c.fps)
         self.xy=end
 
 
-class Editor(Native):
+class ShellCommands:
+    def command(self,command,check,timeout,expect_output,wait_for_url,**options):
+        if not 0<timeout<=3600:
+            raise ValueError("Use a positive timeout up to one hour")
+        if self.running or not command.strip() or not command.isprintable() or scrub(command)!=command:
+            raise ValueError("Use a free shell and a printable command without credentials")
+        if wait_for_url:
+            url=urlsplit(wait_for_url)
+            if url.username is not None or url.query or url.fragment:
+                raise ValueError("Use a public loopback URL without credentials or queries")
+            if url.scheme!="http" or url.hostname not in ("127.0.0.1","localhost") or not url.port:
+                raise ValueError("Expect a local HTTP server with a port")
+        with self.scene("command",**options) as g:
+            self.prepare_command()
+            self.cap.hold(self.snap(),.25)
+            # Keep the prompt readable. Only capture the fresh transcript segment.
+            log=self.transcript
+            start=log.stat().st_size
+            def output():
+                return log.read_bytes()[start:].partition(b"\x1b]133;C\x07")[2]
+            for ch,delay in zip(command,gestures.cadence(command,self.rec.plan.get("typing_speed",115),17)):
+                self.send_key(ch)
+                keysound.mark(self.cap,ch)
+                time.sleep(.035)
+                self.cap.hold(self.snap(),delay)
+            wait_for(lambda: command.encode() in log.read_bytes()[start:],
+                     "Command was not echoed by the shell",min(5,timeout))
+            self.cap.hold(self.snap(),.25)
+            keysound.mark(self.cap,"Enter")
+            self.send_key("\r")
+            g["event"]=self.cap.elapsed-self.cap.key_start
+            if wait_for_url:
+                wait_for(lambda:wait_for_url.encode() in output(),"Server URL not printed",timeout)
+                with socket.create_connection((url.hostname,url.port),3):
+                    self.running=True
+                g["proof"]="server URL and listener verified"
+                code=0
+            else:
+                end=wait_for(lambda:re.search(rb"\x1b\]133;D;(\d+)\x07",output()),"Command timed out",timeout)
+                code=int(end[1])
+                g["proof"]="shell completion verified"
+            raw=output().split(b"\x1b]133;D;")[0].decode(errors="replace").replace("\r\n","\n").rstrip()
+            if scrub(raw)!=raw:
+                raise ValueError("Possible credential in terminal output")
+            result=subprocess.CompletedProcess(command,code,stdout=raw)
+            if check:
+                result.check_returncode()
+            if expect_output and expect_output not in raw:
+                raise ValueError("Missing expected terminal output")
+            time.sleep(.25)
+            return result
+
+
+class Editor(ShellCommands, Native):
     surface="editor"
     title="Visual Studio Code"
 
@@ -219,6 +302,53 @@ class Editor(Native):
         super().__init__(rec)
         self.page,self.path,self.text=page,path,text
         self.factor=UI_SCALE
+        self.running=False
+        self.field=None
+
+    def panel_click(self, xy, shape, hover):
+        page, cap = self.page, self.cap
+        self.move(tuple(v*self.factor for v in xy), cursor=shape)
+        def hold(duration):
+            x,y=self.xy
+            cap.cursor_overrides[len(cap.timeline)]=(round(x*cap.scale),round(y*cap.scale),shape)
+            cap.hold(self.snap(), duration)
+        hold(.14)
+        page.wait_for_timeout(550 if shape=="hand" else 80)
+        hold(hover)
+        page.mouse.down()
+        try:
+            hold(.09)
+        finally:
+            page.mouse.up()
+        page.wait_for_timeout(200)
+        hold(.24)
+
+    def terminal(self, **options):
+        from playwright.sync_api import expect
+        from .integrated import prompt, reveal
+        if host() != "linux" or not Path("/usr/bin/script").is_file():
+            raise RuntimeError("Integrated Bash requires Linux and util-linux script")
+        if self.rec._pair:
+            raise ValueError("Expand the editor before opening the panel")
+        with self.scene("panel", **options) as g:
+            screen = reveal(self.page, self.panel_click)
+            expect(screen.locator(".xterm-rows")).to_contain_text("$", timeout=12000)
+            wait_for(lambda: b"\x1b]133;D;" in self.transcript.read_bytes(), "Bash prompt", 5)
+            self.panel_click(prompt(screen), "text", .15)
+            self.field = screen.locator(".xterm-helper-textarea")
+            expect(self.field).to_be_focused(timeout=3000)
+            g["proof"]="Integrated terminal visible and focused"
+
+    def prepare_command(self):
+        from playwright.sync_api import expect
+        expect(self.field).to_be_focused(timeout=1500)
+
+    def send_key(self, key):
+        self.prepare_command()
+        if key == "\r":
+            self.page.keyboard.press("Enter")
+        else:
+            self.page.keyboard.insert_text(key)
 
     def snap(self):
         if self.rec._pair:
@@ -309,7 +439,7 @@ class Editor(Native):
             g.update(proof=proof,saved=True)
 
 
-class Terminal(Native):
+class Terminal(ShellCommands, Native):
     surface="terminal"
     title="Terminal"
 
@@ -317,6 +447,7 @@ class Terminal(Native):
         super().__init__(rec)
         self.lesson=lesson
         self.shell=lesson.shell
+        self.transcript=self.shell.transcript
         self.mouse = (None if hasattr(self.shell, "mac_input") else
                       pointer(self.shell.display,self.shell.cookie,self.shell.stack))
         self.running=False
@@ -326,58 +457,15 @@ class Terminal(Native):
         self.cap.cursor_samples[i]=None
         return i
 
-    def command(self,command,check,timeout,expect_output,wait_for_url,**options):
-        if not 0<timeout<=3600:
-            raise ValueError("Use a positive timeout up to one hour")
-        if self.running or not command.strip() or not command.isprintable() or scrub(command)!=command:
-            raise ValueError("Use a free shell and a printable command without credentials")
-        if wait_for_url:
-            url=urlsplit(wait_for_url)
-            if url.username is not None or url.query or url.fragment:
-                raise ValueError("Use a public loopback URL without credentials or queries")
-            if url.scheme!="http" or url.hostname not in ("127.0.0.1","localhost") or not url.port:
-                raise ValueError("Expect a local HTTP server with a port")
-        with self.scene("command",**options) as g:
-            if self.mouse:
-                self.move((390,105))
-                self.mouse.move(*self.lesson.pointer_position(390,105),.08)
-                self.mouse.button(1)
+    def send_key(self, key):
+        self.shell._send(key.encode())
+
+    def prepare_command(self):
+        if self.mouse:
+            self.move((390,105))
+            self.mouse.move(*self.lesson.pointer_position(390,105),.08)
+            self.mouse.button(1)
+            try:
                 self.cap.hold(self.snap(),.09)
+            finally:
                 self.mouse.button(0)
-            self.cap.hold(self.snap(),.25)
-            # Keep the prompt readable. Only capture the fresh transcript segment.
-            log=self.shell.transcript
-            start=log.stat().st_size
-            def output():
-                return log.read_bytes()[start:].partition(b"\x1b]133;C\x07")[2]
-            for ch,delay in zip(command,gestures.cadence(command,self.rec.plan.get("typing_speed",115),17)):
-                self.shell._send(ch.encode())
-                keysound.mark(self.cap,ch)
-                time.sleep(.035)
-                self.cap.hold(self.snap(),delay)
-            wait_for(lambda: command.encode() in log.read_bytes()[start:],
-                     "Command was not echoed by the shell",min(5,timeout))
-            self.cap.hold(self.snap(),.25)
-            keysound.mark(self.cap,"Enter")
-            self.shell._send(b"\r")
-            g["event"]=self.cap.elapsed-self.cap.key_start
-            if wait_for_url:
-                wait_for(lambda:wait_for_url.encode() in output(),"Server URL not printed",timeout)
-                with socket.create_connection((url.hostname,url.port),3):
-                    self.running=True
-                g["proof"]="server URL and listener verified"
-                code=0
-            else:
-                end=wait_for(lambda:re.search(rb"\x1b\]133;D;(\d+)\x07",output()),"Command timed out",timeout)
-                code=int(end[1])
-                g["proof"]="shell completion verified"
-            raw=output().split(b"\x1b]133;D;")[0].decode(errors="replace").replace("\r\n","\n").rstrip()
-            if scrub(raw)!=raw:
-                raise ValueError("Possible credential in terminal output")
-            result=subprocess.CompletedProcess(command,code,stdout=raw)
-            if check:
-                result.check_returncode()
-            if expect_output and expect_output not in raw:
-                raise ValueError("Missing expected terminal output")
-            time.sleep(.25)
-            return result

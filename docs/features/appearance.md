@@ -20,8 +20,8 @@ showflow record examples/plans/streamlit-zoom.json --browser-padding 6% --backgr
 showflow export renders/guide/guide.project above.mp4 --captions --caption-position above --background mist
 ```
 
-- `--browser-padding` centers the entire browser with rounded corners and a soft shadow. Use 0–30% of the canvas height or 0–324 pixels at 1080p (doubled at 4K). At 6%, the window fills about 88% of each dimension. The default is full screen.
-- `--background` accepts `aurora` (default), `mist`, `midnight` or a solid hex color such as `'#253044'`. A background needs a nonzero margin to be visible.
+- `--browser-padding` centers the entire browser with rounded corners and a soft shadow. Use 0–30% of the canvas height or 0–324 pixels at 1080p (doubled at 4K). At 6%, the window fills about 88% of each dimension. In 0.1.17, padded side-by-side projects with recorded window bounds get separate soft shadows and antialiased corners that follow each window during a drag. The default is full screen.
+- `--background` accepts [Spectrum names](../visual/spectrum.md) with `--background-theme light` or `dark`, `tide`, `aurora` (browser default), `mist`, `midnight` or a solid hex color such as `'#253044'`. A background needs a nonzero margin to be visible.
 - `--caption-position above` or `below` reserves space outside the browser. These modes default to 64 pixels of vertical padding at 1080p (about 6%) with a 60-pixel minimum. The caption background tightens to fit while the text stays the same size. With either mode, use `--caption-align left`, `center` or `right` to align to the window. Long captions stay inside the canvas. Contrast follows the background. Enable captions with `--captions`.
 - The default `--caption-position overlay` keeps captions on the page. With `--caption-align bottom-center`, the caption sits inside the lower browser edge, leaving the entire background margin clear. Use `--browser-padding 0 --caption-position overlay` to remove a saved background on export.
 
@@ -35,7 +35,7 @@ With captions enabled, the recorder blurs the moving page inside the rounded cap
 - `--caption-fade 0.18` sets seconds per fade (0 to 2). Use 0 for instant changes.
 - The defaults are 8 and 0.18. Both work with `showflow record`, `showflow demo` and `showflow export`. JSON plans use `caption_blur` and `caption_fade`. Saved projects retain these settings. Earlier projects use the new defaults unless overridden.
 
-For the Streamlit preview, use `--captions --caption-transparency 50% --caption-font inter --badge-color dataprofessor-blue --browser-padding 6%`. For the previous rendering style, add `--caption-blur 0 --caption-fade 0`.
+For the Streamlit preview, use `--captions --caption-transparency 42% --caption-font inter --badge-color dataprofessor-blue --browser-padding 6%`. For the previous rendering style, add `--caption-blur 0 --caption-fade 0`.
 
 Position the whole caption with `--caption-align` or the JSON setting `"caption_align": "top-left"`. Recording, demo and offline export support the same options.
 
@@ -44,7 +44,7 @@ Position the whole caption with `--caption-align` or the JSON setting `"caption_
 | Below the browser toolbar | `top-left` | `top-center` | `top-right` |
 | Bottom of the page | `bottom-left` | `bottom-center` | `bottom-right` |
 
-The original `left`, `center` (default) and `right` still select bottom positions. Insets are 28 pixels at 1080p and 56 pixels at 4K.
+The default is `bottom-left`. The aliases `left`, `center` and `right` still select bottom positions. Insets are 28 pixels at 1080p and 56 pixels at 4K.
 
 Wrap commands, filenames and code references in single backticks inside a caption to show them in DejaVu Sans Mono Bold. Code uses the same neutral white or charcoal color as the surrounding text. The backticks are formatting marks and do not appear in the video. Use the same syntax in JSON, plain-text Caption instructions or the timeline editor. This styling does not execute code.
 

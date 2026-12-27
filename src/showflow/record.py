@@ -212,9 +212,14 @@ def change_page_zoom(page, plan, cap, anchor):
     if initial==target:
         return 0
     count=round(cap.fps*min(2,max(.9,abs(math.log(target/initial))*2.8)))
+    # Responsive Vega charts can recalculate their width from fractional CSS
+    # pixels during a zoom. Use the browser layout grid between exact endpoints.
+    chart=page.evaluate("!!document.querySelector('svg .mark-rect.role-mark, .vega-embed svg, [data-testid=stVegaLiteChart] svg')")
     for n in range(1,count+1):
         amount=(1-math.cos(math.pi*n/count))/2
         value=initial*(target/initial)**amount
+        if chart and n<count:
+            value=max(min(initial,target),min(max(initial,target),round(value*128)/128))
         page.evaluate("""z=>{
             document.documentElement.style.setProperty('zoom',z,'important');
             const cursor=window.__tourCursor;
@@ -261,6 +266,8 @@ def run_step(page, plan, step, cap, workspace=None, *, guard=None):
     if isinstance(cap,Pipeline):
         anchor=cap.snapshot
     cap.toolbar.sync(page)
+    if workspace and step.get('surface') == 'terminal':
+        workspace.reveal_terminal(page,cap,speed,opts,step)
     zoom_frames=change_page_zoom(page,plan,cap,anchor)
     target = locate(page,step['target'])
     fallback = False
@@ -541,10 +548,18 @@ def run_step(page, plan, step, cap, workspace=None, *, guard=None):
     mode=step.get('pause_mode',plan.get('pause_mode','auto'))
     kind=geometry['pause_mode']=pacing.pause_kind(page,mode)
     if step.get('audio_s'):
-        start={'scene':0,'settled':settled,'action':geometry.get('event',0)}[step['sync']]
+        if __package__:
+            from .lesson import sync_mode
+        else:
+            from lesson import sync_mode
+        mode=sync_mode(dict(step,geometry=geometry),'scene')
+        start={'scene':0,'settled':settled,'action':geometry.get('event',0)}[mode]
         if step.get('cue_s') is not None:
             start=geometry['selection_at']-step['cue_s']
-        need=max(.18,start)+step['audio_s']+step['tail_s']-settled
+        tail=step['tail_s']
+        if step['sync']=='auto' and plan.get('pace')=='adaptive':
+            tail=max(tail,.6)
+        need=max(.18,start)+step['audio_s']+tail-settled
         if need>timing['hold']:
             timing.update(hold=need,reason='measured narration')
             if 'hold' not in step:
@@ -883,7 +898,7 @@ def main(argv=None):
     args=parser.parse_args(argv)
     plan=(compile_plan(args.plan.read_text()) if args.plan.suffix=='.txt'
           else json.loads(args.plan.read_text()))
-    for key in (*polish.OPTIONS,'provenance','keyboard_volume','pace','background_image','qa','preset','camera','workers','render_profile','encoder','cache_dir','pipeline','browser_frame','os','theme','zoom','project','chrome_ui_scale','cursor_style','scroll_style','typing_speed','caption_theme','caption_style','caption_design','caption_text_transparency','caption_transparency','caption_blur','caption_fade','badge_color','caption_font','caption_align','browser_padding','background','caption_position'):
+    for key in (*polish.OPTIONS,'provenance','keyboard_volume','pace','background_image','qa','preset','camera','workers','render_profile','encoder','cache_dir','pipeline','browser_frame','os','theme','zoom','project','chrome_ui_scale','cursor_style','scroll_style','typing_speed','caption_theme','caption_style','caption_design','caption_text_transparency','caption_transparency','caption_blur','caption_fade','badge_color','caption_font','caption_align','browser_padding','background','background_theme','caption_position'):
         if getattr(args,key) is not None:
             plan[key]=getattr(args,key)
     if args.captions is not None:

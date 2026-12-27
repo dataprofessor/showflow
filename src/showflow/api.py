@@ -8,7 +8,7 @@ import wave
 
 from . import credentials as secrets, narration as speech, stock_voice, keysound
 from .export import export as render_project
-from .captions import DEFAULT_TRANSPARENCY, transparency as _fraction
+from .captions import DEFAULT_ALIGN, DEFAULT_TRANSPARENCY, transparency as _fraction
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ class Camera:
 @dataclass(frozen=True)
 class Caption:
     enabled: bool = False
-    position: str = 'bottom-center'
+    position: str = DEFAULT_ALIGN
     transparency: float | str | None = None
     font: str | None = None
     badge_color: str = '#308AFF'
@@ -74,7 +74,7 @@ class Caption:
         if not isinstance(self.avoid_obstruction,bool):
             raise ValueError("Use a boolean for avoid_obstruction")
         if self.transparency is None:
-            object.__setattr__(self, 'transparency', .17 if self.style=='lower-third' else DEFAULT_TRANSPARENCY)
+            object.__setattr__(self, 'transparency', DEFAULT_TRANSPARENCY)
 
     def options(self):
         from .captions import design
@@ -244,7 +244,7 @@ class Project:
             raise FileNotFoundError(f'No saved project at {p}')
         return cls(p.resolve())
 
-    def rerecord_scene(self, number, capture, *, output, **settings):
+    def rerecord_scene(self, number, capture, *, output, preserve_narration=True, **settings):
         """Run a callback once and splice its last scene into a new project."""
         from .session import Recorder
         from .splice import _load
@@ -268,19 +268,20 @@ class Project:
                           fps=info["fps"], **settings) as rec:
                 capture(rec)
             return self.replace_scene(number, rec.project, source_scene=len(rec.validate()["events"]),
-                                      output=destination)
+                                      output=destination, preserve_narration=preserve_narration)
 
-    def replace_scene(self, number, replacement, *, output, source_scene=1):
+    def replace_scene(self, number, replacement, *, output, source_scene=1, preserve_narration=True):
         """Copy one freshly recorded scene into a new project without replay."""
         from .splice import replace_scene
-        return replace_scene(self, number, Project.load(replacement), source_scene, output)
+        return replace_scene(self, number, Project.load(replacement), source_scene, output, preserve_narration)
 
     def export(self,output,**kwargs):
         return export(self,output,**kwargs)
 
 
 def export(project,output,*,narration=False,quality='balanced',resolution='source',
-           fps=None,captions=None,caption_opacity=None,preflight=False,provenance=False,**options):
+           fps=None,captions=None,caption_opacity=None,preflight=False,provenance=False,
+           auto_correct=False,max_retries=2,**options):
     """Re-render a capture without speech unless narration=True or a Narration is supplied."""
     root=Project.load(project).root
     info=json.loads((root/'project.json').read_text())
@@ -321,7 +322,8 @@ def export(project,output,*,narration=False,quality='balanced',resolution='sourc
     if provenance and not evidence:
         raise ValueError("No capture evidence available for this project")
     result = render_project(root,Path('check.mp4') if preflight else Path(output),profile=quality,
-                          resolution=resolution,output_fps=fps,preflight=preflight,**options)
+                          resolution=resolution,output_fps=fps,preflight=preflight,auto_correct=auto_correct,
+                          max_retries=max_retries,**options)
     if provenance and not preflight:
         sidecar(output, dict(evidence, narration_requested=bool(narration),
                              qa_flags=result.get("qa_flags")))

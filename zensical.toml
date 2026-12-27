@@ -27,6 +27,7 @@ nav = [
     {"Window layouts" = "visual/layouts.md"},
     {"Cursor and camera" = "visual/motion.md"},
     {"Appearance" = "visual/appearance.md"},
+    {"Spectrum backgrounds" = "visual/spectrum.md"},
     {"Captions" = "visual/captions.md"},
     {"Audio" = "visual/audio.md"},
     {"Video quality" = "visual/quality.md"}

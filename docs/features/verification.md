@@ -32,7 +32,7 @@ For a result that appears after a delay, pass a specific locator to the click. S
 
 | Preset | What changes |
 | --- | --- |
-| `tutorial` (default) | Guided timing and automatically placed captions |
+| `tutorial` (default) | Guided timing and bottom-left captions with 42% background transparency |
 | `product` | Aurora background, 6% padding and cursor speed 0.65 |
 | `developer` | Dark theme, guided timing and maximum zoom 1.2 |
 | `social` | Brisk timing, automatic captions and cursor speed 0.85 |
@@ -153,4 +153,4 @@ revised = project.rerecord_scene(
 revised.export("revised.mp4", qa=True)
 ```
 
-Use a completed strict browser project and a one-based capture scene number. Match the original browser frame and pass any custom privacy selectors, theme or zoom again. Supply new narration for the changed scene if needed. Review the transition into and out of the replacement. Showflow does not replay earlier actions or restore application state automatically.
+Use a completed strict browser project and a one-based capture scene number. Match the original browser frame and pass any custom privacy selectors, theme or zoom again. In 0.1.17, the original narration is retained by default. To change it, supply new narration in the callback and pass `preserve_narration=False` to `rerecord_scene()`. Review the transition into and out of the replacement. Showflow does not replay earlier actions or restore application state automatically.

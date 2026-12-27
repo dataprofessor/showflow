@@ -16,7 +16,7 @@ from showflow.layout import Layout,matte
 
 class FocusTests(unittest.TestCase):
     def test_low_target_and_panel(self):
-        edit=dict(geometry=dict(event=1,action='click',role='control',box=[.4,.9,.1,.05],
+        edit=dict(caption='Select',geometry=dict(event=1,action='click',role='control',box=[.4,.9,.1,.05],
                                 pointer=[.45,.93],wrong_panel=True,expected='text',shape='hand'))
         self.assertEqual(placement('auto',edit,None,60),'top-center')
         self.assertEqual(placement('left',edit,None,60),'left')
@@ -24,6 +24,9 @@ class FocusTests(unittest.TestCase):
               positions={1:'center'},captions=True,layout=Layout.from_plan({}))
         issues=observations(cap)[0]['issues']
         self.assertEqual(len(issues),3)
+        self.assertIn('Possible caption overlap with the interaction target',issues)
+        edit['caption']=''
+        self.assertNotIn('Possible caption overlap with the interaction target',observations(cap)[0]['issues'])
 
     def test_code_frame(self):
         box=[.56,.22,.39,.32]

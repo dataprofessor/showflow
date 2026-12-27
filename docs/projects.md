@@ -64,4 +64,4 @@ updated.export("updated.mp4", quality="fast", provenance=True)
 
 Both original projects stay intact. Use one-based capture numbers, even if you reordered the timeline. The replacement defaults to the first scene of the new recording. Pass `source_scene=2` to choose its second scene. Each selected scene must occur once in its timeline.
 
-Use strict, editable browser projects with matching capture settings, including resolution, frame rate, browser frame and cursor. Attach WAV narration after replacement. Review transitions and later steps to confirm they still make sense.
+Use strict, editable browser projects with matching capture settings, including resolution, frame rate, browser frame and cursor. In 0.1.17, retakes keep the original narration by default, including project-local WAV files. If the scene had no line, the new take can supply one. Set `preserve_narration=False` to adopt the replacement audio or silence. Review transitions and later steps to confirm they still make sense.

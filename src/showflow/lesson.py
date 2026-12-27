@@ -122,9 +122,26 @@ def automatic(source, rows, duration, evidence=None):
     return [dict(r,start=t) for r,t in zip(rows,starts)],method
 
 
+def sync_mode(edit, default):
+    mode=edit.get('sync',default)
+    if mode!='auto':
+        return mode
+    geometry=edit.get('geometry',{})
+    stages=edit.get('stage') or ()
+    if 'result' in stages or geometry.get('busy'):
+        return 'settled'
+    action=edit.get('action') or geometry.get('action')
+    if action in ('type','select','edit','code_selection','command','append_code'):
+        return 'action'
+    if 'why' in stages or 'problem' in stages:
+        return 'scene'
+    return 'settled'
+
+
 def sync_scene(frames, clip, edit, fps, sync, pacing, visible, rate, fade, breathing_room=.28):
     """Align speech to the recorded action or its settled result without replay."""
-    sync=edit.get('sync',sync)
+    automatic=edit.get('sync',sync)=='auto'
+    sync=sync_mode(edit,sync)
     if sync not in ('scene','action','settled'):
         raise ValueError('Choose scene, action or settled sync')
     if clip and 'cue_s' in edit:
@@ -145,10 +162,18 @@ def sync_scene(frames, clip, edit, fps, sync, pacing, visible, rate, fade, breat
         minimum=max(minimum,clip[0]+clip[1].stat().st_size/(2*rate)+max(breathing_room,fade))
     if pacing=='adaptive':
         geometry=edit.get('geometry',{})
-        if geometry.get('auto_hold') and not edit.get('explicit_hold'):
+        if (automatic or geometry.get('auto_hold')) and not edit.get('explicit_hold') and not edit.get('hold'):
             # Leave a readable result before a switch, even if speech ends early.
             reading=1.5 if edit.get('switch_out') or edit.get('fade_out') else .85
-            minimum=max(minimum,geometry.get('settled_at',0)/float(edit.get('speed',1))+reading)
+            anchor=geometry.get('settled_at',geometry.get('event',0))/float(edit.get('speed',1))
+            if automatic:
+                if geometry.get('role') in ('code','table','chart','editor') or 'result' in (edit.get('stage') or ()):
+                    reading=max(reading,1.8)
+                if visible and edit.get('caption') and sync=='settled':
+                    reading=max(reading,reading_time(edit['caption'],'natural')+fade)
+                if clip:
+                    minimum=max(minimum,clip[0]+clip[1].stat().st_size/(2*rate)+.6)
+            minimum=max(minimum,anchor+reading)
     pause=edit.get("teaching_pause",0)
     if pause:
         anchor=edit.get("geometry",{}).get("settled_at",0)/float(edit.get("speed",1))

@@ -15,7 +15,7 @@ cd showflow
 
 ## Managed windows
 
-Showflow 0.1.17 adds a **development preview** for macOS and Windows. With the preview installed, run `showflow capabilities` and `showflow doctor`. The first checks prerequisites without opening a window or requesting permission. The second launches Chromium to check that it works. On 0.1.16, use Linux X11 for split views.
+Showflow 0.1.17 includes a **managed window preview** for macOS and Windows. After installation, run `showflow capabilities` and `showflow doctor`. The first checks prerequisites without opening a window or requesting permission. The second launches Chromium to check that it works. On 0.1.16, use Linux X11 for split views.
 
 ```python
 from showflow import capabilities
@@ -122,7 +122,21 @@ The recorder runs a real shell in GTK/VTE on a private X11 display. `environment
 
 Run only trusted, single-line commands. The working directory is temporary, but commands run with your account permissions. Keep secrets out of recordings. By default a failed command raises `CalledProcessError`. Use `check=False` to inspect its return code or `timeout=10` to limit a command to ten seconds.
 
-For the [integrated terminal example](https://github.com/dataprofessor/showflow/blob/master/examples/terminal/demo.py), install VS Code and the desktop dependencies below. Calling `open_editor()` before `open_terminal()` selects VS Code’s Bash terminal.
+For the [integrated terminal example](https://github.com/dataprofessor/showflow/blob/master/examples/terminal/demo.py), install VS Code and the desktop dependencies below. Calling `open_editor()` before `open_terminal()` selects VS Code’s Bash terminal on Linux. The cursor hovers over **Toggle Panel** at the top right, clicks it, then clicks the prompt. If the panel is already visible, Showflow keeps it open and selects Terminal when necessary. It checks focus before typing.
+
+For a Linux multi-window project, omit the terminal window name to keep the command in the editor.
+
+```python
+from showflow import Recorder
+
+with Recorder("launch", backend="auto") as rec:
+    rec.open_editor("app.py", window="code")
+    rec.open_terminal()
+    rec.run("streamlit run app.py")
+    rec.open("http://127.0.0.1:8501", window="app")
+```
+
+Install Streamlit in the active environment and start with port 8501 free. Use `rec.open_terminal(window="terminal")` for a separate terminal window.
 
 ## Desktop capture
 

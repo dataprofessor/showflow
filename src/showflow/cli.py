@@ -6,7 +6,7 @@ from importlib.metadata import version
 from . import credentials, stock_voice
 
 
-COMMANDS = ("skills", "skill", "agent", "preflight", "benchmark", "mcp", "demo", "export", "instructions", "record", "redact", "repair",
+COMMANDS = ("skills", "skill", "agent", "preflight", "benchmark", "mcp", "demo", "export", "instructions", "record", "redact", "repair", "review",
             "stock-voice", "tutorial", "verify")
 
 

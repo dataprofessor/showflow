@@ -33,6 +33,19 @@ class Walkthrough(unittest.TestCase):
             <pre>print(42)</pre></main>
             <input type="password" value="PRIVATE_TEST_VALUE">""")
 
+    def test_visible_return_to_auto_page_zoom(self):
+        (self.root/"index.html").write_text('<main style="width:500px;margin:auto"><h1>Visits</h1><svg width="480" height="150"><g class="mark-rect role-mark"></g></svg></main>')
+        with sf.Recorder(self.root/"zoom",resolution="1080p",fps=30,
+                         browser=sf.Browser(zoom="auto")) as rec:
+            rec.open(self.url)
+            fit=rec.page._zoom
+            self.assertGreater(fit,1)
+            rec.show("Visits",zoom=1,hold=.1)
+            move=rec.show("Visits",zoom="auto",hold=.1)
+            self.assertGreater(move["zoom_frames"],1)
+            self.assertEqual(move["zoom"],fit)
+            self.assertEqual(rec.show("Visits",zoom="auto",hold=.1)["zoom_frames"],0)
+
     def test_rehearsal_blocks_obstruction_and_missing_destination_target(self):
         for overlay in (False, True):
             if overlay:
@@ -69,7 +82,18 @@ class Walkthrough(unittest.TestCase):
             calls.append(1)
             take.open(self.url + "page.html")
             take.show("Chapter", caption="Review this chapter")
+        import wave
+        with wave.open(str(project.root/"intro.wav"),"wb") as wav:
+            wav.setparams((1,2,24000,0,"NONE","NONE"))
+            wav.writeframes(bytes(2400))
+        script={"1":{"file":"intro.wav"},"3":{"text":"Original explanation","offset":.25}}
+        (project.root/"narration.json").write_text(json.dumps(script))
         revised = project.rerecord_scene(3, capture, output=self.root / "revised")
+        saved=json.loads((revised.root/"narration.json").read_text())
+        self.assertEqual(saved['3'],script['3'])
+        self.assertEqual((revised.root/saved['1']['file']).read_bytes(),(project.root/'intro.wav').read_bytes())
+        silent=project.replace_scene(3,revised,source_scene=2,output=self.root/"silent",preserve_narration=False)
+        self.assertNotIn('3',json.loads((silent.root/'narration.json').read_text()))
         self.assertEqual(calls, [1])
         self.assertEqual(original, (project.root / "project.json").read_bytes())
         info = json.loads((revised.root / "project.json").read_text())

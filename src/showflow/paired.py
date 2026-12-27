@@ -1,12 +1,13 @@
 """Capture a live VS Code edit and its result in an existing browser."""
 from contextlib import contextmanager
+from hashlib import sha256
 from io import BytesIO
 from time import monotonic
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from .desktop import UI_SCALE, workbench_frame
-from .layout import wallpaper
+from .layout import paired_wallpaper, rounded_mask
 from .record import trajectory
 
 
@@ -73,9 +74,7 @@ class Pair:
         self.k = rec.scale
         self.size = (1920*self.k, 1080*self.k)
         self.viewport = self.page.viewport_size
-        x,y,w,h = self.cap.layout.geometry(self.k)
-        self.background = wallpaper(self.cap.layout.background, self.size).crop(
-            (x,y,x+w,y+h)).resize(self.size)
+        self.background = paired_wallpaper(self.cap.layout, self.k)
         self.hidden = False
         self.final = None
         self.bar = None
@@ -174,9 +173,11 @@ class Pair:
         return image
 
     def place(self, canvas, image, x, y=0):
-        mask = Image.new("L", image.size)
-        ImageDraw.Draw(mask).rounded_rectangle((0,0,image.width-1,image.height-1), 16*self.k, fill=255)
+        mask = rounded_mask(image.size, (0,0,image.width-1,image.height-1), 16*self.k)
         canvas.paste(image, (x,y), mask)
+        # PIL copies info shallowly on each drag frame. Keep its rectangles immutable.
+        bounds = (x, y, x + image.width - 1, y + image.height - 1)
+        canvas.info["windows"] = (*canvas.info.get("windows", ()), bounds)
 
     def compose(self):
         canvas = self.background.copy()
@@ -187,7 +188,11 @@ class Pair:
     def store(self, image):
         buf = BytesIO()
         image.save(buf, "JPEG", quality=95, subsampling=0)
-        i = self.cap.add(buf.getvalue())
+        data = buf.getvalue()
+        if image.info.get("windows"):
+            windows = self.rec.writer.info.setdefault("window_bounds", {})
+            windows[sha256(data).hexdigest()] = image.info["windows"]
+        i = self.cap.add(data)
         self.cap.cursor_samples[i] = None
         return i
 

@@ -74,6 +74,6 @@ class WindowTests(unittest.TestCase):
                     self.assertLess(image.crop((0,y,1920,y+1)).getextrema()[1],15)
                 above=image.getpixel((120,32))
                 below=image.getpixel((1794,1048))
-                # Half-opacity white on black, allowing for video compression.
-                self.assertAlmostEqual(above,125 if position=='above' else 0,delta=8)
-                self.assertAlmostEqual(below,125 if position=='below' else 0,delta=8)
+                # 58% opaque white on black, allowing for video compression.
+                self.assertAlmostEqual(above,round(255*.58) if position=='above' else 0,delta=8)
+                self.assertAlmostEqual(below,round(255*.58) if position=='below' else 0,delta=8)

@@ -6,6 +6,11 @@ from pathlib import Path
 from io import BytesIO
 from PIL import Image
 
+if __package__:
+    from .layout import SPECTRUM
+else:
+    from layout import SPECTRUM
+
 
 class Project:
     def __init__(self, output, cap, plan, layered):
@@ -14,10 +19,12 @@ class Project:
         self.assets=self.root/'capture'
         self.assets.mkdir()
         self.info=dict(**vars(cap.layout),version=1,scale=cap.scale,fps=cap.fps,top=cap.toolbar.top,
-                       qa=bool(plan.get('qa')),style=cap.style,height=cap.viewport['height'],layered=layered,
+                       qa='privacy' if plan.get('qa')=='privacy' else bool(plan.get('qa')),style=cap.style,height=cap.viewport['height'],layered=layered,
                        captions=cap.captions,caption_style=cap.caption_style,caption_design=cap.caption_design,**cap.caption_effects,badge_color=cap.badge_color,caption_text_transparency=cap.caption_text_transparency,caption_transparency=cap.caption_transparency,caption_font=cap.caption_font,caption_align=cap.caption_align,
                        os=cap.toolbar.os,frame=cap.toolbar.style,
                        cursor=plan['cursor_style'],scenes=[])
+        if plan.get("background") in SPECTRUM["light"]:
+            self.info.update(background=plan["background"], background_theme=plan.get("background_theme") or "dark")
         if 'keyboard_volume' in plan:
             self.info['keyboard_volume']=plan['keyboard_volume']
         self.timeline=[]

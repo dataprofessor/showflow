@@ -1,0 +1,430 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Showflow • Spectrum</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f6fa;color:#172337;font:16px Arial,sans-serif;margin:0 auto;padding:3vw;max-width:2000px}
+header,nav,footer,.cap{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{margin-bottom:2vw}
+h1{font-size:clamp(27px,2.6vw,52px);margin:0;letter-spacing:-.045em}p{color:#55647b;font-size:clamp(15px,1.1vw,22px);margin:.45em 0}
+button{cursor:pointer;color:inherit;background:none;border:none;font:inherit;font-weight:600;padding:0;text-align:left}button:hover{color:#3260cc}nav,footer button{background:white;border:1px solid #dce1ed;border-radius:12px;padding:5px}
+.walls button,footer button{padding:10px 15px;border-radius:8px}button.on{background:#19293f;color:white}
+section{display:grid;grid-template-columns:repeat(5,1fr);gap:1.1vw;align-items:center}
+main.pairs section{grid-template-columns:repeat(5,1fr)}
+h2{font-size:clamp(15px,1.15vw,23px);letter-spacing:-.02em;margin:1.25em 0 .58em}
+.pairs h2{font-size:14px;text-transform:uppercase;letter-spacing:.1em;color:#526078}
+.swatch{aspect-ratio:2.25;display:block;background-size:100% 100%;border-radius:9px;box-shadow:inset 0 0 0 1px #22324c0a}
+.pairs .swatch{aspect-ratio:3.4}
+.cap{justify-content:start;margin-top:9px;gap:6px;font-size:clamp(13px,1vw,20px)}
+small{font:normal .85em monospace;color:#65738a}
+.screen{aspect-ratio:16/9;background-size:100% 100%;border-radius:7px}
+body:not(.night) .screen:after{background-image:url(spectrum-light.png)} .screen:after{display:block;content:"";width:100%;height:100%;background:center/cover url(spectrum-dark.png)}
+dialog{width:min(96vw,1620px);background:#f5f6fa;border:none;border-radius:18px;color:inherit;padding:2vw}dialog::backdrop{background:#051225cd}
+article{display:grid;grid-template-columns:1fr 1fr;gap:1.3vw}footer{margin-top:12px}code{font-size:14px;user-select:all}
+dialog header{margin:0}dialog header button{padding:6px}
+@media(max-width:1150px){main.pairs section,section{grid-template-columns:repeat(5,1fr);gap:15px}article{grid-template-columns:1fr}dialog{max-width:800px}.pairs .swatch{aspect-ratio:1.4}}
+@media(max-width:850px){section{grid-template-columns:repeat(2,1fr)}main.pairs section{grid-template-columns:repeat(2,1fr)}.pairs .swatch{aspect-ratio:2.4}dialog{padding:13px}footer button{padding:6px}code{font-size:12px}}
+nav{padding-left:14px} @media(max-width:600px){nav{font-size:14px;gap:3px}nav button{padding:8px}} </style>
+<header><div><h1>Showflow  /  Spectrum</h1><p id=subtitle></p></div>
+<nav class=windows>Windows <button class=on id=sun>Light</button><button id=moon>Dark</button></nav>
+<nav class=walls>Backgrounds <button id=both>Pairs</button><button id=light>Light</button><button id=dark>Dark</button></nav></header>
+<main></main>
+<dialog><header><button onclick="openPair(idx-1)">← Prev</button><strong></strong><button onclick="openPair(idx+1)">Next →</button><button onclick="dlg.close()">Close ×</button></header><article></article></dialog>
+<script>
+const colors=[
+  {
+    "name": "Scarlet",
+    "group": "Red",
+    "id": "01",
+    "light": "#FDE3E5,#F38686",
+    "dark": "#8D1C1C,#280B0E"
+  },
+  {
+    "name": "Coral",
+    "group": "Red",
+    "id": "02",
+    "light": "#F87668,#FCDAC5",
+    "dark": "#46220B,#861A0E"
+  },
+  {
+    "name": "Poppy",
+    "group": "Red",
+    "id": "03",
+    "light": "#F9D7DE,#EAAC9E",
+    "dark": "#884030,#33151B"
+  },
+  {
+    "name": "Persimmon",
+    "group": "Red",
+    "id": "04",
+    "light": "#FEEDE2,#F47E57",
+    "dark": "#B0411C,#301908"
+  },
+  {
+    "name": "Papaya",
+    "group": "Red",
+    "id": "05",
+    "light": "#F7A47E,#FBF4CB",
+    "dark": "#53490E,#8F3B14"
+  },
+  {
+    "name": "Tangerine",
+    "group": "Orange",
+    "id": "06",
+    "light": "#FDEAE3,#F3B286",
+    "dark": "#8D491C,#28140B"
+  },
+  {
+    "name": "Apricot",
+    "group": "Orange",
+    "id": "07",
+    "light": "#F8AE68,#FCEFC5",
+    "dark": "#46380B,#86480E"
+  },
+  {
+    "name": "Amber",
+    "group": "Orange",
+    "id": "08",
+    "light": "#F9DED7,#EACB9E",
+    "dark": "#886330,#331B15"
+  },
+  {
+    "name": "Honey",
+    "group": "Orange",
+    "id": "09",
+    "light": "#FEFAE2,#F4C357",
+    "dark": "#B0811C,#302A08"
+  },
+  {
+    "name": "Marigold",
+    "group": "Orange",
+    "id": "10",
+    "light": "#F7DA7E,#ECFBCB",
+    "dark": "#3E530E,#8F7214"
+  },
+  {
+    "name": "Sunflower",
+    "group": "Yellow",
+    "id": "11",
+    "light": "#FDF6E3,#F3E386",
+    "dark": "#8D7C1C,#28210B"
+  },
+  {
+    "name": "Lemon",
+    "group": "Yellow",
+    "id": "12",
+    "light": "#F8EE68,#F0FCC5",
+    "dark": "#39460B,#867E0E"
+  },
+  {
+    "name": "Citron",
+    "group": "Yellow",
+    "id": "13",
+    "light": "#F9EDD7,#E9EA9E",
+    "dark": "#868830,#332815"
+  },
+  {
+    "name": "Pear",
+    "group": "Yellow",
+    "id": "14",
+    "light": "#F5FEE2,#DFF457",
+    "dark": "#9DB01C,#243008"
+  },
+  {
+    "name": "Chartreuse",
+    "group": "Yellow",
+    "id": "15",
+    "light": "#D6F77E,#D5FBCB",
+    "dark": "#1C530E,#6E8F14"
+  },
+  {
+    "name": "Lime",
+    "group": "Lime",
+    "id": "16",
+    "light": "#F5FDE3,#C8F386",
+    "dark": "#5F8D1C,#1F280B"
+  },
+  {
+    "name": "Fennel",
+    "group": "Lime",
+    "id": "17",
+    "light": "#AEF868,#D0FCC5",
+    "dark": "#17460B,#48860E"
+  },
+  {
+    "name": "Moss",
+    "group": "Lime",
+    "id": "18",
+    "light": "#F0F9D7,#B9EA9E",
+    "dark": "#4F8830,#2B3315"
+  },
+  {
+    "name": "Fern",
+    "group": "Lime",
+    "id": "19",
+    "light": "#E3FEE2,#79F457",
+    "dark": "#3CB01C,#0A3008"
+  },
+  {
+    "name": "Leaf",
+    "group": "Lime",
+    "id": "20",
+    "light": "#8AF77E,#CBFBE0",
+    "dark": "#0E532C,#218F14"
+  },
+  {
+    "name": "Clover",
+    "group": "Green",
+    "id": "21",
+    "light": "#E5FDE3,#86F388",
+    "dark": "#1C8D1E,#0D280B"
+  },
+  {
+    "name": "Basil",
+    "group": "Green",
+    "id": "22",
+    "light": "#68F885,#C5FCDF",
+    "dark": "#0B4628,#0E8626"
+  },
+  {
+    "name": "Emerald",
+    "group": "Green",
+    "id": "23",
+    "light": "#D7F9D7,#9EEABB",
+    "dark": "#308852,#153315"
+  },
+  {
+    "name": "Mint",
+    "group": "Green",
+    "id": "24",
+    "light": "#E2FEF6,#57F4AE",
+    "dark": "#1CB06D,#083025"
+  },
+  {
+    "name": "Jade",
+    "group": "Green",
+    "id": "25",
+    "light": "#7EF7D2,#CBF0FB",
+    "dark": "#0E4353,#148F6A"
+  },
+  {
+    "name": "Lagoon",
+    "group": "Teal",
+    "id": "26",
+    "light": "#E3FDF6,#86F3E1",
+    "dark": "#1C8D7A,#0B2820"
+  },
+  {
+    "name": "Turquoise",
+    "group": "Teal",
+    "id": "27",
+    "light": "#68F8EE,#C5F0FC",
+    "dark": "#0B3946,#0E867E"
+  },
+  {
+    "name": "Aqua",
+    "group": "Teal",
+    "id": "28",
+    "light": "#D7F9ED,#9EE9EA",
+    "dark": "#308688,#153328"
+  },
+  {
+    "name": "Cyan",
+    "group": "Teal",
+    "id": "29",
+    "light": "#E2F6FE,#57E2F4",
+    "dark": "#1C9FB0,#082530"
+  },
+  {
+    "name": "Glacier",
+    "group": "Teal",
+    "id": "30",
+    "light": "#7EDCF7,#CBD7FB",
+    "dark": "#0E1F53,#14748F"
+  },
+  {
+    "name": "Sky",
+    "group": "Blue",
+    "id": "31",
+    "light": "#E3F7FD,#86D1F3",
+    "dark": "#1C698D,#0B2228"
+  },
+  {
+    "name": "Azure",
+    "group": "Blue",
+    "id": "32",
+    "light": "#68BAF8,#C5D4FC",
+    "dark": "#0B1C46,#0E5286"
+  },
+  {
+    "name": "Ocean",
+    "group": "Blue",
+    "id": "33",
+    "light": "#D7F4F9,#9EC1EA",
+    "dark": "#305788,#152E33"
+  },
+  {
+    "name": "Sapphire",
+    "group": "Blue",
+    "id": "34",
+    "light": "#E2E6FE,#578CF4",
+    "dark": "#1C4DB0,#080F30"
+  },
+  {
+    "name": "Cobalt",
+    "group": "Blue",
+    "id": "35",
+    "light": "#7E98F7,#DACBFB",
+    "dark": "#240E53,#142F8F"
+  },
+  {
+    "name": "Iris",
+    "group": "Indigo",
+    "id": "36",
+    "light": "#E3E8FD,#8691F3",
+    "dark": "#1C278D,#0B1128"
+  },
+  {
+    "name": "Indigo",
+    "group": "Indigo",
+    "id": "37",
+    "light": "#6A68F8,#D5C5FC",
+    "dark": "#1D0B46,#100E86"
+  },
+  {
+    "name": "Periwinkle",
+    "group": "Indigo",
+    "id": "38",
+    "light": "#D7DFF9,#A89EEA",
+    "dark": "#3B3088,#151C33"
+  },
+  {
+    "name": "Lavender",
+    "group": "Indigo",
+    "id": "39",
+    "light": "#EDE2FE,#7E57F4",
+    "dark": "#411CB0,#190830"
+  },
+  {
+    "name": "Violet",
+    "group": "Indigo",
+    "id": "40",
+    "light": "#AA7EF7,#F6CBFB",
+    "dark": "#4C0E53,#41148F"
+  },
+  {
+    "name": "Amethyst",
+    "group": "Violet",
+    "id": "41",
+    "light": "#EDE3FD,#BD86F3",
+    "dark": "#541C8D,#170B28"
+  },
+  {
+    "name": "Grape",
+    "group": "Violet",
+    "id": "42",
+    "light": "#C368F8,#F7C5FC",
+    "dark": "#410B46,#5A0E86"
+  },
+  {
+    "name": "Orchid",
+    "group": "Violet",
+    "id": "43",
+    "light": "#E4D7F9,#D99EEA",
+    "dark": "#733088,#201533"
+  },
+  {
+    "name": "Lilac",
+    "group": "Violet",
+    "id": "44",
+    "light": "#FEE2FC,#E557F4",
+    "dark": "#A21CB0,#30082D"
+  },
+  {
+    "name": "Fuchsia",
+    "group": "Violet",
+    "id": "45",
+    "light": "#F77EF3,#FBCBE0",
+    "dark": "#530E2C,#8F148B"
+  },
+  {
+    "name": "Magenta",
+    "group": "Pink",
+    "id": "46",
+    "light": "#FDE3FB,#F386DF",
+    "dark": "#8D1C78,#280B26"
+  },
+  {
+    "name": "Peony",
+    "group": "Pink",
+    "id": "47",
+    "light": "#F868C3,#FCC5D8",
+    "dark": "#460B20,#860E5A"
+  },
+  {
+    "name": "Raspberry",
+    "group": "Pink",
+    "id": "48",
+    "light": "#F9D7F4,#EA9EC2",
+    "dark": "#883059,#33152E"
+  },
+  {
+    "name": "Rose",
+    "group": "Pink",
+    "id": "49",
+    "light": "#FEE2E5,#F45784",
+    "dark": "#B01C46,#30080D"
+  },
+  {
+    "name": "Cherry",
+    "group": "Pink",
+    "id": "50",
+    "light": "#F77E8E,#FBDECB",
+    "dark": "#53290E,#8F1425"
+  }
+],main=document.querySelector("main"),dlg=document.querySelector("dialog"),modes=['light','dark'];let idx=0
+function gradient(value){return 'linear-gradient('+value+')'}
+function render(mode){
+ const both=mode==='both'
+ main.className=both?'pairs':''
+ document.querySelectorAll(".walls button").forEach(b=>b.classList.toggle('on',b.id===mode))
+ document.querySelector('#subtitle').textContent=both?'50 light + 50 dark gradients   /   Select a pair to compare on the Streamlit demo':'50 '+mode+' backgrounds   /   VS Code + Streamlit'
+ main.innerHTML=''
+ for(let i=0;i<50;i+=5){
+ const title=document.createElement('h2');title.textContent=colors[i].group;main.append(title)
+ const row=document.createElement('section');main.append(row)
+ for(let j=i;j<i+5;j++){
+ const c=colors[j],btn=document.createElement('button')
+ btn.onclick=()=>openPair(j)
+ if(both){
+ btn.innerHTML='<div class="swatch"></div>'
+ btn.firstChild.style.background=gradient(c.light)+' left / 50% 100% no-repeat,'+gradient(c.dark)+' right / 50% 100% no-repeat'
+ }else{
+ btn.innerHTML='<div class="screen"></div>';btn.firstChild.style.backgroundImage=gradient(c[mode])
+ }
+ btn.insertAdjacentHTML('beforeend','<div class="cap"><small>'+c.id+'</small>'+c.name+'</div>')
+ row.append(btn)
+ }
+ }
+}
+function openPair(j){
+ idx=(j+50)%50; const c=colors[idx]
+ dlg.querySelector('strong').textContent=c.id+'  '+c.name
+ const a=dlg.querySelector('article');a.innerHTML=''
+ for(const m of modes){
+ const v=document.createElement('div')
+ v.innerHTML='<h2>'+m.toUpperCase()+" BACKGROUND"+'</h2><div class="screen"></div><footer><code>theme="'+(document.body.classList.contains('night')?'dark':'light')+'", background="'+c.name.toLowerCase()+'", background_theme="'+m+'"</code><button>Copy</button></footer>'
+ v.querySelector('.screen').style.backgroundImage=gradient(c[m])
+ const cb=v.querySelector('button'),code=v.querySelector('code')
+ cb.onclick=async()=>{try{await navigator.clipboard.writeText(code.textContent);cb.textContent='Copied'}catch{getSelection().selectAllChildren(code);cb.textContent=document.execCommand('copy')?'Copied':'Select text'}}
+ a.append(v)
+ }
+ if(!dlg.open)dlg.showModal()
+}
+document.querySelectorAll('.walls button').forEach(b=>b.onclick=()=>render(b.id))
+document.onkeydown=e=>{if(dlg.open&&['ArrowRight','ArrowLeft'].includes(e.key))openPair(idx+(e.key==='ArrowRight'?1:-1))}
+function theme(dark){
+document.body.classList.toggle('night',dark)
+document.querySelector('#sun').classList.toggle('on',!dark)
+document.querySelector('#moon').classList.toggle('on',dark)
+}
+document.querySelector('#moon').onclick=()=>theme(true)
+document.querySelector('#sun').onclick=()=>theme(false)
+render('light')
+</script></html>

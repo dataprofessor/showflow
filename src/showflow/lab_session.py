@@ -240,21 +240,14 @@ class Workspace:
                 page.keyboard.press('Escape')
                 if native and 'Restricted Mode' in page.locator('body').inner_text():
                     # This new profile contains only the verified, temporary lesson folder.
-                    page.keyboard.press('Control+Backquote')
+                    page.locator('.titlebar [aria-label^="Toggle Panel"]:visible').first.click()
                     trust=page.locator('.monaco-dialog-box').filter(has_text='Creating a terminal process')
                     trust.get_by_text('Trust Folder & Continue',exact=True).click(timeout=8000)
                     expect(page.locator('.xterm-rows').first).to_contain_text('$',timeout=15000)
-                # Keep the panel in the original composition throughout the lesson.
-                terminal=page.locator('.xterm-screen:visible').first
-                if any(s['surface']=='terminal' for s in plan['steps']):
-                    if not terminal.is_visible():
-                        page.keyboard.press('Control+Backquote')
-                    terminal.wait_for()
-                    expect(terminal.locator('.xterm-rows')).to_contain_text('$',timeout=15000)
-                    page.keyboard.press('Control+1')
-                    expect(terminal.locator('.xterm-helper-textarea')).not_to_be_focused()
-                elif terminal.is_visible():
-                    page.keyboard.press('Control+j')
+                # Finish trust setup off camera. Reveal the panel during the terminal scene.
+                if page.locator('.part.panel:visible').count():
+                    page.locator('.titlebar [aria-label^="Toggle Panel"]:visible').first.click()
+                    page.locator('.part.panel:visible').first.wait_for(state='hidden')
                 if native and plan.get('os','mac')=='mac' and cap.layout.browser_padding>=36:
                     if __package__:
                         from .macdesk import style_editor
@@ -293,6 +286,8 @@ class Workspace:
                 cap.page=page
                 cap.session=page.context.new_cdp_session(page)
         self.active=name
+        if name == 'terminal':
+            return page  # The target becomes visible during capture.
         target=locate(page,step['target'])
         target.wait_for(state='visible')
         if step.get('contains'):
@@ -302,6 +297,33 @@ class Workspace:
 
         page.wait_for_timeout(600)
         return page
+
+    def reveal_terminal(self, page, cap, speed, opts, step):
+        if __package__:
+            from .integrated import reveal
+            from .record import glide, locate
+        else:
+            from integrated import reveal
+            from record import glide, locate
+        from playwright.sync_api import expect
+        def click(xy, shape, hover):
+            glide(page, *xy, speed, cap, opts)
+            cap.hold(cap.snapshot(), .14)
+            page.wait_for_timeout(550)
+            cap.hold(cap.snapshot(), hover)
+            page.mouse.down()
+            try:
+                cap.hold(cap.snapshot(), .09)
+            finally:
+                page.mouse.up()
+            page.wait_for_timeout(250)
+            cap.hold(cap.snapshot(), .25)
+        screen = reveal(page, click)
+        expect(screen.locator('.xterm-rows')).to_contain_text('$',timeout=15000)
+        if step.get('contains'):
+            expect(locate(page, step['target'])).to_contain_text(step['contains'],timeout=18000)
+        if step.get('count_selector'):
+            expect(page.locator(step['count_selector'])).to_have_count(step['count'],timeout=18000)
 
     def focus_terminal(self,page,cap,speed,opts):
         if __package__:

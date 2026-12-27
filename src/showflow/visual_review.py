@@ -51,6 +51,8 @@ def _check(raw, phrases, engine):
 
 
 def _advice(issue):
+    if "window controls" in issue or "VS Code" in issue:
+        return "Check the selected desktop appearance and compare the title bar before and after resizing."
     if issue.startswith("Text also"):
         return "Confirm the text is in the application itself or check an export without captions."
     if issue.startswith("Text check"):

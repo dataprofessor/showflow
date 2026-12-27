@@ -56,7 +56,8 @@ class ProjectTest(unittest.TestCase):
         from showflow.preferences import apply_preset
         style=apply_preset(dict(preset='dataprofessor',fps=30))
         self.assertEqual((style['resolution'],style['fps'],style['camera']),('4k',30,'smart'))
-        self.assertEqual(style['caption_transparency'],.50)
+        self.assertEqual(style['caption_transparency'],.42)
+        self.assertEqual(style['caption_align'], 'bottom-left')
         self.assertEqual(style['badge_color'],'#3A8EEE')
         self.assertTrue(style['captions'])
         self.assertNotIn('captions',apply_preset({}))

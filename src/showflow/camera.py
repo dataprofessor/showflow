@@ -232,7 +232,7 @@ def render_camera(shot,w,h,fps,size=None):
     """Use a fixed scaler on holds, subpixel perspective only on ramps."""
     from dataclasses import replace
     ow,oh=size or (w,h)
-    scale=f',scale={ow}:{oh}:flags=bicubic,setsar=1' if size else ''
+    scale=f',scale={ow}:{oh}:flags=lanczos+accurate_rnd,setsar=1' if size else ''
     if not shot:
         return scale
     # A fixed crop is equivalent only when its edges are on chroma samples.

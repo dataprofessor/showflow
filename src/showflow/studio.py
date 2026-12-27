@@ -158,6 +158,28 @@ SETTINGS = {'breadcrumbs.enabled': False,
  'workbench.startupEditor': 'none',
  'workbench.tips.enabled': False}
 
+def bash_profile(work, transcript, path):
+    return {
+        "terminal.integrated.cwd": str(work),
+        "terminal.integrated.profiles.linux": {"Bash": {
+            "path": "/usr/bin/script", "args": [
+                "-qefc", "env PS1='$ ' /bin/bash --noprofile --norc",
+                str(transcript)]}},
+        "terminal.integrated.defaultProfile.linux": "Bash",
+        "terminal.integrated.env.linux": {
+            "HISTFILE": "/dev/null", "PS1": "$ ", "PATH": path,
+            # Bash emits invisible OSC 133 command boundaries in its PTY.
+            "PS0": r"\e]133;C\a",
+            "PROMPT_COMMAND": r"""printf '\033]133;D;%s\007' "$?" """},
+        "terminal.integrated.shellIntegration.enabled": False,
+        "terminal.integrated.enablePersistentSessions": False,
+        "terminal.integrated.gpuAcceleration": "off",
+        "terminal.integrated.fontSize": 17,
+        "terminal.integrated.suggest.enabled": False,
+        "terminal.integrated.initialHint": False,
+    }
+
+
 class Studio:
     def __init__(self, pw, root, fps, environment="macos"):
         self.environment = environment
@@ -192,21 +214,7 @@ class Studio:
         (profile/'User/settings.json').write_text(json.dumps({
             **SETTINGS, "security.workspace.trust.banner":"never",
             "extensions.ignoreRecommendations": True,
-            "terminal.integrated.cwd": str(self.work),
-            "terminal.integrated.profiles.linux": {"Bash": {
-                "path": "/usr/bin/script", "args": [
-                    "-qefc", "env PS1='$ ' /bin/bash --noprofile --norc",
-                    str(self.transcript)]}},
-            "terminal.integrated.defaultProfile.linux": "Bash",
-            "terminal.integrated.env.linux": {
-                "HISTFILE": "/dev/null", "PS1": "$ ", "PATH": self.env["PATH"],
-                # Bash emits invisible OSC 133 command boundaries in its PTY.
-                "PS0": r"\e]133;C\a",
-                "PROMPT_COMMAND": r"""printf '\033]133;D;%s\007' "$?" """},
-            "terminal.integrated.shellIntegration.enabled": False,
-            "terminal.integrated.enablePersistentSessions": False,
-            "terminal.integrated.gpuAcceleration": "off",
-            "terminal.integrated.fontSize": 17,
+            **bash_profile(self.work, self.transcript, self.env["PATH"]),
         }))
         code = executable('VSCODE_DESKTOP','vscode-desktop/code','code')
         self.launch(code, '--user-data-dir='+str(profile),'--extensions-dir='+str(self.tmp/'ext'),
@@ -214,6 +222,9 @@ class Studio:
                     '--remote-debugging-port=0','--force-device-scale-factor=3',self.file)
         self.vs = self.connect(profile, 'vscode-file:')
         self.vs.locator('.view-lines .view-line').first.wait_for()
+        if self.environment == "macos":
+            from .macdesk import style_editor
+            style_editor(self.vs)
         self.state = 'editor'
 
     def connect(self, profile, prefix):
@@ -398,61 +409,42 @@ class Studio:
     def terminal(self):
         """Open integrated Bash in the disposable VS Code profile and record focus."""
         from playwright.sync_api import expect
-        self.require('editor')
-        if not Path("/usr/bin/script").is_file():
-            raise RuntimeError("Install util-linux script for the Bash recorder")
-        self._arrange(False)
-        page = self.vs
-        page.keyboard.press("Control+-")
-        page.wait_for_timeout(500)
-        page.keyboard.press("Control+Backquote")
-        screen = page.locator(".xterm-screen:visible").first
-        dialog = page.locator(".monaco-dialog-box").filter(has_text="Creating a terminal process")
-        screen.or_(dialog).first.wait_for(timeout=12000)
-        if dialog.is_visible():
-            dialog.get_by_text("Trust Workspace & Continue",exact=True).click(timeout=4000)
+        from .integrated import prompt, reveal
+        if self.state == "recording" and hasattr(self, "field"):
+            page = self.vs
+        else:
+            self.require('editor')
+            if not Path("/usr/bin/script").is_file():
+                raise RuntimeError("Install util-linux script for the Bash recorder")
+            self._arrange(False)
+            page = self.vs
+            # X11 paints its own window controls over the right edge of Electron.
+            if self.environment == "macos":
+                page.add_style_tag(content=".part.titlebar .titlebar-right {transform:translateX(-132px)!important}")
+            page.keyboard.press("Control+-")
+            page.wait_for_timeout(500)
+            self._record()
+        m = self.mouse
+        scale = page.evaluate("devicePixelRatio") / 2
+
+        def click(xy, shape, hover):
+            x, y = xy
+            m.move(48+x*scale, 48+y*scale, 1.0, 22)
+            time.sleep(hover)
+            m.button(1)
+            try:
+                time.sleep(.09)
+            finally:
+                m.button(0)
+            page.wait_for_timeout(250)
+
+        screen = reveal(page, click, trust_disposable=True)
         self.rows = screen.locator(".xterm-rows")
         self.field = screen.locator(".xterm-helper-textarea")
         expect(self.rows).to_contain_text("$", timeout=10000)
         wait_for(lambda: b"\x1b]133;D;" in self.transcript.read_bytes(), "Bash prompt", 5)
-        page.keyboard.press("Control+1")
-        expect(self.field).not_to_be_focused()
-        page.wait_for_timeout(600)
-        page.evaluate("""() => {
-          for (const e of document.querySelectorAll('.notifications-toasts .codicon-notifications-clear, .notifications-toasts .codicon-close')) e.click()
-        }""")
-        # Leave enough terminal rows for the entire short transcript.
-        panel = page.locator(".part.panel:visible").first.bounding_box()
-        handles = page.locator(".monaco-sash.horizontal:visible").evaluate_all(
-            "els => els.map(el => el.getBoundingClientRect().toJSON()).filter(r => r.width>200)")
-        if handles:
-            handle = min(handles,key=lambda r: abs(r["y"]-panel["y"]))
-            mid = handle["x"] + handle["width"]/2
-            top = handle["y"] + handle["height"]/2
-            page.mouse.move(mid, top)
-            page.mouse.down()
-            try:
-                page.mouse.move(mid, top-48, steps=10)
-            finally:
-                page.mouse.up()
-            page.wait_for_timeout(500)
-        x,y = screen.evaluate("""el => {
-            const r = el.getBoundingClientRect();
-            const x = r.left + 82, y = r.top + 14;
-            if (!el.contains(document.elementFromPoint(x,y))) throw Error("Terminal covered");
-            return [(96+x*devicePixelRatio)/2,(96+y*devicePixelRatio)/2]
-        }""")
-        self._record()
-        m = self.mouse
-        m.move(x, y, 1.0, 22)
-        time.sleep(.16)
-        m.button(1)
-        try:
-            time.sleep(.09)
-        finally:
-            m.button(0)
+        click(prompt(screen), "text", .2)
         expect(self.field).to_be_focused(timeout=3000)
-        m.move(x+320, y+36, .62, -18)
         time.sleep(.35)
 
     def command(self, command, *, check=True, timeout=30):

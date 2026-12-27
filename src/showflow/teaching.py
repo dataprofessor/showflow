@@ -314,6 +314,12 @@ class Teaching:
             if settled is not None and minimum:
                 if row["final_s"]-settled/float(edit.get("speed",1))+.05<minimum:
                     flag("short_result","Hold the visible result a little longer.",i)
+        if self.explain_why and any(row['speech_s'] for row in timing):
+            implementation=next((r['scene'] for r in observed
+                                 if {'build','solution','type','step','fix'} & set(r['stages'])),None)
+            if implementation and not any('why' in r['stages'] and timing[r['scene']-1]['speech_s']
+                                          for r in observed[:implementation-1]):
+                flag('spoken_motivation','Explain the need aloud before the first implementation step.',implementation)
         previous=0
         for stage in expected:
             if stage not in first:

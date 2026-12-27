@@ -134,4 +134,8 @@ rec.append_code('visits = pd.read_csv("visits.csv")\n', narration="Load the visi
 rec.save()
 ```
 
+In 0.1.17, start with the problem and explain why the change helps. For narrated teaching plans with `explain_why=True`, review checks for a spoken `why` stage before the first build, solution, typing, step or fix stage. This checks tags and timing. You still write and verify the explanation.
+
+Try `rec.export("lesson.mp4", narration=True, sync="auto", pacing="adaptive")`. Auto sync starts explanations of typing and selections at the action and waits for settled results on result scenes. It uses the recorded event times and measured audio. Adaptive pacing leaves time to observe results and read captions before advancing. Explicit scene sync and spoken cues take precedence. Keep each explanation with the action it describes.
+
 Use `sync="settled"` to wait for the completed line before explaining its result. A single long narration still plays as one clip. Split it at the points where the viewer needs to see a new action.

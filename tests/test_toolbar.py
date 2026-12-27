@@ -189,7 +189,7 @@ class TestToolbar(unittest.TestCase):
             data=captions.subtitle(1,2,'A readable caption',2,[page,other,page])
             with Image.open(BytesIO(data)) as overlay:
                 r,g,b,a=overlay.getpixel((12,64))
-                self.assertEqual((r,a),(expected,128))
+                self.assertEqual((r,a),(expected,round(255*.58)))
                 self.assertEqual(overlay.getpixel((0,0))[3],0)
                 self.assertTrue(any(abs(px[0]-r)>200 and px[3]==255
                                     for px in overlay.get_flattened_data()))
@@ -296,7 +296,8 @@ class TestToolbar(unittest.TestCase):
                 # Full-width page, including both lower corners and below the subtitle.
                 for x,y in [(1,120),(478,120),(1,254),(478,254),(240,269)]:
                     self.assertGreater(min(frames.getpixel((x,n*270+y))),245)
-                self.assertAlmostEqual(frames.getpixel((240,n*270+248))[0],134,delta=8)
+                self.assertGreater(min(frames.getpixel((240,n*270+248))),245)
+                self.assertAlmostEqual(frames.getpixel((40,n*270+248))[0],115,delta=8)
 
     def test_classic_caption_edges(self):
         with tempfile.TemporaryDirectory() as d:
@@ -320,5 +321,6 @@ class TestToolbar(unittest.TestCase):
                     expected=255 if timestamp=='0.1' else 0
                     self.assertLess(abs(frame.getpixel(xy)-expected),10)
                 # Sample the plate above the text, away from glyph edges.
-                self.assertAlmostEqual(frame.getpixel((240,248)),134 if expected else 125,delta=8)
+                self.assertAlmostEqual(frame.getpixel((240,248)),expected,delta=8)
+                self.assertAlmostEqual(frame.getpixel((40,248)),115 if expected else 145,delta=8)
 

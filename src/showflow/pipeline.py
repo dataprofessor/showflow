@@ -126,6 +126,11 @@ def benchmark_encoders(preset, scale, fps):
     return scores
 
 
+@lru_cache(maxsize=16)
+def _auto_encoder(preset, scale, fps, executable):
+    return tuple(encoder_args('auto',preset,scale,fps))
+
+
 def encoder_args(name, preset, scale, fps):
     if name=='benchmark':
         scores=benchmark_encoders(preset,scale,fps)
@@ -187,7 +192,10 @@ class Pipeline(Capture):
         self.review=review
         self.draft=plan.get("draft",False)
         self.profile=plan.get('render_profile','balanced')
-        self.args=encoder_args(plan.get('encoder','auto'),PRESETS[self.profile],scale,fps)
+        encoder=plan.get('encoder','auto')
+        preset=PRESETS[self.profile]
+        self.args=(list(_auto_encoder(preset,scale,fps,shutil.which('ffmpeg')))
+                   if encoder=='auto' else encoder_args(encoder,preset,scale,fps))
         self.layout=Layout.from_plan(plan)
         captions.configure(self,plan)
         self.cache=Path(plan['cache_dir']).resolve() if plan.get('cache_dir') else None
@@ -352,6 +360,7 @@ class Pipeline(Capture):
                                        text_transparency=edit.get('caption_text_transparency',self.caption_text_transparency),badge=self.badge_color,caption_font=self.caption_font if caption_font is None else caption_font)
         shot=self.camera.get(index)
         camera=shot.filter() if shot else None
+        bounds=getattr(self,'window_bounds',{}) if 'paired_window' in edit and self.layout.browser_padding else {}
         if self.cache:
             h=hashlib.sha256(self.version+Path(__file__).read_bytes())
             h.update(repr((index,title if self.captions else "",self.total,k,self.fps,self.args,self.draft,self.captions,edit.get("fade_in"),edit.get("fade_out"),camera,self.output_height,frames)).encode())
@@ -366,6 +375,8 @@ class Pipeline(Capture):
             if edit.get('desktop'):
                 h.update(Path(__file__).with_name('macdesk.py').read_bytes())
             h.update(Path(__file__).with_name("layout.py").read_bytes())
+            if bounds:
+                h.update(repr([(key,bounds.get(key.hex())) for key in sorted(unique)]).encode())
             if isinstance(subtitle,bytes):
                 h.update(subtitle)
             else:
@@ -466,8 +477,19 @@ class Pipeline(Capture):
                 filters+=(f',scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,'
                           f'pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x111b30,setsar=1')
         filters=decorate(cmd,filters,work,bars,k,inset,window)
+        track=None
+        if bounds:
+            scale=self.capture_scale
+            full=((0,0,1920*scale-1,1080*scale-1),)
+            times,boxes=[],[]
+            for n,(key,_) in enumerate(frames):
+                rects=bounds.get(key.hex(),full)
+                if not boxes or rects!=boxes[-1]:
+                    times.append(n)
+                    boxes.append(rects)
+            track=(times,boxes,self.fps,frame_clock,scale)
         filters=self.layout.place(cmd,filters,work,k,scaled=bool(window),desktop=tuple(edit.get('desktop',())),
-                                  paired='paired_window' in edit)
+                                  paired='paired_window' in edit,track=track)
         filters=captions.overlay(cmd,filters,work,index,subtitle,k,**self.caption_effects,caption_transparency=edit.get("caption_transparency",self.caption_transparency),
                                  duration=len(frames)/self.fps,total=self.total,fps=self.fps,align=align,top=top,layout=self.layout)
 

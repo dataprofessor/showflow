@@ -2,9 +2,15 @@
 
 Find a position that leaves the click target and command visible. Captions are off by default.
 
+## Default captions in action
+
+[Watch the narrated VS Code and Streamlit walkthrough](../media/aurora-workflow.mp4) · [Subtitles](../media/aurora-workflow.srt)
+
+The cursor opens the terminal, starts Streamlit and arranges the windows side by side. Watch the chart update after the color edit. The apps ran on Linux with macOS-style window controls and a simulated Mission Control overview.
+
 ## Position
 
-Each row plays together. Bottom center is the default with captions enabled. Use `auto` to let Showflow avoid a target near the bottom.
+Each row plays together. Captions default to the bottom left with 42% transparency (58% opacity). Each position uses the default 58% opacity. Use `auto` to let Showflow avoid a target near the bottom.
 
 <div class="sf-compare">
 <div class="sf-clips">
@@ -21,9 +27,9 @@ Each row plays together. Bottom center is the default with captions enabled. Use
 
 <div class="sf-compare">
 <div class="sf-clips">
-<article><header>Bottom left </header>
+<article><header>Bottom left <small>Default position</small></header>
 <video controls playsinline preload="none" aria-label="Bottom left" poster="../../media/visual/bottom-left.webp" src="../media/visual/bottom-left.mp4"><a href="../media/visual/bottom-left.mp4">Watch Bottom left</a></video></article>
-<article><header>Bottom center <small>Default</small></header>
+<article><header>Bottom center</header>
 <video controls playsinline preload="none" aria-label="Bottom center" poster="../../media/visual/bottom-center.webp" src="../media/visual/bottom-center.mp4"><a href="../media/visual/bottom-center.mp4">Watch Bottom center</a></video></article>
 <article><header>Bottom right </header>
 <video controls playsinline preload="none" aria-label="Bottom right" poster="../../media/visual/bottom-right.webp" src="../media/visual/bottom-right.mp4"><a href="../media/visual/bottom-right.mp4">Watch Bottom right</a></video></article>
@@ -34,14 +40,14 @@ Each row plays together. Bottom center is the default with captions enabled. Use
 
 ## Container opacity
 
-Higher opacity hides more of the page behind the text. The range is 0 to 1. Check the second caption over the code sample in full screen.
+The default opacity is 58%. Higher opacity hides more of the page behind the text. The range is 0 to 1. Check the second caption over the code sample in full screen.
 
 <div class="sf-compare">
 <div class="sf-clips">
 <article><header>30% </header>
 <video controls playsinline preload="none" aria-label="30%" poster="../../media/visual/opacity30.webp" src="../media/visual/opacity30.mp4"><a href="../media/visual/opacity30.mp4">Watch 30%</a></video></article>
-<article><header>50% <small>Default</small></header>
-<video controls playsinline preload="none" aria-label="50%" poster="../../media/visual/bottom-center.webp" src="../media/visual/bottom-center.mp4"><a href="../media/visual/bottom-center.mp4">Watch 50%</a></video></article>
+<article><header>58% <small>Default</small></header>
+<video controls playsinline preload="none" aria-label="58%" poster="../../media/visual/bottom-left.webp" src="../media/visual/bottom-left.mp4"><a href="../media/visual/bottom-left.mp4">Watch 58%</a></video></article>
 <article><header>70% </header>
 <video controls playsinline preload="none" aria-label="70%" poster="../../media/visual/opacity70.webp" src="../media/visual/opacity70.mp4"><a href="../media/visual/opacity70.mp4">Watch 70%</a></video></article>
 </div>
@@ -79,7 +85,7 @@ project = Project.load("natural")
 for edge in ("top", "bottom"):
     for align in ("left", "center", "right"):
         position = f"{edge}-{align}"
-        style = Caption(enabled=True, position=position, opacity=0.5)
+        style = Caption(enabled=True, position=position)
         project.export(position + ".mp4", captions=style, quality="fast")
 for value in (0.3, 0.7):
     style = Caption(enabled=True, opacity=value)
@@ -92,7 +98,7 @@ for value in (0.3, 0.7):
 Use Showflow to record https://docs.streamlit.io/ at 125% zoom without a browser frame.
 Click Setup and installation and verify that Install Streamlit appears.
 Save a short caption for each scene. At 1080p60 with camera off, export the same project
-with six fixed caption positions at 50% opacity. Also try 30% and 70% at bottom center.
+with six fixed positions at 58% opacity. Also try 30% and 70% at the bottom left.
 Use real pages, check the exported MP4s and keep the editable projects.
 ```
 

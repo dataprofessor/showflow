@@ -19,6 +19,12 @@ Use `pacing="original"` (the default) or `"reading"` to keep reading time. Adapt
 
 Use `Caption(enabled=True, opacity=0.5, badge_color="#3A8EEE")` for a half-opaque background and Data Professor blue. Transparency is one minus opacity.
 
+## Check a draft before the final render
+
+In 0.1.17, try `project.export("draft.mp4", quality="draft", auto_correct=True)` for a 720p, 30 fps [review pass](review.md#review-and-repair-a-recording). Each pass reuses compatible scene encodes from the project cache. Changing resolution for the final export requires fresh encodes. The automatic encoder probe is reused within the process for the same FFmpeg path, profile, scale and frame rate.
+
+Look in the export JSON for `encoded_scenes`, `cache_hits`, `render_seconds`, `qa_seconds` (when enabled) and `narration.seconds` for speech preparation. Pass statistics describe the selected render. Total `seconds` includes retries. Speech is prepared once per export. To retain compatible speech between separate exports, use `Narration(persistent=True)` or add `--persistent-voice-cache` with `--narration tutorial.project/narration.json`. Only opt in on trusted machines. Run `showflow clear-cache` to remove saved voice clips.
+
 ## Record once and export offline
 
 ```sh

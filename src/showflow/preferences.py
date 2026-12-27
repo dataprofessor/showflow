@@ -1,16 +1,16 @@
 """Shared CLI and plan settings for browser appearance and render folders."""
 from pathlib import Path
 if __package__:
-    from .captions import DEFAULT_TRANSPARENCY
+    from .captions import DEFAULT_ALIGN, DEFAULT_TRANSPARENCY
 else:
-    from captions import DEFAULT_TRANSPARENCY
+    from captions import DEFAULT_ALIGN, DEFAULT_TRANSPARENCY
 
 THEMES = ('light', 'dark', 'system')
 
 
 STYLES = {'dataprofessor': dict(resolution='4k', fps=60, browser_frame='chrome',
     os='mac', theme='dark', cursor_speed=.5, browser_padding='6%', captions=True,
-    qa=True, caption_align='auto', caption_font='inter', caption_transparency=DEFAULT_TRANSPARENCY, caption_text_transparency=.12, caption_blur=2.5, caption_fade=.18,
+    qa=True, caption_align=DEFAULT_ALIGN, caption_font='inter', caption_transparency=DEFAULT_TRANSPARENCY, caption_text_transparency=.12, caption_blur=2.5, caption_fade=.18,
     badge_color='#3A8EEE', camera='smart')}
 
 
@@ -110,7 +110,7 @@ def load_profile(path=None):
     if config.keys()-defaults.keys():
         raise ValueError('Unknown profile setting')
     options={**defaults['recording'],**config.pop('recording',{})}
-    allowed=set(STYLES['dataprofessor'])|{'caption_theme','caption_style','caption_design','keyboard_volume','pace','workers','render_profile','app_zoom','zoom','caption_position','background','chrome_ui_scale'}
+    allowed=set(STYLES['dataprofessor'])|{'caption_theme','caption_style','caption_design','keyboard_volume','pace','workers','render_profile','app_zoom','zoom','caption_position','background','background_theme','chrome_ui_scale'}
     if options.keys()-allowed or options['pace'] not in PACES:
         raise ValueError('Invalid recording preferences')
     result={**defaults,**config,'recording':options}

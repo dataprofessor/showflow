@@ -2,6 +2,8 @@
 
 Compare real desktop and browser recordings. Open a panel for the Python script and agent prompt. In Window layouts, select a screenshot to enlarge it. In video comparisons, play the clips together.
 
+[Explore Spectrum](spectrum.md) to compare 50 gradients in light and dark shades with both window themes.
+
 **Default** marks the library setting for the option being compared. Use the player controls for individual playback or full screen. Videos load on demand.
 
 <div class="sf-gallery" markdown>

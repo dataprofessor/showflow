@@ -20,7 +20,7 @@ from showflow.targets import placement
 class LowerThirdTests(unittest.TestCase):
     def test_content_and_defaults(self):
         self.assertEqual(Caption().style, 'compact')
-        self.assertEqual(Caption().options()['caption_transparency'], .5)
+        self.assertEqual(Caption().options()['caption_transparency'], .42)
         self.assertEqual(plain('Hello'), 'Hello')
         self.assertEqual(plain({'heading':'Open','text':'The file'}), 'Open — The file')
         self.assertEqual(plain({'text':'Body'}), 'Body')
@@ -33,8 +33,8 @@ class LowerThirdTests(unittest.TestCase):
         self.assertEqual(settings['caption_blur'],0)
         cap=SimpleNamespace()
         captions.configure(cap,apply_preset(dict(preset='dataprofessor',caption_style='lower-third')))
-        self.assertEqual(cap.caption_transparency,.17)
-        self.assertEqual(cap.caption_align,'auto')
+        self.assertEqual(cap.caption_transparency,.42)
+        self.assertEqual(cap.caption_align,'bottom-left')
 
     def test_invalid_options(self):
         for option in (dict(progress='dots'),dict(width=-1),dict(padding=0),dict(radius=-4),
