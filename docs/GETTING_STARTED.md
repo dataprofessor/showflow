@@ -99,7 +99,7 @@ with Recorder(
     resolution="1080p",
     fps=30,
 ) as rec:
-    rec.open("https://docs.python.org/3/")
+    rec.open("https://docs.python.org/3/", caption="Find the Python tutorial.")
     rec.click(
         "Tutorial",
         narration="Open the tutorial in "

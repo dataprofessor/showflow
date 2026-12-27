@@ -99,6 +99,11 @@ class Continuity(unittest.TestCase):
         observed[-1]["surface"] = "terminal"
         self.assertIn("verify", agent.review(plan, observed)["unverified"])
 
+    def test_agent_caption_defaults(self):
+        recording = load_profile()["recording"]
+        self.assertEqual(recording["caption_align"], "bottom-left")
+        self.assertEqual(recording["caption_transparency"], .42)
+
     def test_detail(self):
         with self.assertRaises(ValueError):
             Agent(instructional_detail="invalid")

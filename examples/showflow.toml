@@ -5,7 +5,7 @@ fps = 30
 [captions]
 enabled = true
 theme = "dataprofessor"
-position = "auto"
+position = "bottom-left"
 rise = true
 
 [cursor]
