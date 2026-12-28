@@ -56,7 +56,7 @@ Tell me what passed, what’s still blocked and how to reactivate the environmen
 
 ### Install the recording skill
 
-With Showflow 0.1.17, run `showflow skills` from the project root. The links follow upgrades in that Python environment. For all projects use `showflow skills --global`. Coding agents can add `--yes` after you authorize installation. [See the setup and review guide](docs/agents/skills.md).
+Run `showflow skills` from the project root. The links follow upgrades in that Python environment. For all projects use `showflow skills --global`. Coding agents can add `--yes` after you authorize installation. [See the setup and review guide](docs/agents/skills.md).
 
 > Use showflow-record to teach a beginner how to run this project locally. Show acquisition, setup, launch and the actual URL. Verify the result on screen and flag anything a viewer would have to guess.
 
@@ -71,7 +71,7 @@ With Showflow 0.1.17, run `showflow skills` from the project root. The links fol
 
 Run `showflow capabilities` to check [managed window support](docs/desktop-setup.md#managed-windows) on your computer.
 
-A dash means native capture is unavailable in 0.1.17. Apple Terminal requires macOS 15 or later and Showflow 0.1.10 or later. To reproduce the desktop demo from a Mac or Windows PC, you can use a [Linux cloud computer](#use-with-ai-coding-agents).
+A dash means native capture is unavailable in 0.1.20. Apple Terminal requires macOS 15 or later and Showflow 0.1.10 or later. To reproduce the desktop demo from a Mac or Windows PC, you can use a [Linux cloud computer](#use-with-ai-coding-agents).
 
 ## Why Showflow?
 
@@ -317,6 +317,8 @@ Each **Make this GIF →** link opens a tutorial with an agent prompt, setup ins
 </table>
 
 ## Use with AI coding agents
+
+[Guarded browser sessions](docs/agents/browser.md) let an agent inspect approved pages and verify clicks. Sign in privately to reuse a local profile. Financial actions are prohibited.
 
 **1. Install Showflow.** Copy the [installation prompt](#installation) into your coding agent.
 

@@ -1,6 +1,8 @@
 """Record once, narrate and export many times."""
 from .backends import capabilities
-from .desktop import record_desktop
+from .desktop import record_desktop, mac_windows, prepare_playback
+from .agent_cursor import replace_agent_cursor
+from .interchange import export_hyperframes
 from .privacy import Privacy, redact_video
 try:
     from .api import Audio, Browser, Camera, Caption, Cursor, Narration, Project, export
@@ -8,6 +10,10 @@ try:
     from .teaching import Teaching
     from .playwright_record import record_page, async_record_page
     from .workflow import Agent
+    from .agent_browser import AgentBrowser, AuthenticationRequired
+    from .browser_tools import BrowserWorker, BrowserAdapter, benchmark_browser
+    from .browser_safety import ShowflowSafetyError
+    from .profiles import ProfileError
     from .planning import preflight
 except ImportError as exc:
     # Allow the diagnostic CLI to run even if a recording dependency is broken.
@@ -17,6 +23,7 @@ except ImportError as exc:
 
     def __getattr__(name):
         if name in {"Audio", "Browser", "Camera", "Caption", "Cursor", "Narration",
+                    "AgentBrowser", "AuthenticationRequired", "ProfileError", "ShowflowSafetyError",
                     "Project", "export", "Recorder", "record_page", "async_record_page", "Agent",
                     "record", "preflight", "Teaching", "CaptureError"}:
             raise ImportError("Recording dependency unavailable. Run showflow doctor.") from _dependency_error

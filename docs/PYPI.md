@@ -4,7 +4,15 @@ Record a browser walkthrough in Python. Save the capture as an editable project 
 
 You can also [record a standalone terminal](https://github.com/dataprofessor/showflow/blob/master/docs/GETTING_STARTED.md#terminal-recording) using Apple Terminal with zsh on macOS 15+, or Bash or zsh on Linux. Linux also supports the VS Code integrated terminal.
 
-## New in 0.1.17
+## New in 0.1.20
+
+[Record a guarded browser session](https://dataprofessor.github.io/showflow/agents/browser/). Reuse Chromium across isolated jobs, request incremental snapshots and replay verified rehearsals. Connect an external planner through a restricted set of actions.
+
+Private profiles are optional. Sign in off camera with an unlocked OS keychain. Use reviewed, read-only pages and accounts without billing. The guarded driver blocks financial actions, but websites can attach side effects to page loads. Image-only button recognition requires a separate Tesseract installation with English data.
+
+[Explore native capture](https://dataprofessor.github.io/showflow/NATIVE_CAPTURE/) for selected macOS windows, pointer cleanup and editable HyperFrames exports.
+
+## Previously in 0.1.17
 
 [See the new caption defaults](https://dataprofessor.github.io/showflow/visual/captions/). Captions start at the bottom left with 42% background transparency. The bundled recording skill uses the same settings.
 

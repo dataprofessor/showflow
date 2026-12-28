@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.20
+
+- [Guarded browsing](agents/browser.md) adds incremental snapshots, warm workers, verified replay, bounded recovery, local OCR and supervised single sign-on.
+- Pace recorded actions around caption and narration text. Connect external planners through a guarded adapter and measure repeatable public reads.
+- Expand local tests for stale controls, identity scope, profile isolation and denied actions.
+
+### Also included from the 0.1.18 and 0.1.19 development builds
+
+- [Capture selected macOS windows](NATIVE_CAPTURE.md), repair supported pointer overlays and export editable assets for HyperFrames.
+
+- Add [guarded browser sessions](agents/browser.md), local encrypted profiles, login checks, read-only rehearsals and a JSON-lines driver.
+- Verify intercepted HTTP responses and discard failed takes.
+
 ## 0.1.17
 
 - Start [captions](visual/captions.md) at the bottom left with 42% background transparency. The bundled recording skill follows the same defaults.

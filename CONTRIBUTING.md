@@ -20,6 +20,7 @@ The editable install picks up changes in `src/showflow`. A missing voice model i
 
 - Follow a recording from capture to export in the [architecture guide](docs/development/architecture.md).
 - Read the [design decisions](docs/development/design-decisions.md) before changing defaults or platform behavior.
+- Use the [competitive landscape](docs/development/competitive-landscape.md) to prioritize improvements and review release benchmarks.
 - Use the [recording checklist](docs/development/recording.md) for a demo or a visual change. Published examples must show real software and actual output.
 
 ## Contribute with a coding assistant

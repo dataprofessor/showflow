@@ -34,12 +34,13 @@ PROBE = """() => {
   window.__sfRoot = root;
   const nav = performance.getEntriesByType('navigation')[0];
   if (!nav || nav.responseStatus >= 400) return 'failed navigation';
-  if (!nav.nextHopProtocol && nav.transferSize > 0) return 'no HTTP transport evidence';
+
   if (!document.body.innerText.trim() &&
       !document.querySelector('img,svg,video,canvas,input,iframe')) return 'empty document';
   const heading = document.querySelector('h1')?.innerText || '';
   const error = /^(?:404(?:\\b|$)|500(?:\\b|$)|page not found|internal server error|access denied|bad gateway|service unavailable|this site can.t be reached)/i;
-  return [document.title, heading].some(s => error.test(s.trim())) ? 'error page' : '';
+  if ([document.title, heading].some(s => error.test(s.trim()))) return 'error page';
+  return !nav.nextHopProtocol && nav.transferSize > 0 ? 'no HTTP transport evidence' : '';
 }"""
 
 
@@ -50,6 +51,7 @@ class Guard:
         self.events = []
         self.failed = False
         self.status = None
+        self._transport = None
         self._prior_text = None
 
     def reject(self, reason):
@@ -154,7 +156,12 @@ class Guard:
                 raise
 
     def inspect(self, page):
-        return self.check(page.url, page.evaluate(PROBE) if self.enabled else "")
+        problem = page.evaluate(PROBE) if self.enabled else ""
+        # Chromium omits nextHopProtocol for intercepted navigations. Only the
+        # internal network gate has evidence of a successful, unmodified fetch.
+        if problem == "no HTTP transport evidence" and self._transport and self._transport(page):
+            problem = ""
+        return self.check(page.url, problem)
 
     def observe(self, page, action, outcome=None):
         source = self.inspect(page)

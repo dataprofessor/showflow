@@ -12,3 +12,4 @@ The MIT license covers Showflow's original code. Third-party assets and software
 - FFmpeg, Chromium and desktop applications are installed separately. Check the terms of your particular builds before redistributing them.
 - Playwright, Pillow and Kokoro ONNX are installed as dependencies. The Kokoro stack uses GPL-licensed components including phonemizer and eSpeak NG. Check their obligations before bundling or redistributing a runtime.
 - Kokoro model and voice data are separate downloads from https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0. Check the upstream terms before redistribution.
+- Browser profiles use cryptography and keyring. Optional local recognition uses a separately installed Tesseract executable and English language data.

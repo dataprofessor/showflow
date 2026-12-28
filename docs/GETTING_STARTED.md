@@ -2,6 +2,8 @@
 
 **First recording?** Follow the installation steps, then run the [Quickstart](#quickstart) to create `tutorial.mp4`. If you prefer a coding agent, [give it the installation prompt](agents/index.md#installation-prompt) and continue once `showflow doctor` passes.
 
+For agent-controlled sessions, see [browser profiles and safety](agents/browser.md).
+
 ## Installation
 
 Use **Python 3.11–3.13** in a fresh virtual environment. These steps cover browser recordings. For VS Code, Apple Terminal or an existing Playwright script, [check the platform table](methods.md) first.
@@ -146,6 +148,8 @@ Open **tutorial.mp4** in the folder where you ran the command. Showflow also sav
 ## Other recording setups
 
 ### Desktop capture
+
+For real browser controls, selected Mac windows and editable media, see [Capture real application windows](NATIVE_CAPTURE.md).
 
 Choose [managed VS Code and browser windows](desktop-setup.md#managed-windows) or [the original fixed-position desktop demo](desktop-setup.md#desktop-capture).
 

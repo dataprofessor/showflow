@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "showflow"
-version = "0.1.17"
+version = "0.1.20"
 readme = "docs/PYPI.md"
 description = "Editable browser walkthroughs and synchronized narration"
 requires-python = ">=3.11,<3.14"
@@ -20,7 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
 ]
-dependencies = ["playwright>=1.62,<2", "Pillow>=11", "kokoro-onnx==0.6.1"]
+dependencies = ["cryptography>=43", "keyring>=25", "numpy>=1.26", "playwright>=1.62,<2", "Pillow>=11", "kokoro-onnx==0.6.1"]
 
 [project.optional-dependencies]
 words = ["onnx>=1.17,<2"]
@@ -36,7 +36,7 @@ package-dir = {"" = "src"}
 include-package-data = false
 
 [tool.setuptools.package-data]
-showflow = ["spectrum.json", "dock_icons/*.png", "dock_icons/Tabler-LICENSE.txt", "keyboard/*.wav", "skills/*/SKILL.md", "skills/*/references/*.md", "terminal.swift", "cursor.js", "editor.html", "toolbar.html", "recorder-profile.json", "fonts/*", "examples/csv/*.py", "examples/csv/*.csv", "examples/csv/*.json", "examples/csv/requirements.txt"]
+showflow = ["spectrum.json", "dock_icons/*.png", "dock_icons/Tabler-LICENSE.txt", "keyboard/*.wav", "skills/*/SKILL.md", "skills/*/references/*.md", "terminal.swift", "cursor.js", "pointer_guard.js", "editor.html", "toolbar.html", "recorder-profile.json", "fonts/*", "examples/csv/*.py", "examples/csv/*.csv", "examples/csv/*.json", "examples/csv/requirements.txt"]
 
 [project.urls]
 Repository = "https://github.com/dataprofessor/showflow"

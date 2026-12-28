@@ -1,10 +1,14 @@
 ([x,y,scale,style="mac",layered=false]) => {
   const pageZoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-  if (window.__tourCursor?.host.isConnected) {
+  const previous = window.__tourCursor;
+  const owner = JSON.stringify([style,scale,layered]);
+  if (previous?.host.isConnected && previous.owner === owner) {
     window.__tourCursor.host.style.setProperty('zoom',1/pageZoom,'important');
     window.__tourCursor.paint();
     return;
   }
+  // A cursor atlas and a live overlay must never share a visible host.
+  previous?.dispose();
   const host = document.createElement('div');
   host.style.cssText = 'all:initial!important;position:fixed!important;inset:0 auto auto 0!important;pointer-events:none!important;z-index:2147483647!important;width:0!important;height:0!important';
   if(layered) host.style.setProperty('opacity','0','important');
@@ -71,7 +75,7 @@
     'nw-resize':'nwse','se-resize':'nwse','nwse-resize':'nwse',
     'not-allowed':'blocked','no-drop':'blocked','grab':'grab','grabbing':'grabbing',
     'zoom-in':'zoom-in','zoom-out':'zoom-out','crosshair':'crosshair','copy':'copy'};
-  const state = window.__tourCursor = {host,x,y};
+  const state = window.__tourCursor = {host,x,y,owner};
   function paint() {
     const {x,y} = state;
     const el = document.elementFromPoint(x,y);

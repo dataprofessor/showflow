@@ -4,6 +4,8 @@ import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 pages = {
+    'browser_tools': {'BrowserWorker':'Reuse Chromium across isolated jobs.', 'BrowserAdapter':'Expose a guarded set of actions to a planner.', 'benchmark_browser':'Measure cold and warm read-only jobs on public pages.'},
+    'agent_browser': {'AgentBrowser':'Inspect and record approved read-only browser interactions.'},
     'backends': {'capabilities': 'Inspect capture prerequisites on this computer without requesting screen access.'},
     "teaching": {"Teaching": "Plan and review browser lessons and a verified Streamlit build."},
     'planning': {'preflight': '**Since 0.1.12.** Check a read-only browser plan and local dependencies.'},
@@ -12,7 +14,11 @@ pages = {
     'session': {'Recorder':'Capture a browser project or drive a supported native session. Use a context manager, then export the finished recording.'},
     'api': {'Project':'Load an existing project directory and export without repeating actions.', 'export':'Render a saved project as an MP4. Narration is off by default.', 'Browser':'Choose the browser frame, platform appearance, theme and page zoom.', 'Camera':'Control framing and maximum zoom.', 'Cursor':'Choose cursor style, movement and speed.', 'Caption':'Configure caption placement and styling.', 'Audio':'Configure keyboard and click sounds.', 'Narration':'Select a local voice or hosted speech provider.'},
     'playwright_record':{'record_page':'Capture an existing synchronous Playwright page as MP4.', 'async_record_page':'Capture an existing asynchronous Playwright page as MP4.'},
-    'desktop':{'record_desktop':'Capture an X11 or main Mac display to a silent MP4.'},
+    'desktop':{'record_desktop':'Capture a display or selected Mac windows to a silent MP4.',
+               'prepare_playback':'Prepare a local MP4 in a Chromium tab before switching to it.',
+               'mac_windows':'List selectable windows on the main Mac display.'},
+    'agent_cursor':{'replace_agent_cursor':'Replace a moving blue pointer using aligned, cursor-free source frames.'},
+    'interchange':{'export_hyperframes':'Export a clean MP4 and editable captions as a local HyperFrames composition.'},
     'workflow':{'Agent':'Plan and record a walkthrough from an intent and trusted sources.'}
 }
 out = [
@@ -27,6 +33,10 @@ out = [
 # The examples use the public package namespace. Signatures come from the source
 # so documenting a new argument never requires importing browser dependencies.
 guides = {
+    'BrowserWorker':'Use a context manager and one session at a time. See [worker isolation](agents/browser.md#reuse-chromium).',
+    'BrowserAdapter':'Use a trusted Python callback or isolate the planner with the [driver](agents/browser.md#connect-an-agent-without-giving-it-a-shell).',
+    'benchmark_browser':'See [browser benchmarks](agents/browser.md#measure-browser-performance). Use approved endpoints that are safe to read repeatedly.',
+    'AgentBrowser': 'Use a context manager. See [guarded browser sessions](agents/browser.md) for local profiles, site compatibility and security boundaries.',
     'capabilities': 'Returns a dictionary with platform, backend, browser, editor, terminal, full_display, multi_window, side_by_side, screen_recording_permission and reasons. See [managed windows](desktop-setup.md#managed-windows). Run showflow doctor for a live browser check.',
     "Teaching": "Pass `teaching=Teaching()` to Recorder and use `stage=` on actions. See [lesson approaches](features/teaching.md).",
     'preflight': 'Tutorial outlines receive a structural continuity check only. For browser plans use `inspect=True` to visit the starting URL or `follow=True` to check approved destinations without clicking. See [recording plans](agents/local.md).',
@@ -122,7 +132,11 @@ print(agent.plan("Tour the Python documentation"))
 ```
 
 [Planner examples](agents/tools.md) · [Coding agent prompts](agents/index.md)""",
-    'record_desktop': """**Linux X11 or macOS 15+ preview.** On a Mac, explicitly pass display="main" to capture everything on the primary display. Omit xauthority. Yields the absolute output Path. Pass a private display string and an MP4 path. Use 30 or 60 fps and a scale above 0 through 1. Every visible window is recorded.
+    'prepare_playback': 'Use a dedicated Playwright Chromium context with a supported codec. Call tab.bring_to_front() and start playback after preparation. Review the file URL for private paths.',
+    'mac_windows': 'On macOS 15+ use mac_windows() for IDs and app names. Only request titles=True in a private setting.',
+    'replace_agent_cursor': 'Pass a source MP4 and a new destination. Use clean= for a synchronized cursor-free recording or supply a sibling .clean.mp4. See [cursor repair](../NATIVE_CAPTURE.md#repair-a-recorded-agent-pointer).',
+    'export_hyperframes': 'Use a fresh output folder. Supply captions as ordered dictionaries with start, end and caption fields in seconds. Include only reviewed local media assets. See [capture instructions](../NATIVE_CAPTURE.md).',
+    'record_desktop': """**Linux X11 or macOS 15+ preview.** On a Mac, explicitly pass display="main" to capture everything on the primary display. Omit xauthority. Yields the absolute output Path. Pass a private display string and an MP4 path. Use 30 or 60 fps and a scale above 0 through 1. On Mac pass windows with a nonempty list of mac_windows IDs to restrict capture. A menu bar or wallpaper requires a selection.
 
 Use `xauthority` for the Xauthority file path and `draw_mouse` to include the pointer.
 
@@ -173,6 +187,19 @@ from showflow import {name}
 [Complete Playwright example](features/browser.md#record-an-existing-playwright-page) · [Editable alternative](#recorder)"""
 
 methods = {
+    'BrowserWorker.session': ('Open an isolated job with AgentBrowser options.', 'with worker.session(mode="fast") as browser:\n    browser.open(home)'),
+    'BrowserAdapter.dispatch': ('Submit a single checked action.', 'adapter.dispatch({"action":"snapshot","delta":True})'),
+    'BrowserAdapter.run': ('Ask a trusted planner for one action at a time.', 'adapter.run(choose, limit=12)'),
+    'AgentBrowser.visual_target': ('Locate one image-only button with local OCR. Requires visual=True.', 'ref = browser.visual_target("Show details")'),
+    'AgentBrowser.replay': ('Recheck a named rehearsal before each interaction.', 'browser.replay("tour")'),
+    'AgentBrowser.preflight': ('Verify saved login markers off camera.', 'browser.preflight([home])'),
+    'AgentBrowser.open': ('Visit a reviewed URL and return a snapshot.', 'browser.open(home)'),
+    'AgentBrowser.snapshot': ('List matching labels and temporary references.', 'browser.snapshot("Docs")'),
+    'AgentBrowser.click': ('Check a link destination or newly visible result.', 'browser.click("Docs", expect="Documentation")'),
+    'AgentBrowser.rehearse': ('Check a sequence then perform real reads off camera.', 'browser.rehearse([{"action":"click","target":"Docs"}])'),
+    'AgentBrowser.scroll_to': ('Bring a reviewed item into view.', 'browser.scroll_to("Docs")'),
+    'AgentBrowser.expect_visible': ('Verify exact visible text.', 'browser.expect_visible("Documentation")'),
+    'AgentBrowser.recording': ('Keep guarded actions in a new project on success.', 'with browser.recording("guide"):\n    browser.click("Docs")'),
     "Teaching.beginner": ('Beginner with recap. Override any default by keyword.', 'from showflow import Teaching\nlesson = Teaching.beginner(objective="Build a Streamlit chart")'),
     "Teaching.quick_tip": ('Short advanced demonstration. Override any default by keyword.', 'from showflow import Teaching\nlesson = Teaching.quick_tip(objective="Build a Streamlit chart")'),
     "Teaching.workshop": ('Learn by building with preview, practice and recap. Override any default by keyword.', 'from showflow import Teaching\nlesson = Teaching.workshop(objective="Build a Streamlit chart")'),
@@ -198,13 +225,14 @@ methods = {
     'Recorder.export': ('Write an MP4. Browser projects accept [export options](#export) and return statistics. Native sessions accept only a destination and return a Path.', 'rec.export("demo.mp4")'),
     "Recorder.teaching_hint": ("Suggest a next step using the recorded stages and verified outcomes.", "print(rec.teaching_hint())"),
     "Teaching.next_step": ("Recommend the next teaching move based on completed stages and actual evidence.", 'lesson.next_step(["context", "prerequisites"], verified=False)'),
-    'Recorder.open_editor': ('Open a disposable copy of a file and adjacent CSVs in VS Code. Pass window to share it with a named terminal.', 'rec.open_editor("app.py")'),
+    'Recorder.open_editor': ('Open a disposable copy of a file and adjacent CSVs in VS Code. Use assets for an explicit sibling media selection. Pass window to share it with a named terminal.', 'rec.open_editor("app.py")'),
     'Recorder.open_terminal': ('Use window for a separate shell alongside a named editor. Integrated Bash requires an unnamed Linux editor. Use zsh on macOS 15+ or Bash or zsh on Linux. Returns None.', 'rec.open_terminal(shell="zsh")'),
-    'Recorder.run': ('Run a trusted shell command. In a named terminal a plain streamlit run app.py waits for http://127.0.0.1:8501. For a custom port, wait_for_url verifies the printed local URL and listener. Returns CompletedProcess. Set check=False for an expected failure. Timeout is in seconds. In editor mode without a terminal, only launching Streamlit on the open file is supported and returns None.', 'result = rec.run("pwd")'),
+    'Recorder.run': ('Run a trusted shell command. In a named integrated terminal, expect_files verifies new workspace files in Explorer after successful execution. In a named terminal a plain streamlit run app.py waits for http://127.0.0.1:8501. For a custom port, wait_for_url verifies the printed local URL and listener. Returns CompletedProcess. Set check=False for an expected failure. Timeout is in seconds. In editor mode without a terminal, only launching Streamlit on the open file is supported and returns None.', 'result = rec.run("pwd")'),
     'Recorder.is_paired': ('True while a named editor and browser share the frame.', 'print(rec.is_paired)'),
     'Recorder.layout': ('Pair an active named VS Code editor with an open browser page. The editor takes 40–60% of the width. A successful pair returns `True`. If the views do not fit, `auto` returns `False` and `side-by-side` raises `ValueError`. Use `single` to expand either window. [Compare window layouts](visual/layouts.md).', 'rec.layout("side-by-side", windows=["code", "app"], ratio=0.5)'),
     'Recorder.append_code': ('Type one step at the end of a named VS Code file. Speech starts with the typing by default. Use a separate call per explanation and save after the final step.', 'rec.append_code("import pandas as pd\\n", narration="Import pandas.")'),
     'Recorder.replace': ('Replace a unique string during editor capture. Use a distinct alphanumeric ASCII replacement. Returns None.', 'rec.replace("22C55E", "3A8EEE")'),
+    'Recorder.save_output': ('Copy a new file verified by expect_files before closing the named editor. The destination must be new.', 'rec.save_output("report.txt", "saved-report.txt")'),
     'Recorder.save': ('Save and verify the file. In split view supply ready_selector to wait for a new browser result. Returns None.', 'rec.save()'),
     'Recorder.switch_window': ('Focus an existing named browser, editor or terminal window without reloading and record its overview. Use ready_selector to wait for a visible target.', 'rec.switch_window("app")'),
     'Recorder.open': ('Use window to open a separate, named browser context. Omitting it navigates the current window. Navigate to a URL and capture the overview. In editor mode, open the local Streamlit server on port 8501 and return None.', 'rec.open("https://docs.python.org/3/")'),
@@ -250,8 +278,8 @@ sections = {
     'project': ('Projects and export', ['Project', 'export']),
     'settings': ('Appearance and sound', ['Browser', 'Camera', 'Cursor', 'Caption', 'Audio', 'Privacy']),
     'narration': ('Speech synthesis', ['Narration']),
-    'capture': ('Direct capture', ['record_page', 'async_record_page', 'record_desktop', 'redact_video', 'preflight']),
-    'agent': ('Python automation', ['Agent']),
+    'capture': ('Direct capture', ['record_page', 'async_record_page', 'record_desktop', 'mac_windows', 'prepare_playback', 'replace_agent_cursor', 'export_hyperframes', 'redact_video', 'preflight']),
+    'agent': ('Python automation', ['Agent', 'AgentBrowser', 'BrowserWorker', 'BrowserAdapter', 'benchmark_browser']),
 }
 index = out
 entries = {}
@@ -260,7 +288,7 @@ for module, names in pages.items():
     for name, description in names.items():
         node = next(n for n in tree.body if getattr(n, 'name', None) == name)
         out = entries[name] = ['## ' + name, description]
-        functions = [f for f in node.body if isinstance(f, ast.FunctionDef)]
+        functions = [f for f in node.body if isinstance(f, ast.FunctionDef)] if isinstance(node, ast.ClassDef) else []
         init = next((f for f in functions if f.name == '__init__'), None)
         if init or not isinstance(node, ast.ClassDef):
             sig = signature(init or node).replace('__init__', name)

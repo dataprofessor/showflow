@@ -74,6 +74,28 @@ jobs:
         if: always() && runner.os == 'macOS' && steps.editor.outcome == 'success'
         timeout-minutes: 5
         run: python -u scripts/check_host_capture.py --watchdog 225 --terminal --output terminal.mp4
+      - name: Verify selected-window recording on Mac
+        if: always() && runner.os == 'macOS' && steps.install.outcome == 'success'
+        run: |
+          python - <<'PYTHON'
+          import json, subprocess, tempfile, time
+          from pathlib import Path
+          from PIL import Image
+          from showflow import mac_windows, record_desktop
+          subprocess.run(["open", "-a", "Calculator"], check=True)
+          time.sleep(2)
+          choices = [w["id"] for w in mac_windows() if w["app"] == "Calculator"]
+          assert len(choices) == 1
+          with tempfile.TemporaryDirectory() as tmp:
+              bg = Path(tmp) / "wallpaper.png"
+              Image.new("RGB", (640, 360), (18, 138, 92)).save(bg)
+              path = Path(tmp) / "selected.mp4"
+              with record_desktop(path, display="main", windows=choices, wallpaper=bg, fps=30):
+                  time.sleep(1.5)
+              pixel = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(path),
+                  "-vf", "crop=8:8:12:12,scale=1:1", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+              assert len(pixel) == 3 and pixel[1] > pixel[2] > pixel[0], list(pixel)
+          PYTHON
       - name: Verify ScreenCaptureKit on the disposable Mac display
         if: always() && runner.os == 'macOS' && steps.install.outcome == 'success'
         run: |

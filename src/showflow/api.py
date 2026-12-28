@@ -24,6 +24,8 @@ class Cursor:
     style: str = 'auto'
     speed: float = .5
     movement: str = 'natural'
+    hide_embedded: tuple[str, ...] = ()
+    auto_replace: bool = True
 
 
 @dataclass(frozen=True)

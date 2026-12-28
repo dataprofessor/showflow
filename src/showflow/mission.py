@@ -375,7 +375,7 @@ def animate(cap,i,path):
     with subprocess.Popen(cmd,stdin=subprocess.PIPE,env=child_env()) as proc:
         last=None
         for n in range(count):
-            t=n/fps
+            t=1.4*n/(count-1)
             u,reveal,focus=motion(t)
             selected=t>=1.09
             state=(u,reveal,focus,selected)

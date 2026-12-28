@@ -179,8 +179,13 @@ def workbench(engine,endpoint,scale):
 
 
 @contextmanager
-def record_desktop(output, *, display, fps=60, scale=1.0, xauthority=None, draw_mouse=True, provenance=False):
-    """Record a local X11 display or the explicitly requested main Mac display, including its pointer, to a silent MP4."""
+def record_desktop(output, *, display, fps=60, scale=1.0, xauthority=None, draw_mouse=True, provenance=False,
+                   windows=None, include_menu_bar=False, wallpaper=None):
+    """Record a silent MP4. On Mac, pass IDs from mac_windows to restrict capture.
+
+    Omission of windows records the whole display. Empty selections fail closed.
+    An optional local wallpaper image and real menu bar apply to selected windows only.
+    """
     import re
     import select
     import threading
@@ -198,24 +203,40 @@ def record_desktop(output, *, display, fps=60, scale=1.0, xauthority=None, draw_
         raise ValueError("Choose MP4, 30 or 60 fps and a scale in (0, 1]")
     if path.exists():
         raise FileExistsError(path)
+    mode = "--main-display"
+    extra = []
+    if windows is not None:
+        if not mac:
+            raise ValueError("Window selection requires ScreenCaptureKit")
+        ids = tuple(windows)
+        if (not ids or any(type(i) is not int or not 0 < i < 2**32 for i in ids)
+                or len(set(ids)) != len(ids)):
+            raise ValueError("Choose distinct window IDs from mac_windows()")
+        image = Path(wallpaper).resolve(strict=True) if wallpaper is not None else None
+        if image and not image.is_file():
+            raise ValueError("Use a local wallpaper image")
+        mode = "--windows"
+        extra = [",".join(map(str, ids)), "1" if include_menu_bar else "0", str(image or "")]
+    elif include_menu_bar or wallpaper is not None:
+        raise ValueError("Choose windows before requesting a menu bar or wallpaper")
     path.parent.mkdir(parents=True, exist_ok=True)
     if mac:
         from ._apple_terminal import _swift
-        with _swift("--main-display", path, fps, child_env(), str(float(scale)), str(int(bool(draw_mouse)))):
+        with _swift(mode, path, fps, child_env(), str(float(scale)), str(int(bool(draw_mouse))), *extra):
             yield path
         if not path.is_file() or not path.stat().st_size:
             raise RuntimeError("ScreenCaptureKit could not finalize the movie")
         if provenance:
             from .evidence import sidecar
             sidecar(path, dict(version=1, capture_method="screencapturekit", fps=fps,
-                               draw_mouse=draw_mouse, scale=scale))
+                               draw_mouse=draw_mouse, scale=scale, selected_windows=len(ids) if extra else None))
         return
     size = f"scale=trunc(iw*{float(scale)}/2)*2:trunc(ih*{float(scale)}/2)*2:flags=bilinear"
     cmd = [
         "ffmpeg", "-n", "-loglevel", "error", "-progress", "pipe:1",
         "-f", "x11grab", "-draw_mouse", "1" if draw_mouse else "0", "-framerate", str(int(fps)),
         "-i", display, "-vf", size, "-c:v", "libx264", "-threads", "3",
-        "-preset", "ultrafast", "-crf", "9", "-pix_fmt", "yuv420p", str(path),
+        "-fps_mode", "cfr", "-r", str(fps), "-preset", "ultrafast", "-crf", "9", "-pix_fmt", "yuv420p", str(path),
     ]
     env = child_env()
     if xauthority is not None:
@@ -251,4 +272,52 @@ def record_desktop(output, *, display, fps=60, scale=1.0, xauthority=None, draw_
     if provenance:
         from .evidence import sidecar
         sidecar(path, dict(version=1, capture_method="x11grab", fps=fps,
-                           draw_mouse=draw_mouse, scale=scale))
+                           draw_mouse=draw_mouse, scale=scale, selected_windows=len(ids) if extra else None))
+
+
+def mac_windows(*, titles=False):
+    """Enumerate selectable main-display windows on macOS 15+. Titles may be private."""
+    import json
+    from .credentials import child_env
+    if sys.platform != "darwin":
+        raise RuntimeError("Window selection requires macOS 15+ and Xcode Command Line Tools")
+    cmd = ["xcrun", "swift", str(Path(__file__).with_name("terminal.swift")),
+           "--list-windows", "titles" if titles else "ids"]
+    return json.loads(subprocess.check_output(cmd, env=child_env(), timeout=90))
+
+
+def prepare_playback(page, path, *, timeout=15000):
+    """Open trusted local MP4 in a background Chromium tab. Call bring_to_front then play."""
+    asset = Path(path)
+    if asset.is_symlink() or not asset.is_file() or asset.suffix.lower() != ".mp4":
+        raise ValueError("Choose a local MP4")
+    context = page.context
+    session = context.new_cdp_session(page)
+    target = None
+    try:
+        info = session.send("Target.getTargetInfo")["targetInfo"]
+        params = {"url": asset.resolve().as_uri(), "background": True}
+        if info.get("browserContextId"):
+            params["browserContextId"] = info["browserContextId"]
+        with context.expect_page(timeout=timeout) as opened:
+            target = session.send("Target.createTarget", params)["targetId"]
+        tab = opened.value
+        probe = context.new_cdp_session(tab)
+        try:
+            if probe.send("Target.getTargetInfo")["targetInfo"]["targetId"] != target:
+                raise RuntimeError("Another tab opened during playback preparation")
+        finally:
+            probe.detach()
+        if tab.url != params["url"]:
+            tab.wait_for_url(params["url"], timeout=timeout)
+        tab.locator("video").first.wait_for(state="attached", timeout=timeout)
+        tab.evaluate("() => { const v = document.querySelector('video'); v.pause(); v.currentTime = 0; }")
+        tab.wait_for_function("document.querySelector('video').readyState >= 2",
+                              polling=100, timeout=timeout)
+        return tab
+    except Exception:
+        if target:
+            session.send("Target.closeTarget", {"targetId": target})
+        raise
+    finally:
+        session.detach()

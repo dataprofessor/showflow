@@ -3,6 +3,7 @@ import AVFoundation
 import Foundation
 import ScreenCaptureKit
 import CoreGraphics
+import CoreImage
 
 @available(macOS 15.0, *)
 final class Recording: NSObject, SCRecordingOutputDelegate {
@@ -32,7 +33,11 @@ final class DisplayWriter: NSObject, SCStreamOutput {
     var lastTime = CMTime.zero
     let adapter: AVAssetWriterInputPixelBufferAdaptor
 
-    init(url: URL, config: SCStreamConfiguration) throws {
+    let context = CIContext()
+    let wallpaper: CIImage?
+
+    init(url: URL, config: SCStreamConfiguration, wallpaper: CIImage?) throws {
+        self.wallpaper = wallpaper
         writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
         input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
@@ -40,7 +45,12 @@ final class DisplayWriter: NSObject, SCStreamOutput {
         ])
         input.expectsMediaDataInRealTime = true
         adapter = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input,
-                                                        sourcePixelBufferAttributes: nil)
+                                                        sourcePixelBufferAttributes: [
+            kCVPixelBufferWidthKey as String: config.width,
+            kCVPixelBufferHeightKey as String: config.height,
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any]
+        ])
         super.init()
         guard writer.canAdd(input) else { fail("Unsupported display resolution. Reduce scale.") }
         writer.add(input)
@@ -55,12 +65,25 @@ final class DisplayWriter: NSObject, SCStreamOutput {
                   as? [[SCStreamFrameInfo: Any]],
               let status = info.first?[.status] as? Int, status == SCFrameStatus.complete.rawValue,
               input.isReadyForMoreMediaData else { return }
-        let now = CMClockGetTime(CMClockGetHostTimeClock())
+        // ScreenCaptureKit PTS is host time. Callback scheduling is not a clock.
+        let now = sample.presentationTimeStamp
+        guard now.isNumeric else { return }
         let time = now - (start ?? now)
-        guard adapter.append(image, withPresentationTime: time) else {
+        guard start == nil || time > lastTime else { return }
+        var frame = image
+        if let bg = wallpaper {
+            var output: CVPixelBuffer?
+            guard let pool = adapter.pixelBufferPool,
+                  CVPixelBufferPoolCreatePixelBuffer(nil, pool, &output) == kCVReturnSuccess,
+                  let target = output else { fail("Cannot allocate wallpaper frame") }
+            let scene = CIImage(cvPixelBuffer: image).composited(over: bg)
+            context.render(scene, to: target)
+            frame = target
+        }
+        guard adapter.append(frame, withPresentationTime: time) else {
             fail(writer.error?.localizedDescription ?? "Cannot write display frame")
         }
-        last = image
+        last = frame
         lastTime = time
         if start == nil {
             start = now
@@ -99,11 +122,36 @@ func capture() async throws {
     }
     let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
     let filter: SCContentFilter
-    let fullDisplay = args[1] == "--main-display"
+    let selected = args[1] == "--windows"
+    let fullDisplay = args[1] == "--main-display" || selected
+    let visible = content.windows.filter {
+        $0.windowLayer == 0 && $0.isOnScreen && $0.frame.width > 1 && $0.frame.height > 1 &&
+        CGDisplayBounds(CGMainDisplayID()).contains($0.frame)
+    }
+    if args[1] == "--list-windows" {
+        let items = visible.map { window -> [String: Any] in
+            var row: [String: Any] = ["id": window.windowID,
+                "app": window.owningApplication?.applicationName ?? ""]
+            if args[2] == "titles" { row["title"] = window.title ?? "" }
+            return row
+        }
+        FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: items))
+        return
+    }
     if fullDisplay {
         guard let screen = content.displays.first(where: { $0.displayID == CGMainDisplayID() })
         else { fail("Main display unavailable") }
-        filter = SCContentFilter(display: screen, excludingWindows: [])
+        if selected {
+            let ids = args[6].split(separator: ",").compactMap { UInt32($0) }
+            let windows = visible.filter { ids.contains($0.windowID) }
+            guard !windows.isEmpty && windows.count == ids.count else {
+                fail("A selected window is unavailable or outside the main display")
+            }
+            filter = SCContentFilter(display: screen, including: windows)
+            filter.includeMenuBar = args[7] == "1"
+        } else {
+            filter = SCContentFilter(display: screen, excludingWindows: [])
+        }
     } else {
         let matches = content.windows.filter {
             $0.owningApplication?.bundleIdentifier == "com.apple.Terminal" &&
@@ -137,9 +185,27 @@ func capture() async throws {
         }
         return
     }
-    let stream = SCStream(filter: filter, configuration: config, delegate: nil)
     if fullDisplay {
-        let sink = try DisplayWriter(url: URL(fileURLWithPath: args[2]), config: config)
+        var wallpaper: CIImage?
+        if selected {
+            config.showMouseClicks = false
+            config.backgroundColor = NSColor.black.cgColor
+            if !args[8].isEmpty {
+                guard let image = CIImage(contentsOf: URL(fileURLWithPath: args[8]),
+                                          options: [.applyOrientationProperty: true])
+                else { fail("Cannot read wallpaper") }
+                config.backgroundColor = NSColor.clear.cgColor
+                config.pixelFormat = kCVPixelFormatType_32BGRA
+                let size = CGRect(x: 0, y: 0, width: CGFloat(config.width), height: CGFloat(config.height))
+                let factor = max(size.width / image.extent.width, size.height / image.extent.height)
+                let scaled = image.transformed(by: CGAffineTransform(scaleX: factor, y: factor))
+                wallpaper = scaled.transformed(by: CGAffineTransform(
+                    translationX: size.midX - scaled.extent.midX,
+                    y: size.midY - scaled.extent.midY)).cropped(to: size)
+            }
+        }
+        let stream = SCStream(filter: filter, configuration: config, delegate: nil)
+        let sink = try DisplayWriter(url: URL(fileURLWithPath: args[2]), config: config, wallpaper: wallpaper)
         try stream.addStreamOutput(sink, type: .screen, sampleHandlerQueue: sink.queue)
         try await stream.startCapture()
         await waitFor(sink.first)
@@ -150,6 +216,7 @@ func capture() async throws {
         await sink.finish(at: end, frame: config.minimumFrameInterval)
         return
     }
+    let stream = SCStream(filter: filter, configuration: config, delegate: nil)
     let options = SCRecordingOutputConfiguration()
     options.outputURL = URL(fileURLWithPath: args[2])
     options.outputFileType = .mp4

@@ -2,6 +2,8 @@
 
 Codex or Claude Code can plan and run a Python script on the computer where it has access. Showflow handles capture and export. For a manual workflow, use the [Python Quickstart](../GETTING_STARTED.md#quickstart).
 
+For read-only automation and saved sign-ins, see [Guarded browser sessions](browser.md).
+
 ## Read these docs as Markdown
 
 Start with [llms.txt](https://dataprofessor.github.io/showflow/llms.txt) for an index of every page grouped by task. Every page also has a **Markdown** link. Read the [installation guide](../GETTING_STARTED.md), then choose the [Recorder API](../api/recorder.md), [desktop workflow](../features/desktop.md) or [verification checks](../features/verification.md) for your task.

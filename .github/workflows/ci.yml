@@ -17,10 +17,12 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          sudo apt-get install -y ffmpeg fonts-dejavu-core tesseract-ocr
           python -m pip install -r requirements.txt -e .
           python -m playwright install --with-deps chromium
       - run: python -m unittest discover -s tests
+        env:
+          SHOWFLOW_TEST_BROWSER: "1"
   package:
     runs-on: ubuntu-latest
     steps:

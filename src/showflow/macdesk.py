@@ -42,11 +42,22 @@ def menu(app,k,clock):
         for x,y in (points[0],points[-1]):
             r=width/2
             d.ellipse(box(x-r,y-r,x+r,y+r),ink)
-    d.polygon([box(28,9),box(42,17),box(28,26)],ink)
+    # Use only a locally available Apple glyph. Never draw a substitute logo.
+    x=24
+    for name in ("Helvetica.ttc", "LucidaGrande.ttc"):
+        try:
+            apple=ImageFont.truetype("/System/Library/Fonts/"+name,21*s)
+        except OSError:
+            continue
+        glyph=apple.getmask("\uf8ff")
+        if glyph.getbbox() and bytes(glyph)!=bytes(apple.getmask("\u0378")):
+            d.text(box(34,18),"\uf8ff",ink,apple,anchor="mm")
+            x=69
+            break
     names={'Code':'File Edit Selection View Go Run Terminal Window Help',
            'Chrome':'File Edit View History Bookmarks Profiles Tab Window Help',
            'Safari':'File Edit View History Bookmarks Window Help'}
-    x=69
+    names['Terminal']='Shell Edit View Window Help'
     for n,label in enumerate([app,*names.get(app,'File Edit View Window Help').split()]):
         f=regular if n else bold
         d.text(box(x,24),label,'white',f,anchor='ls')

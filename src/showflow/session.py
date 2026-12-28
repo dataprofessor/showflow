@@ -31,7 +31,8 @@ class Recorder:
                  theme=None, background=None, background_theme=None, terminal_transparency=0.0,
                  camera=Camera(), cursor=Cursor(), captions=Caption(), audio=Audio(), authenticity="strict",
                  narration=False, word_timing=False, teaching=None, humanization=None, pacing=None, pause_mode='auto', capture_speed='natural',
-                 provenance=False, pace="natural", privacy=Privacy(), diagnostics=False, isolated=False, quality_check=None, layout="single", backend="auto", **options):
+                 provenance=False, pace="natural", privacy=Privacy(), diagnostics=False, isolated=False, quality_check=None, layout="single", backend="auto",
+                 workspace_name="project", **options):
         from .backends import resolve_backend
         from .layout import resolve_background
         if theme is not None:
@@ -42,6 +43,10 @@ class Recorder:
             options["background_theme"] = background_theme
         resolve_background(options.get("background", "aurora"), background_theme)
         self.backend = resolve_backend(backend)
+        if (not isinstance(workspace_name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,49}", workspace_name)
+                or scrub(workspace_name) != workspace_name):
+            raise ValueError("Choose a short public workspace name without a path")
+        self.workspace_name = workspace_name
         if not isinstance(privacy, Privacy):
             raise TypeError("Use Privacy(mode='mask' or 'blur', selectors=(... ,))")
         if teaching is not None and not isinstance(teaching,Teaching):
@@ -93,7 +98,17 @@ class Recorder:
         if 'max_zoom' in options:
             camera=Camera(camera.mode,options.pop('max_zoom'),camera.smooth)
         if 'cursor_speed' in options:
-            cursor=Cursor(cursor.style,options.pop('cursor_speed'),cursor.movement)
+            cursor=replace(cursor,speed=options.pop('cursor_speed'))
+        if any(not isinstance(sel, str) or not re.fullmatch(r"[.#][a-zA-Z_][a-zA-Z0-9_-]*", sel)
+               for sel in cursor.hide_embedded):
+            raise ValueError("Use simple #id or .class selectors for embedded cursors")
+        if type(cursor.auto_replace) is not bool:
+            raise ValueError("Use a boolean for Cursor.auto_replace")
+        self._pointer_script = None
+        if cursor.auto_replace or cursor.hide_embedded:
+            guard = Path(__file__).with_name("pointer_guard.js").read_text(encoding="utf8")
+            args = json.dumps(dict(auto=cursor.auto_replace, selectors=",".join(cursor.hide_embedded)))
+            self._pointer_script = f"({guard})({args})"
         if pace not in ("natural", "brisk", "guided", "fixed", "adaptive"):
             raise ValueError("Unknown pacing")
         self.auto_labels = self.auto_voice = False
@@ -186,6 +201,7 @@ class Recorder:
                 settings = dict(service_workers="block", accept_downloads=False, permissions=[]) if self.isolated else {}
                 self.page=b.new_page(**settings,viewport=c.viewport,color_scheme=None if c.toolbar.theme=='system' else c.toolbar.theme)
             p=self.page
+            self._install_pointer_guard(p, stack)
             init = p.add_init_script(script=self.privacy._script())
             if init is not None:
                 stack.callback(init.close)
@@ -225,13 +241,22 @@ class Recorder:
         if not p.is_closed():
             for frame in p.frames:
                 if not frame.is_detached():
-                    frame.evaluate("window.__sfPrivacy?.dispose()")
+                    frame.evaluate("window.__sfPrivacy?.dispose(); window.__sfPointerGuard?.dispose()")
             p.evaluate("""()=>{window.__tourCursor?.dispose?.();
               delete window.__sfPageFit;
               const z=window.__recorderZoom;
               if(z){document.documentElement.style.setProperty('zoom',...z);delete window.__recorderZoom}}""")
             if p.viewport_size!=viewport:
                 p.set_viewport_size(viewport)
+
+    def _install_pointer_guard(self, page, stack):
+        if self._pointer_script:
+            handle = page.add_init_script(script=self._pointer_script)
+            if handle is not None:
+                stack.callback(handle.close)
+            for frame in page.frames:
+                if not frame.is_detached():
+                    frame.evaluate(self._pointer_script)
 
     def _ready(self, *, animate_fit=False):
         self.page.evaluate(self.privacy._script())
@@ -472,13 +497,16 @@ class Recorder:
         self._identify_main()
         return self.switch_window(name,**scene)
 
-    def open_editor(self, path, *, window=None, **scene):
+    def open_editor(self, path, *, window=None, assets=(), **scene):
+        """Copy the script and explicitly selected sibling inputs into a scratch editor."""
         if self.backend == "browser":
             raise ValueError("Browser-only backend cannot open an editor")
         if window is None and self.backend in ("screencapturekit", "windows"):
             window = "code"
         if window is not None:
-            return self._open_native(window,"editor",(path,),scene)
+            return self._open_native(window,"editor",(path, assets) if assets else (path,),scene)
+        if assets:
+            raise ValueError("Provide a named editor window for assets")
         if scene:
             raise ValueError("Supply a window name for mixed capture")
         if self.teaching:
@@ -491,6 +519,21 @@ class Recorder:
         from .studio import Studio
         self.desktop = Studio(self._pw, self.project.root, self.fps, self.environment)
         self.desktop.editor(path)
+
+    def save_output(self, name, destination):
+        """Save a verified Explorer result before the scratch workspace closes."""
+        import shutil
+        self._check()
+        editor = self._native()
+        if not editor or name not in getattr(editor, "verified_files", set()):
+            raise ValueError("Verify the generated file with run(expect_files=...) first")
+        source = editor.path.parent / name
+        if source.is_symlink() or not source.is_file():
+            raise ValueError("The generated file is no longer available")
+        target = Path(destination)
+        with source.open("rb") as src, target.open("xb") as dst:
+            shutil.copyfileobj(src, dst)
+        return target
 
     def _studio(self):
         self._check()
@@ -536,10 +579,14 @@ class Recorder:
         default_shell = "zsh" if self.environment == "macos" else "bash"
         self.desktop.standalone(default_shell if shell is None else shell)
 
-    def run(self, command, *, check=True, timeout=30, expect_output=None, wait_for_url=None, **scene):
+    def run(self, command, *, check=True, timeout=30, expect_output=None, wait_for_url=None, expect_files=(), **scene):
         unknown = scene.keys() - {"caption", "narration", "stage", "hold", "sync", "cue"}
         if unknown:
             raise TypeError(f"Unexpected run argument {sorted(unknown)[0]!r}")
+        if expect_files:
+            if not self._native() or self._native().surface != "editor" or wait_for_url:
+                raise ValueError("Use expect_files with a finite integrated terminal command")
+            scene["expect_files"] = expect_files
         if self._native():
             if self._native().surface!="terminal" and getattr(self._native(),"field",None) is None:
                 raise ValueError("Switch to the terminal first")
@@ -637,6 +684,7 @@ class Recorder:
             page=self._windows["main"][0].context.browser.new_page(viewport=self.cap.viewport,
                 color_scheme=None if theme=="system" else theme,**settings)
             self.stack.callback(page.close)
+            self._install_pointer_guard(page, self.stack)
             init=page.add_init_script(script=self.privacy._script())
             if init is not None:
                 self.stack.callback(init.close)

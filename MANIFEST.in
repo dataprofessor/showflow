@@ -2,6 +2,7 @@ include CONTRIBUTING.md AGENTS.md
 recursive-include docs/development *.md
 include LICENSE THIRD_PARTY.md README.md requirements.txt
 include docs/GETTING_STARTED.md docs/GUIDE.md docs/PYPI.md docs/RELEASING.md
+include docs/NATIVE_CAPTURE.md docs/agents/browser.md
 include docs/changelog.md docs/agents/skills.md
 include docs/features/teaching.md
 include docs/visual/spectrum.md docs/features/review.md docs/media/spectrum.html docs/media/spectrum*.png

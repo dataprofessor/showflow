@@ -44,8 +44,8 @@ class Workspace:
     def __init__(self,rec):
         self.rec=rec
         self.root=Path(rec.stack.enter_context(_workspace_directory()))
-        self.folder=self.root/'streamlit-demo'
-        self.folder.mkdir()
+        self.folder=self.root/'workspace'/rec.workspace_name
+        self.folder.mkdir(parents=True)
         self.windows={}
         self.env=dict(HOME=str(self.root),LANG="C.UTF-8",PATH=os.environ["PATH"],
                       HISTFILE="/dev/null",SHELL="/bin/bash",USER="lesson")
@@ -60,7 +60,7 @@ class Workspace:
         if host() in ("windows", "macos"):
             self.env["LANG"] = "en_US.UTF-8"
 
-    def editor(self,name,path):
+    def editor(self,name,path,assets=()):
         source=Path(path).resolve(strict=True)
         if not source.is_file() or not re.fullmatch(r"[\w.-]+",source.name):
             raise ValueError("Choose a simple source filename")
@@ -70,15 +70,23 @@ class Workspace:
         folder=self.folder
         if (folder/source.name).exists():
             raise ValueError("Return to the existing editor with switch_window")
-        for f in [source,*source.parent.glob("*.csv")]:
+        inputs = new_outputs(folder, assets)
+        for target in inputs:
+            f = source.parent / target.name
+            if f.is_symlink() or not f.is_file() or f.suffix.lower() not in {".mp4", ".mov", ".wav", ".png", ".jpg", ".webm", ".csv"}:
+                raise ValueError("Use existing sibling media files or CSV inputs")
+        siblings = [source.parent / item.name for item in inputs] if inputs else source.parent.glob("*.csv")
+        for f in [source, *siblings]:
             if not f.is_symlink() and not (folder/f.name).exists():
                 shutil.copyfile(f,folder/f.name)
         data=self.root/name/"profile"
         (data/"User").mkdir(parents=True)
-        settings={**SETTINGS,"editor.autoIndent":"none","editor.autoClosingBrackets":"never",
+        settings={**SETTINGS,"breadcrumbs.enabled":True,"workbench.iconTheme":"vs-seti","editor.autoIndent":"none","editor.autoClosingBrackets":"never",
                   "editor.autoClosingQuotes":"never","editor.formatOnType":False,
                   "editor.wordBasedSuggestions":"off","editor.dragAndDrop":False,
                   "extensions.ignoreRecommendations":True,"security.workspace.trust.banner":"never"}
+        if assets:
+            settings["editor.wordWrap"] = "on"
         transcript = data / "terminal-session"
         if host() == "linux":
             transcript.touch(mode=0o600)
@@ -115,7 +123,7 @@ class Workspace:
                     dialog.wait_for(state="visible", timeout=4000)
                 except PlaywrightTimeout:
                     pass
-            if dialog.is_visible() and "streamlit-demo" in dialog.inner_text():
+            if dialog.is_visible() and folder.name in dialog.inner_text():
                 dialog.get_by_text("Yes, I trust the authors",exact=False).first.click()
             item.dblclick(timeout=6000)
         page.locator(".monaco-editor .view-line").first.wait_for()
@@ -239,6 +247,22 @@ class Native:
             c.cursor_overrides[len(c.timeline)]=(round(x*c.scale),round(y*c.scale),shape)
             c.hold(image,1/c.fps)
         self.xy=end
+        self.pointer_shape=shape
+
+
+def new_outputs(root, names):
+    """Only new, direct children of the disposable workspace can be verified."""
+    if isinstance(names, (str, Path)):
+        names = [names]
+    files = []
+    for name in names:
+        if not isinstance(name, str) or name in ("", ".", "..") or any(c in name for c in ("/", "\\", ":")) or not name.isprintable():
+            raise ValueError("Expected a workspace filename")
+        path = root / name
+        if path.is_symlink() or path.exists():
+            raise ValueError("Expected a new file")
+        files.append(path)
+    return files
 
 
 class ShellCommands:
@@ -253,7 +277,13 @@ class ShellCommands:
                 raise ValueError("Use a public loopback URL without credentials or queries")
             if url.scheme!="http" or url.hostname not in ("127.0.0.1","localhost") or not url.port:
                 raise ValueError("Expect a local HTTP server with a port")
+        names = options.pop("expect_files", ())
+        files = new_outputs(self.path.parent, names) if names else []
+        if files and wait_for_url:
+            raise ValueError("Expected a finite command")
         with self.scene("command",**options) as g:
+            if files:
+                self.check_source()
             self.prepare_command()
             self.cap.hold(self.snap(),.25)
             # Keep the prompt readable. Only capture the fresh transcript segment.
@@ -290,6 +320,15 @@ class ShellCommands:
                 result.check_returncode()
             if expect_output and expect_output not in raw:
                 raise ValueError("Missing expected terminal output")
+            if files:
+                result.check_returncode()
+                for path in files:
+                    entry = self.page.locator(".explorer-viewlet").get_by_text(path.name, exact=True).first
+                    wait_for(lambda: not path.is_symlink() and path.is_file() and entry.is_visible(),
+                             "Generated file did not appear in Explorer", min(timeout, 8))
+                self.check_source()
+                self.verified_files.update(path.name for path in files)
+                g["proof"] = "shell completion and new files in Explorer verified"
             time.sleep(.25)
             return result
 
@@ -304,6 +343,14 @@ class Editor(ShellCommands, Native):
         self.factor=UI_SCALE
         self.running=False
         self.field=None
+        self.verified_files=set()
+        self.pointer_shape="arrow"
+
+    def check_source(self):
+        line = self.page.locator(".part.editor .monaco-editor .view-line").first.bounding_box(timeout=2000)
+        panel = self.page.locator(".part.panel").first.bounding_box(timeout=2000)
+        if not line or not panel or line["y"] + line["height"] > panel["y"]:
+            raise ValueError("Keep the editor visible above the terminal")
 
     def panel_click(self, xy, shape, hover):
         page, cap = self.page, self.cap
@@ -356,7 +403,9 @@ class Editor(ShellCommands, Native):
             return pair.store(pair.final or pair.compose())
         from .desktop import workbench_frame
         i=self.cap.add(workbench_frame(self.page, 94))
-        self.cap.cursor_samples[i]=None
+        shape = getattr(self, "pointer_shape", None)
+        x,y = self.xy
+        self.cap.cursor_samples[i]=(round(x*self.cap.scale), round(y*self.cap.scale), shape) if shape else None
         return i
 
     def select(self,old,g):

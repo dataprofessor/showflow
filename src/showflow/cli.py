@@ -6,7 +6,7 @@ from importlib.metadata import version
 from . import credentials, stock_voice
 
 
-COMMANDS = ("skills", "skill", "agent", "preflight", "benchmark", "mcp", "demo", "export", "instructions", "record", "redact", "repair", "review",
+COMMANDS = ("browser", "profile", "skills", "skill", "agent", "preflight", "benchmark", "mcp", "demo", "export", "instructions", "record", "redact", "repair", "review",
             "stock-voice", "tutorial", "verify")
 
 
@@ -20,6 +20,9 @@ def main(argv=None):
         print(json.dumps(capabilities(), indent=2))
         return 0
     if argv and argv[0] in COMMANDS:
+        if argv[0] in ("profile", "browser"):
+            from . import browser_cli
+            return browser_cli.main(argv[1:], profile=argv[0]=="profile")
         if argv[0] in ("skill", "skills"):
             from . import skill
             return skill.main(argv[1:], legacy=argv[0] == "skill")

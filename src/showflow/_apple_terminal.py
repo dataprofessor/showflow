@@ -136,9 +136,11 @@ def fit_frame(data, scale):
     from io import BytesIO
     from PIL import Image, ImageOps
     with Image.open(BytesIO(data)) as frame:
+        if frame.format == "JPEG" and frame.mode == "RGB" and frame.size == (1920*scale, 1080*scale):
+            return data
         fitted = ImageOps.pad(frame.convert("RGB"), (1920*scale, 1080*scale), color="#151515")
         out = BytesIO()
-        fitted.save(out, "JPEG", quality=95)
+        fitted.save(out, "JPEG", quality=97, subsampling=0)
         return out.getvalue()
 
 

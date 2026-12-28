@@ -14,7 +14,7 @@ else:
 from playwright.sync_api import Error as BrowserError
 
 # DOM text is untrusted evidence. Never turn it into executable instructions.
-SCAN=r"""([query,skip])=>{
+SCAN=r"""([query,skip,visual])=>{
  const nodes=document.querySelectorAll('h1,h2,h3,pre,button,input,select,textarea,a[href],[role=button],[role=tab],[role=dialog],[role=alert],summary'+(query?',p,li,code':''));
  const norm=s=>s.trim().replace(/\s+/g,' ');
  function selector(el){
@@ -47,7 +47,7 @@ SCAN=r"""([query,skip])=>{
     const name=norm(el.getAttribute('aria-label') || el.labels?.[0]?.innerText ||
         el.placeholder || (el.matches('input,textarea,[contenteditable]')?'':el.innerText) || el.title || '');
     const href=tag==='a' ? el.getAttribute('href').split(/[?#]/)[0] : '';
-    if(!name && !href && !el.matches('input,textarea,select'))continue;
+    if(!name && !href && !(visual && tag==="button") && !el.matches('input,textarea,select'))continue;
     const text=(name+' '+href).toLowerCase();
     if(query && !text.includes(query))continue;
     const r=el.getBoundingClientRect(), cx=r.left+r.width/2,cy=r.top+r.height/2;
@@ -77,8 +77,8 @@ class Tools:
         self.refs={}
         self.next_id=1
 
-    def scan(self,query='',skip=0):
-        batch=self.page.evaluate(SCAN,[query.lower(),skip])
+    def scan(self,query='',skip=0,*,visual=False):
+        batch=self.page.evaluate(SCAN,[query.lower(),skip,visual])
         for item in batch['items']:
             i=self.next_id
             self.next_id+=1
